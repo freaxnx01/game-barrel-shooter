@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ORBIT_LIMITS, CAM_SPEED, FIT_MARGIN, nudgeOrbit, heldNudge, fitOrbitRadius, canvasNeedsResize } from '../camera/orbit.js';
+import { ORBIT_LIMITS, CAM_SPEED, FIT_MARGIN, nudgeOrbit, heldNudge, fitOrbitRadius, canvasNeedsResize, WHEEL_ZOOM, wheelZoomDelta } from '../camera/orbit.js';
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 const orbit = () => ({ theta: 0, phi: 0.24, radius: 15.5 });
@@ -80,4 +80,29 @@ test('canvasNeedsResize_WindowsScaling125_MatchesFlooredCanvas', () => {
 test('canvasNeedsResize_WindowResized_True', () => {
   assert.equal(canvasNeedsResize(1536, 875, 1300, 700, 1.25), true);
   assert.equal(canvasNeedsResize(1280, 720, 1280, 721, 1), true);
+});
+
+test('wheelZoomDelta_OneNotchOut_TenPercentOfRadius', () => {
+  close(wheelZoomDelta(100, 0, 50), 5);
+});
+test('wheelZoomDelta_OneNotchIn_ShrinksRadius', () => {
+  close(wheelZoomDelta(-100, 0, 50), 50 / 1.1 - 50);
+});
+test('wheelZoomDelta_OutThenIn_BackToStart', () => {
+  const r1 = 50 + wheelZoomDelta(100, 0, 50);
+  close(r1 + wheelZoomDelta(-100, 0, r1), 50);
+});
+test('wheelZoomDelta_LineMode_SameAsOnePixelNotch', () => {
+  close(wheelZoomDelta(3, 1, 20), wheelZoomDelta(100, 0, 20));
+});
+test('wheelZoomDelta_SmallTouchpadDelta_SmallStep', () => {
+  const d = wheelZoomDelta(4, 0, 50);
+  assert.ok(d > 0 && d < 0.25, `${d}`);
+});
+test('wheelZoomDelta_HugeDelta_ClampedToMaxNotches', () => {
+  close(wheelZoomDelta(5000, 0, 10), wheelZoomDelta(100 * WHEEL_ZOOM.maxNotches, 0, 10));
+  close(wheelZoomDelta(-5000, 0, 10), wheelZoomDelta(-100 * WHEEL_ZOOM.maxNotches, 0, 10));
+});
+test('wheelZoomDelta_ZeroDelta_NoChange', () => {
+  close(wheelZoomDelta(0, 0, 30), 0);
 });

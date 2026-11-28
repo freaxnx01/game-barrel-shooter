@@ -13,6 +13,16 @@ export function nudgeOrbit(orbit, dTheta, dPhi, dRadius) {
   orbit.radius = clamp(orbit.radius + dRadius, ORBIT_LIMITS.radiusMin, radiusMax);
 }
 
+// Mouse wheel / touchpad scroll: each notch changes the distance by perNotch of the current radius,
+// so the wheel is quick far out and fine up close (#75). deltaMode 0 pixels, 1 lines, 2 pages.
+export const WHEEL_ZOOM = { perNotch: 0.1, pixelsPerNotch: 100, linesPerNotch: 3, maxNotches: 3 };
+
+export function wheelZoomDelta(deltaY, deltaMode, radius) {
+  const perUnit = deltaMode === 1 ? WHEEL_ZOOM.linesPerNotch : deltaMode === 2 ? 1 : WHEEL_ZOOM.pixelsPerNotch;
+  const notches = clamp(deltaY / perUnit, -WHEEL_ZOOM.maxNotches, WHEEL_ZOOM.maxNotches);
+  return radius * (Math.pow(1 + WHEEL_ZOOM.perNotch, notches) - 1);
+}
+
 // Smallest orbit radius at which a target fits the horizontal field of view, never below baseRadius
 // (the per-target desktop framing). extent: halfWidth either side of the look-at point and nearDepth,
 // how far its nearest face sits in front of it. On a narrow portrait screen this pulls the camera back.
