@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PAINT_COLORS, RANDOM_PAINT, nextPaintChoice, paintIndexForShot, PAINTBALL } from '../weapons/paintball.js';
+import { PAINT_COLORS, RANDOM_PAINT, nextPaintChoice, paintIndexForShot, PAINTBALL, paintballSpeed, paintballOutOfRange } from '../weapons/paintball.js';
 
 test('PAINT_COLORS_Palette_SevenWithRedFirst', () => {
   assert.equal(PAINT_COLORS.length, 7);
@@ -45,4 +45,16 @@ test('PAINTBALL_MaxMomentum_UnderHalfNewtonSecond', () => {
   // top launch speed is 18 + 22 = 40 m/s; a stone block must not be knocked over (#82)
   assert.ok(PAINTBALL.mass * 40 <= 0.5, `momentum ${PAINTBALL.mass * 40}`);
   assert.ok(PAINTBALL.mass > 0);
+});
+
+test('paintballSpeed_PowerRange_FortyToSixty', () => {
+  assert.equal(paintballSpeed(0), 40);
+  assert.equal(paintballSpeed(1), 60);
+  assert.equal(paintballSpeed(2), 60);   // power is clamped
+});
+
+test('paintballOutOfRange_BeforeAndAtRange_FalseThenTrue', () => {
+  const o = { x: 0, y: 1, z: 0 };
+  assert.equal(paintballOutOfRange(o, { x: 0, y: 1, z: -(PAINTBALL.flightRange - 0.1) }), false);
+  assert.equal(paintballOutOfRange(o, { x: 0, y: 1, z: -PAINTBALL.flightRange }), true);
 });
