@@ -14,7 +14,18 @@ export const PAINT_COLORS = [
 export const RANDOM_PAINT = 'random';
 
 // Nearly massless: a paintball only colours what it hits and must not knock stone over (#82).
-export const PAINTBALL = { mass: 0.01, radius: 0.15 };
+// It flies straight to the crosshair, gravity-free until its first contact, like the charges (#90, #96).
+export const PAINTBALL = { mass: 0.01, radius: 0.15, speedBase: 40, speedPower: 20, flightRange: 100 };
+
+export function paintballSpeed(power) {
+  const p = Math.min(Math.max(power, 0), 1);
+  return PAINTBALL.speedBase + p * PAINTBALL.speedPower;
+}
+
+// True once a flying paintball has gone PAINTBALL.flightRange from its muzzle: it then falls like a miss.
+export function paintballOutOfRange(start, pos) {
+  return Math.hypot(pos.x - start.x, pos.y - start.y, pos.z - start.z) >= PAINTBALL.flightRange;
+}
 
 export function nextPaintChoice(choice) {
   if (choice === RANDOM_PAINT) return 0;
