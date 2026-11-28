@@ -415,7 +415,7 @@ import { LAYOUTS, massFor } from './targets/apk-layouts.js';
 import { CHIMNEY, chimneyLayout, isSoot, brickFaceRects, wedgeProfile, wedgeFaces } from './targets/chimney.js';
 import { DEMO, DEMO_GRIDS, isDemolitionMode, demolitionLayout, slabLanded, debrisChunks, stepChunk, chunkScale, dustPuff, columnsToCrush } from './targets/demolition.js';
 import { TIRE, tireLaunch, rollingStep, axleTilt, shouldTip, tipSpin, leanStep, restHeight } from './weapons/tire.js';
-import { PAINT_COLORS, RANDOM_PAINT, nextPaintChoice, paintIndexForShot, paintDotInfo, PAINTBALL } from './weapons/paintball.js';
+import { PAINT_COLORS, RANDOM_PAINT, nextPaintChoice, paintIndexForShot, paintDotInfo, PAINTBALL, paintballSpeed, paintballOutOfRange } from './weapons/paintball.js';
 import { CHARGE, chargeLaunch, chargeStickPlan, chargeReach, chargeOutOfRange, flushPose, pieceOf, isFuseDone, ledOn, canPlaceRemote, maxRemoteFor, armedRemotes, nextChargeNumber, chargeLabelScale, CUT, BLAST_LIFT, blastImpulse, cutShove, isRemoteType, isChargeType } from './weapons/charges.js';
 import { NET, netLaunch, selectCaught, centroid, pullForce, isReeledIn, strandOffsets, openScale } from './weapons/net.js';
 import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorner } from './weapons/cloth.js';
@@ -1878,7 +1878,7 @@ function shootBall(dir, power) {
   } else {
     shapeSpec = { kind: 'sphere', radius: cfg.r };
   }
-  const fastProjectiles = new Set(['cannonball', 'spear', 'f16', 'sniper', 'slingshot', 'catapult', 'harpoon', 'remotecharge', 'cutcharge', 'timedcharge']);
+  const fastProjectiles = new Set(['cannonball', 'spear', 'f16', 'sniper', 'slingshot', 'catapult', 'harpoon', 'remotecharge', 'cutcharge', 'timedcharge', 'paintball']);
   const orientProjectiles = type === 'spear' || type === 'f16' || type === 'harpoon';
   const body = phys.addBody({
     mass: cfg.mass,
@@ -1886,7 +1886,7 @@ function shootBall(dir, power) {
     shape: shapeSpec,
     position: { x: start.x, y: start.y, z: start.z },
     fast: fastProjectiles.has(type),
-    gravityFactor: (type === 'sniper' || isChargeType(type)) ? 0 : undefined,   // straight flight until first contact (#30, #90)
+    gravityFactor: (type === 'sniper' || type === 'paintball' || isChargeType(type)) ? 0 : undefined,   // straight flight until first contact (#30, #90, #96)
     angularDamping: orientProjectiles ? 0.9 : (type === 'hammer' ? 0.05 : undefined),
   });
   let speed = 18 + power * 22; // fast & flat
@@ -1911,6 +1911,8 @@ function shootBall(dir, power) {
     speed = 30 + power * 12;
   } else if (type === 'football') {
     speed = footballSpeed(power);
+  } else if (type === 'paintball') {
+    speed = paintballSpeed(power);   // straight along the crosshair, 40-60 m/s (#96)
   } else if (isChargeType(type)) {
     const launch = chargeLaunch(dir, power);   // straight along the crosshair, 40-60 m/s (#90)
     vdir = launch.direction;
@@ -3783,6 +3785,11 @@ function animate() {
     if (b.type === 'sniper' && !b.hit && isOutOfRange(b.muzzle, b.body.position)) { removeProjectile(b); balls.splice(i, 1); continue; }
     // a charge that flew its whole range without a contact falls like a miss (#90)
     if ((isChargeType(b.type)) && !b.hit && !b.stuck && chargeOutOfRange(b.muzzle, b.body.position)) {
+      b.hit = true;
+      phys.setGravityFactor(b.body, 1);
+    }
+    // a paintball that flew its whole range without a contact falls like a miss (#96)
+    if (b.type === 'paintball' && !b.hit && paintballOutOfRange(b.muzzle, b.body.position)) {
       b.hit = true;
       phys.setGravityFactor(b.body, 1);
     }
