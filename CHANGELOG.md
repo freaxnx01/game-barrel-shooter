@@ -32,6 +32,7 @@ All notable changes to this project are documented here, following
 - Paintball colours: pick one of seven colours or 🎲 random, where every shot has a different colour; P cycles them. A paintball flies straight to the crosshair and only colours the piece it hits: almost no force, so stone stays standing, and no splash blob (#54, #82, #96)
 
 ### Changed
+- The sniper tracer starts low-right in view, so its streak is seen from the side as it flies dead straight to the crosshair, and a small spark marks the hit (#36)
 - Mouse wheel and touchpad zoom by about 10 % of the camera distance per notch instead of a fixed step, so zooming out on the chimney takes about half as many notches and stays fine up close (#75)
 - The 🌋 Quake hold button shows on desktop too (bottom right), next to holding Shift
 - The chimney opens zoomed in: the camera starts at about half the old distance, so the chimney fills the screen with crown and foot in view
