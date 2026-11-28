@@ -16,3 +16,20 @@ export function isOutOfRange(start, pos) {
 export function streakLength(flown) {
   return Math.min(SNIPER.streakLength, Math.max(flown, 0));
 }
+
+// The tracer starts low-right in view and flies dead straight to the aim point, so its streak is
+// seen from the side (#36). Aim point: the crosshair ray's hit on a piece, else where it meets the
+// ground (y = 0) within the cull distance, else the cull distance along the ray.
+export function sniperAimPoint(origin, dir, hitPoint) {
+  if (hitPoint) return { x: hitPoint.x, y: hitPoint.y, z: hitPoint.z };
+  let t = SNIPER.cullDistance;
+  if (dir.y < 0) t = Math.min(t, -origin.y / dir.y);
+  return { x: origin.x + dir.x * t, y: origin.y + dir.y * t, z: origin.z + dir.z * t };
+}
+
+export function sniperLaunchDir(muzzle, aim) {
+  const dx = aim.x - muzzle.x, dy = aim.y - muzzle.y, dz = aim.z - muzzle.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 1e-9) return { x: 0, y: 0, z: -1 };
+  return { x: dx / len, y: dy / len, z: dz / len };
+}
