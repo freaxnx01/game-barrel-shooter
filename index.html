@@ -409,7 +409,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { createCrashcatBackend } from './physics/backend-crashcat.js';
-import { nudgeOrbit, heldNudge, fitOrbitRadius, canvasNeedsResize } from './camera/orbit.js';
+import { nudgeOrbit, heldNudge, fitOrbitRadius, canvasNeedsResize, wheelZoomDelta } from './camera/orbit.js';
 import { touchPair, pairNudge } from './camera/gestures.js';
 import { LAYOUTS, massFor } from './targets/apk-layouts.js';
 import { CHIMNEY, chimneyLayout, isSoot, brickFaceRects, wedgeProfile, wedgeFaces } from './targets/chimney.js';
@@ -3215,7 +3215,7 @@ addEventListener('pointerup', (e) => {
   shootBall(aimDir(), t);
 });
 canvas.addEventListener('wheel', (e) => {
-  nudgeOrbit(orbit, 0, 0, e.deltaY * 0.01);
+  nudgeOrbit(orbit, 0, 0, wheelZoomDelta(e.deltaY, e.deltaMode, orbit.radius));   // ~10 % of the distance per notch (#75)
   updateCamera();
 }, { passive: true });
 
