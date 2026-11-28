@@ -421,7 +421,7 @@ import { NET, netLaunch, selectCaught, centroid, pullForce, isReeledIn, strandOf
 import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorner } from './weapons/cloth.js';
 import { createBarrelSupport } from './targets/barrel-support.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
-import { SNIPER, sniperSpeed, isOutOfRange, streakLength } from './weapons/sniper.js';
+import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
 import { IMPACT, createImpactThrottle } from './audio/impact-throttle.js';
 import { createMagnetoHum } from './audio/magneto-hum.js';
@@ -1834,7 +1834,8 @@ function shootBall(dir, power) {
   if (type === 'disruptor') { disruptorBlast(); shots++; updateHud(); return; }
   if (type === 'tire') { shootTire(dir, power); return; }
   if (isRemoteType(type) && !canPlaceRemote(armedRemotes(balls).length, maxRemoteFor(targetMode))) return;   // cap: 6 armed, 12 on the demolition block (#99)
-  const start = camera.position.clone().add(dir.clone().multiplyScalar(1.2));
+  // the sniper tracer starts low-right in view, so its streak is seen from the side (#36)
+  const start = type === 'sniper' ? launcherPoint() : camera.position.clone().add(dir.clone().multiplyScalar(1.2));
   const cfg = {
     basketball:  { mass: 2.4, r: BALL_R },
     soccerball:  { mass: 0.9, r: BALL_R },
@@ -1907,6 +1908,11 @@ function shootBall(dir, power) {
     speed = 16 + power * 18;
   } else if (type === 'sniper') {
     speed = sniperSpeed(power);   // 160-240 m/s tracer, no gravity until first contact (#30)
+    // dead straight from the low-right muzzle to the point under the crosshair (#36)
+    sniperRay.set(camera.position, dir);
+    const hit = sniperRay.intersectObjects(barrels.map(b => b.mesh), true)[0];
+    const v = sniperLaunchDir(start, sniperAimPoint(camera.position, dir, hit ? hit.point : null));
+    vdir = new THREE.Vector3(v.x, v.y, v.z);
   } else if (type === 'harpoon') {
     speed = 30 + power * 12;
   } else if (type === 'football') {
@@ -2131,7 +2137,7 @@ function shootBall(dir, power) {
   // sounds: launch now, clank/bounce on collision
   playShoot(power);
   phys.onCollide(body, (other, impactSpeed) => {
-    if (type === 'sniper' && !rec.hit) { rec.hit = true; rec.hitAt = performance.now(); phys.setGravityFactor(body, 1); }
+    if (type === 'sniper' && !rec.hit) { rec.hit = true; rec.hitAt = performance.now(); phys.setGravityFactor(body, 1); sniperSpark(body.position); }
     if (type === 'bomb' && !rec.exploded) { explode(rec); return; }
     if (type === 'dynamite' && !rec.exploded) { explode(rec, 4.5, 600); return; }
     if (type === 'paintball' && !rec.hit) { paintSplat(rec, other); return; }
@@ -2223,6 +2229,28 @@ function explode(rec, RADIUS = 3, STRENGTH = 320, opts = {}) {
   // camera shake
   shake = 0.35 * Math.max(flashScale, 0.6);
   playExplosion();
+}
+
+// sniper hit: a small spark where the tracer lands (#36); the explosions loop grows, fades and removes it
+function sniperSpark(p) {
+  const flash = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 12, 8),
+    new THREE.MeshBasicMaterial({ color: '#fff1b0', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  flash.position.set(p.x, p.y, p.z);
+  scene.add(flash);
+  const N = 14, pos = new Float32Array(N * 3), vel = [];
+  for (let j = 0; j < N; j++) {
+    pos[j * 3] = p.x; pos[j * 3 + 1] = p.y; pos[j * 3 + 2] = p.z;
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 2 - 1);
+    const s = 3 + Math.random() * 3;
+    vel.push(new THREE.Vector3(Math.sin(ph) * Math.cos(th) * s, Math.cos(ph) * s + 1, Math.sin(ph) * Math.sin(th) * s));
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: '#ffb347', size: 0.08, transparent: true, opacity: 1 }));
+  scene.add(pts);
+  explosions.push({ flash, pts, vel, born: performance.now() });
 }
 
 // ---------- Paintball: turn hit pieces red ----------
@@ -3043,6 +3071,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- Aiming ----------
 const raycaster = new THREE.Raycaster();
+const sniperRay = new THREE.Raycaster();   // the sniper's aim ray from the camera along the shot direction (#36)
 const mouseNDC = new THREE.Vector2(0, 0);
 let charging = false, chargeStart = 0;
 let harpoonLink = null, netLink = null, pulling = false;   // harpoon / heavy net tethers; hold Space to reel in
