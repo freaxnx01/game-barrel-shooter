@@ -4,7 +4,7 @@
 
 export const DEFAULT_CONTACT = { friction: 0.3, restitution: 0 };
 
-export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga'];
+export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga', 'rubber'];
 
 export const CONTACT_PAIRS = [
   ['heavy', 'ground', { friction: 0.6, restitution: 0.15 }],
@@ -33,6 +33,12 @@ export const CONTACT_PAIRS = [
   ['jenga', 'ball', { friction: 0.4, restitution: 0.2 }],
   ['jenga', 'heavy', { friction: 0.5, restitution: 0.05 }],
   ['jenga', 'barrel', { friction: 0.4, restitution: 0.1 }],
+  // tyre wall: grippy rubber that bounces a little, so stacks stand and hit tyres hop away
+  ['rubber', 'rubber', { friction: 0.9, restitution: 0.25 }],
+  ['rubber', 'ground', { friction: 0.9, restitution: 0.3 }],
+  ['rubber', 'ball', { friction: 0.6, restitution: 0.5 }],
+  ['rubber', 'heavy', { friction: 0.6, restitution: 0.2 }],
+  ['rubber', 'barrel', { friction: 0.6, restitution: 0.2 }],
 ];
 
 const lookup = new Map();
