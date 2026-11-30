@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cones</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Traffic cone harness: builds coneLayout() on the real crashcat backend with the same body
+     spec as addTargetBody/setupCones in index.html (TSCALE 2, 'stone', the 'hull' shape kind)
+     and checks that the hull's body origin is its geometric centre (a cone rests where it was
+     placed), that the whole layout stands still for 10 s with every body woken, and that a
+     slingshot stone tips a single cone and a tennis ball a tower.
+     Title becomes CONES PASS/FAIL. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { CONE, coneLayout, coneHeight, coneHullPoints, coneHalfExtents } from '../../targets/cones.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2;
+let cc;
+
+async function fresh(layout = coneLayout()) {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const cones = layout.map(c => {
+    const home = { x: c.x * S, y: coneHeight(c.count) / 2 * S, z: c.z * S };
+    return {
+      ...c, home,
+      body: phys.addBody({
+        shape: { kind: 'hull', points: coneHullPoints(c.count).map(v => v * S), halfExtents: coneHalfExtents(c.count).map(v => v * S) },
+        mass: CONE.mass * c.count, material: 'stone', startAsleep: true,
+        position: home, quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+      }),
+    };
+  });
+  return { phys, cones };
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); }
+const moved = (c) => { const p = c.body.position; return Math.hypot(p.x - c.home.x, p.y - c.home.y, p.z - c.home.z); };
+// cosine of the body's tilt from upright
+const upright = (c) => { const q = c.body.quaternion; return 1 - 2 * (q.x * q.x + q.z * q.z); };
+
+async function checkRestHeight() {
+  for (const count of [1, CONE.perTower]) {
+    const ctx = await fresh([{ kind: 'probe', count, x: 0, z: 0 }]);
+    const c = ctx.cones[0];
+    c.body.position;   // sync
+    ctx.phys.setPosition(c.body, 0, c.home.y + 0.3, 0);
+    ctx.phys.wake(c.body);
+    step(ctx, 3);
+    const dy = c.body.position.y - c.home.y;
+    row(Math.abs(dy) < 0.02 && upright(c) > 0.999, `rest-${count}`, `${count} cone(s) dropped 0.3: rests ${dy.toFixed(4)} from the placed height (|·| < 0.02), upright ${upright(c).toFixed(4)}`);
+    ctx.phys.destroy();
+  }
+}
+
+async function checkStable() {
+  const ctx = await fresh();
+  for (const c of ctx.cones) ctx.phys.wake(c.body);
+  step(ctx, 10);
+  const worst = Math.max(...ctx.cones.map(moved));
+  row(worst < 0.01, 'stable', `max displacement after 10 s (all woken): ${worst.toFixed(4)} (< 0.01)`);
+  ctx.phys.destroy();
+}
+
+async function checkHit(label, which, ball) {
+  const ctx = await fresh();
+  const c = ctx.cones.find(which);
+  const b = ctx.phys.addBody({ shape: { kind: 'sphere', radius: ball.r }, mass: ball.mass, material: 'ball',
+    position: { x: c.home.x, y: c.home.y, z: c.home.z + 1 } });   // 1 in front: clear of the row before it
+  ctx.phys.setVelocity(b, 0, 0, -ball.speed);
+  step(ctx, 4);
+  row(upright(c) < 0.5, label, `${ball.mass} kg ball at ${ball.speed} m/s: cone upright cos ${upright(c).toFixed(2)} (< 0.5, tipped)`);
+  ctx.phys.destroy();
+}
+
+async function main() {
+  await checkRestHeight();
+  await checkStable();
+  const front = (c) => c.kind === 'single' && c.z === Math.max(...coneLayout().map(o => o.z));
+  await checkHit('hit-single', front, { r: 0.12, mass: 0.4, speed: 25 });   // slingshot, the lightest ball
+  await checkHit('hit-tower', (c) => c.kind === 'tower', { r: 0.16, mass: 0.6, speed: 25 });   // tennis ball
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'CONES PASS' : 'CONES FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'CONES FAIL'; });
+</script>
+</body>
+</html>

@@ -39,6 +39,8 @@ export function createCrashcatBackend(cc) {
     if (spec.kind === 'cylinder') return cc.cylinder.create({ halfHeight: spec.height / 2, radius: spec.radiusTop });
     // prolate spheroid (football), long axis along local Y: a convex hull, so it rolls and hops like an egg (#45)
     if (spec.kind === 'spheroid') return cc.convexHull.create({ positions: spheroidPoints(spec.halfLength, spec.radius) });
+    // any convex shape from its surface points (flat x,y,z list) around the body origin; halfExtents is its bounding box
+    if (spec.kind === 'hull') return cc.convexHull.create({ positions: spec.points });
     if (spec.kind === 'ground') return cc.box.create({ halfExtents: [GROUND_HALF, 0.5, GROUND_HALF] });
     if (spec.kind === 'none') return cc.emptyShape.create();
     throw new Error('unknown shape kind: ' + spec.kind);
