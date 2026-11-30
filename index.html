@@ -355,6 +355,7 @@
       <button data-mode="cards">Cards</button>
       <button data-mode="bowling">Bowling</button>
       <button data-mode="cones">Cones</button>
+      <button data-mode="tyres">Tyre Wall</button>
     </div>
   </div>
   <div class="target-group">
@@ -422,6 +423,7 @@ import { NET, netLaunch, selectCaught, centroid, pullForce, isReeledIn, strandOf
 import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorner } from './weapons/cloth.js';
 import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
+import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
@@ -1190,12 +1192,12 @@ function setupCrosses() {
 
 // ---------- More buildings: Eiffel (matchsticks), bowling pins, cylindrical tower ----------
 // generic asleep-until-hit body with a custom shape + pre-sized mesh; sound is its impact kind
-function addTargetBody(shapeSpec, mesh, mass, pos, quat, sound) {
+function addTargetBody(shapeSpec, mesh, mass, pos, quat, sound, material = 'stone') {
   const body = phys.addBody({
     shape: shapeSpec,
     mass,
     startAsleep: true,
-    material: 'stone',
+    material,
     position: { x: pos[0], y: pos[1], z: pos[2] },
     quaternion: quat || undefined,
     linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
@@ -1338,6 +1340,50 @@ function setupCones() {
   }
 }
 
+// car tyre lying flat: a lathed carcass with an open centre plus a coarse tread of two staggered
+// lug rows, merged into one geometry (created once); painted blue or yellow
+function mergeNonIndexed(geos) {
+  const parts = geos.map(g => g.index ? g.toNonIndexed() : g);
+  const merged = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal']) {
+    const arrays = parts.map(g => g.attributes[name].array);
+    const out = new Float32Array(arrays.reduce((n, a) => n + a.length, 0));
+    let o = 0;
+    for (const a of arrays) { out.set(a, o); o += a.length; }
+    merged.setAttribute(name, new THREE.BufferAttribute(out, 3));
+  }
+  return merged;
+}
+const tyreGeo = (() => {
+  const ri = TYRE.rimRadius, ro = TYRE.radius - TYRE.lugDepth, h = TYRE.width / 2;
+  const profile = [
+    [ri, -h + 0.02], [ri + 0.012, -h], [ro - 0.03, -h], [ro - 0.008, -h + 0.012], [ro, -h + 0.035],
+    [ro, h - 0.035], [ro - 0.008, h - 0.012], [ro - 0.03, h], [ri + 0.012, h], [ri, h - 0.02], [ri, -h + 0.02],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const geos = [new THREE.LatheGeometry(profile, 24)];
+  const m = new THREE.Matrix4();
+  for (const l of treadLugs()) {
+    const g = new THREE.BoxGeometry(l.length, l.height, l.depth);
+    g.applyMatrix4(m.makeRotationY(Math.PI / 2 - l.angle).setPosition(l.r * Math.cos(l.angle), l.y, l.r * Math.sin(l.angle)));
+    geos.push(g);
+  }
+  return mergeNonIndexed(geos);
+})();
+const tyreMatls = {
+  blue: new THREE.MeshStandardMaterial({ color: '#2f7cf0', roughness: 0.7 }),
+  yellow: new THREE.MeshStandardMaterial({ color: '#ffd84a', roughness: 0.7 }),
+};
+
+function setupTyres() {
+  const S = TSCALE;
+  for (const t of tyreWallLayout()) {
+    const mesh = new THREE.Mesh(tyreGeo, tyreMatls[t.color]);
+    mesh.scale.setScalar(S);
+    const shape = { kind: 'cylinder', radiusTop: TYRE.radius * S, radiusBottom: TYRE.radius * S, height: TYRE.width * S, segments: 16 };
+    addTargetBody(shape, mesh, TYRE.mass, [t.x * S, t.y * S, t.z * S], null, 'stone', 'rubber');
+  }
+}
+
 function setupCylinder() {
   const zC = -6, N = 18, R = 2.4, courses = 10, bh = 0.5, gap = 0.02;
   let mi = 0; const m = () => stoneMatls[mi++ % stoneMatls.length];
@@ -1412,6 +1458,7 @@ const camCfg = {
   eiffel:    { r: 26,   ty: 4.5, tz: -6, plat: false, build: setupEiffel },
   bowling:   { r: 13,   ty: 1.5, tz: -6, plat: false, build: setupBowling },
   cones:     { r: 7.5,  ty: 1.0, tz: -6.3, plat: false, build: setupCones },
+  tyres:     { r: 9,    ty: 0.8, tz: -5.7, plat: false, build: setupTyres },
   cylinder:  { r: 22,   ty: 3.5, tz: -6, plat: false, build: setupCylinder },
   spiraltower:     { r: 26, ty: 6,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.spiralTower(), -6) },
   frametower:      { r: 22, ty: 4,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.frameTower(), -6) },
@@ -1449,7 +1496,7 @@ function buildTargets() {
   targetExtent = measureTargetExtent();
   fitCamera();
   document.getElementById('scoreLabel').textContent =
-    targetMode === 'barrels' || targetMode === 'woodbarrels' ? 'Barrels down' : targetMode === 'cards' ? 'Cards down' : targetMode === 'bowling' ? 'Pins down' : targetMode === 'cones' ? 'Cones down' : targetMode === 'jenga' ? 'Blocks pulled' : 'Blocks down';
+    targetMode === 'barrels' || targetMode === 'woodbarrels' ? 'Barrels down' : targetMode === 'cards' ? 'Cards down' : targetMode === 'bowling' ? 'Pins down' : targetMode === 'cones' ? 'Cones down' : targetMode === 'tyres' ? 'Tyres down' : targetMode === 'jenga' ? 'Blocks pulled' : 'Blocks down';
   syncJengaToggle();
 }
 // Wide targets in a narrow (portrait) view: pull the camera back until they fit, and the fog with it (#39).

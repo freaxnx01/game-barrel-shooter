@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Tyre Wall target (Stacks group): 72 car tyres with a coarse tread lying in two rows of six stacks, six high, like the barrier along a race track; blue and yellow alternate up every stack and from stack to stack
 - Cones target (Stacks group): orange traffic cones with white reflective bands, a triangle of ten single cones and behind it four towers of four nested cones that fall as one piece
 - Video recording: the `§` key (`` ` `` on a US keyboard) or the ⏺ button in the top bar records the scene and the game sound and saves an `.mp4` (or `.webm`) named `barrel-blast-YYYYMMDD-hhmmss`; the button turns red and shows the time while recording, the HUD is not in the video, it pauses while the tab is hidden and stops by itself after 10 minutes (#95)
 - Demolition Tower target (Towers group): six concrete floors on slim columns. Put a remote charge on each of the four ground-floor columns and press Boom: the columns burst into rubble and dust and the floors pancake one onto the other into the tower's own footprint, with nothing flying off the top; one charge alone leaves it standing, charges on one side only make it fall that way (#86)

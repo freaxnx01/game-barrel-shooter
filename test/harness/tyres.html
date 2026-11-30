@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tyres</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Tyre wall harness: builds tyreWallLayout() on the real crashcat backend with the same body
+     spec as addTargetBody/setupTyres in index.html (TSCALE 2, 'rubber', upright cylinders) and
+     checks that the wall stands still for 10 s with every body woken and that a basketball into
+     the top of a front stack knocks tyres off it. Title becomes TYRES PASS/FAIL. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { TYRE, tyreWallLayout } from '../../targets/tyres.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2;
+let cc;
+
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const tyres = tyreWallLayout().map(t => {
+    const home = { x: t.x * S, y: t.y * S, z: t.z * S };
+    return {
+      ...t, home,
+      body: phys.addBody({
+        shape: { kind: 'cylinder', radiusTop: TYRE.radius * S, radiusBottom: TYRE.radius * S, height: TYRE.width * S, segments: 16 },
+        mass: TYRE.mass, material: 'rubber', startAsleep: true,
+        position: home, quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+      }),
+    };
+  });
+  return { phys, tyres };
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); }
+const moved = (t) => { const p = t.body.position; return Math.hypot(p.x - t.home.x, p.y - t.home.y, p.z - t.home.z); };
+
+// six rubber tyres per stack sink a few millimetres into each other when woken (contact
+// penetration), so the wall settles like the chimney (limit 0.02); after that it must rest,
+// not creep: the second 10 s may add almost nothing
+async function checkStable() {
+  const ctx = await fresh();
+  for (const t of ctx.tyres) ctx.phys.wake(t.body);
+  step(ctx, 10);
+  const at10 = ctx.tyres.map(moved);
+  step(ctx, 10);
+  const worst = Math.max(...ctx.tyres.map(moved));
+  const creep = Math.max(...ctx.tyres.map((t, i) => moved(t) - at10[i]));
+  row(worst < 0.02, 'stable', `max displacement after 20 s (all woken): ${worst.toFixed(4)} (< 0.02)`);
+  row(creep < 0.002, 'no-creep', `largest change between 10 s and 20 s: ${creep.toFixed(4)} (< 0.002)`);
+  ctx.phys.destroy();
+}
+
+async function checkHit() {
+  const ctx = await fresh();
+  const top = ctx.tyres.find(t => t.row === 0 && t.stack === 2 && t.level === TYRE.levels - 2);
+  const b = ctx.phys.addBody({ shape: { kind: 'sphere', radius: 0.32 }, mass: 2.4, material: 'ball',
+    position: { x: top.home.x, y: top.home.y + 0.1, z: top.home.z + 2 } });
+  ctx.phys.setVelocity(b, 0, 0, -25);
+  step(ctx, 5);
+  const off = ctx.tyres.filter(t => moved(t) > 0.5).length;
+  row(off >= 2, 'hit-top', `2.4 kg basketball at 25 m/s into the top of a front stack: ${off} tyres moved > 0.5 (>= 2)`);
+  ctx.phys.destroy();
+}
+
+async function main() {
+  await checkStable();
+  await checkHit();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'TYRES PASS' : 'TYRES FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'TYRES FAIL'; });
+</script>
+</body>
+</html>
