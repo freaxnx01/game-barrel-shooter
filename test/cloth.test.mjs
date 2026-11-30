@@ -116,6 +116,10 @@ test('proxyFor_GroundAndEmpty_None', () => {
   assert.deepEqual(proxyFor({ kind: 'box', halfExtents: [1, 2, 3] }, STILL, IDENTITY, STILL).half, [1, 2, 3]);
 });
 
+test('proxyFor_Hull_BoxFromItsHalfExtents', () => {
+  assert.deepEqual(proxyFor({ kind: 'hull', points: [], halfExtents: [0.4, 0.8, 0.4] }, STILL, IDENTITY, STILL).half, [0.4, 0.8, 0.4]);
+});
+
 test('nearestCorner_LauncherInFront_CornerOnThatSide', () => {
   const c = createCloth();
   resetCloth(c, STILL, 1, STILL);

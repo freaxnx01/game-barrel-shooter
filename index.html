@@ -354,6 +354,7 @@
       <button data-mode="woodbarrels">Wooden Barrels</button>
       <button data-mode="cards">Cards</button>
       <button data-mode="bowling">Bowling</button>
+      <button data-mode="cones">Cones</button>
     </div>
   </div>
   <div class="target-group">
@@ -420,6 +421,7 @@ import { CHARGE, chargeLaunch, chargeStickPlan, chargeReach, chargeOutOfRange, f
 import { NET, netLaunch, selectCaught, centroid, pullForce, isReeledIn, strandOffsets, openScale } from './weapons/net.js';
 import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorner } from './weapons/cloth.js';
 import { createBarrelSupport } from './targets/barrel-support.js';
+import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
@@ -1301,6 +1303,41 @@ function setupBowling() {
   }
 }
 
+// traffic cones: orange body, two white reflective bands, black square plate (geometry created once);
+// a tower of nested cones is one body, its cones nestStep apart
+const coneOrangeMatl = new THREE.MeshStandardMaterial({ color: '#ff6a13', roughness: 0.55 });
+const coneWhiteMatl = new THREE.MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.35, metalness: 0.1 });
+const conePlateMatl = new THREE.MeshStandardMaterial({ color: '#1c1c1e', roughness: 0.8 });
+const conePlateGeo = new THREE.BoxGeometry(2 * CONE.baseHalf, CONE.baseHeight, 2 * CONE.baseHalf);
+const coneBodyGeo = new THREE.CylinderGeometry(CONE.radiusTop, CONE.radiusBottom, CONE.height - CONE.baseHeight, 24);
+coneBodyGeo.translate(0, CONE.baseHeight + (CONE.height - CONE.baseHeight) / 2, 0);
+const coneBandGeos = [[0.25, 0.33], [0.43, 0.52]].map(([y0, y1]) => {
+  const g = new THREE.CylinderGeometry(coneRadiusAt(y1) + 0.003, coneRadiusAt(y0) + 0.003, y1 - y0, 24, 1, true);
+  g.translate(0, (y0 + y1) / 2, 0);
+  return g;
+});
+function makeCone(count) {
+  const g = new THREE.Group(), half = coneHeight(count) / 2;
+  for (let k = 0; k < count; k++) {
+    const y = k * CONE.nestStep - half;
+    const plate = new THREE.Mesh(conePlateGeo, conePlateMatl); plate.position.y = y + CONE.baseHeight / 2; g.add(plate);
+    const body = new THREE.Mesh(coneBodyGeo, coneOrangeMatl); body.position.y = y; g.add(body);
+    if (k === count - 1) for (const bg of coneBandGeos) { const b = new THREE.Mesh(bg, coneWhiteMatl); b.position.y = y; g.add(b); }
+  }
+  g.traverse(m => { m.castShadow = m.receiveShadow = true; });
+  return g;
+}
+
+function setupCones() {
+  const S = TSCALE;
+  for (const c of coneLayout()) {
+    const mesh = makeCone(c.count);
+    mesh.scale.setScalar(S);
+    const shape = { kind: 'hull', points: coneHullPoints(c.count).map(v => v * S), halfExtents: coneHalfExtents(c.count).map(v => v * S) };
+    addTargetBody(shape, mesh, CONE.mass * c.count, [c.x * S, coneHeight(c.count) / 2 * S, c.z * S], null, 'pin');
+  }
+}
+
 function setupCylinder() {
   const zC = -6, N = 18, R = 2.4, courses = 10, bh = 0.5, gap = 0.02;
   let mi = 0; const m = () => stoneMatls[mi++ % stoneMatls.length];
@@ -1374,6 +1411,7 @@ const camCfg = {
   crosses:   { r: 18,   ty: 2.8, tz: -6, plat: false, build: setupCrosses },
   eiffel:    { r: 26,   ty: 4.5, tz: -6, plat: false, build: setupEiffel },
   bowling:   { r: 13,   ty: 1.5, tz: -6, plat: false, build: setupBowling },
+  cones:     { r: 7.5,  ty: 1.0, tz: -6.3, plat: false, build: setupCones },
   cylinder:  { r: 22,   ty: 3.5, tz: -6, plat: false, build: setupCylinder },
   spiraltower:     { r: 26, ty: 6,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.spiralTower(), -6) },
   frametower:      { r: 22, ty: 4,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.frameTower(), -6) },
@@ -1411,7 +1449,7 @@ function buildTargets() {
   targetExtent = measureTargetExtent();
   fitCamera();
   document.getElementById('scoreLabel').textContent =
-    targetMode === 'barrels' || targetMode === 'woodbarrels' ? 'Barrels down' : targetMode === 'cards' ? 'Cards down' : targetMode === 'bowling' ? 'Pins down' : targetMode === 'jenga' ? 'Blocks pulled' : 'Blocks down';
+    targetMode === 'barrels' || targetMode === 'woodbarrels' ? 'Barrels down' : targetMode === 'cards' ? 'Cards down' : targetMode === 'bowling' ? 'Pins down' : targetMode === 'cones' ? 'Cones down' : targetMode === 'jenga' ? 'Blocks pulled' : 'Blocks down';
   syncJengaToggle();
 }
 // Wide targets in a narrow (portrait) view: pull the camera back until they fit, and the fog with it (#39).
