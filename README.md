@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 | **Fire** | Hold left mouse button to charge power, release to shoot |
 | **Orbit camera** | Right-click + drag, arrow keys, or the pad bottom-right (hold to keep turning); scroll wheel (about 10 % of the distance per notch, so it is quick far out) or the pad's `+`/`−` to zoom. On a Chromebook touchpad, Alt + press and drag works as right-drag |
 | **Switch ammo** | The 💥 button top-left opens the weapon list (🎯 for targets), or keys `1`–`9`, `0`, plus `S` (soccerball), `P` (paintball; `P` again cycles the colour; picking Paintball in the list keeps it open for the colour swatches, and the dot next to 💥 shows the colour and cycles it), `L` (lightning), `U` (hurricane), `M` (magneto), `G` (grenade), `H` (hammer), `T` (tractor tire), `F` (American football), `B` (remote charge), `Y` (cutting charge), `Z` (timed charge), `N` (heavy net) |
-| **Switch target** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel |
+| **Switch target** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel |
 | **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground |
 | **Pull / Cut** | Hold Space or the 🪝 Pull button to reel a harpoon or net in; `O` or the ✂️ Cut button lets it go. The buttons sit bottom right and show only while a harpoon or net holds something |
 | **Detonate** | `K` or the 💥 Boom button (bottom right, shown while remote and cutting charges are placed, with their count) blows up all placed remote and cutting charges. The small ▸ next to it opens buttons `1`..`6` that blow up just that charge; each placed charge shows its number floating above it |
@@ -77,6 +77,7 @@ irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 `test/harness/chimney.html` checks the brick chimney: it stands still, one dynamite charge at the foot brings it down and a light ball does not (title `CHIMNEY PASS`/`FAIL`).
 `test/harness/cones.html` checks the traffic cones: a cone or a tower of nested cones rests where it was placed, the layout stands still, a slingshot stone tips a single cone and a tennis ball a tower (title `CONES PASS`/`FAIL`).
 `test/harness/tyres.html` checks the tyre wall: it settles by about a centimetre and then rests without creeping, a basketball into the top of a stack knocks tyres off, and a grenade dropped into a stack falls through the open tyres to the ground (title `TYRES PASS`/`FAIL`).
+`test/harness/domino.html` checks the domino snake: it stands still when woken, one push on the first tile topples all 58, and a missing tile stops the chain there (title `DOMINO PASS`/`FAIL`).
 `test/harness/demolition.html` checks the demolition tower and the demolition block: each stands still, charges on all ground-floor columns pancake it into its footprint (remote and cutting charge), one charge does not (title `DEMOLITION PASS`/`FAIL`).
 
 ## Game Content
@@ -91,7 +92,7 @@ irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 **Targets:** barrel pyramid on a platform; 6-level house of cards; stone fortress and ruined
 colosseum; step pyramid; tower gate; gate wall; spiral staircase; pole tower; octagon tower;
 stacked crosses; Eiffel-style matchstick truss; bowling pins; traffic cones (single and in nested
-towers); a race-track tyre wall of blue and yellow car tyres with a coarse tread, open in the middle so a grenade drops into a stack; cylindrical brick tower; arch, double
+towers); a race-track tyre wall of blue and yellow car tyres with a coarse tread, open in the middle so a grenade drops into a stack; a rainbow snake of 58 giant dominoes that topple in a chain reaction from one hit on the first tile; cylindrical brick tower; arch, double
 and castle gates; hollow brick box and brick tower; four post-and-beam frame buildings; spiral
 tower; Jenga tower of 18 crosswise layers of 3 wooden blocks, where you push blocks out
 instead of shooting (the HUD counts blocks pulled; the round ends when the tower falls);

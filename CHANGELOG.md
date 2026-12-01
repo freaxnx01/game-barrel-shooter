@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Domino target (Stacks group): a rainbow snake of 58 giant dominoes, 1 m tall, that winds away from the camera in three rows; hit the first (red) tile and the whole chain falls one after the other to the violet end (#111)
 - Tyre Wall target (Stacks group): 72 car tyres with a coarse tread lying in two rows of six stacks, six high, like the barrier along a race track; blue and yellow alternate up every stack and from stack to stack; the tyres are open in the middle, so a grenade thrown on top drops down inside a stack, and they hit with their own soft rubber bump
 - Cones target (Stacks group): orange traffic cones with white reflective bands, a triangle of ten single cones and behind it four towers of four nested cones that fall as one piece
 - Video recording: the `§` key (`` ` `` on a US keyboard) or the ⏺ button in the top bar records the scene and the game sound and saves an `.mp4` (or `.webm`) named `barrel-blast-YYYYMMDD-hhmmss`; the button turns red and shows the time while recording, the HUD is not in the video, it pauses while the tab is hidden and stops by itself after 10 minutes (#95)
