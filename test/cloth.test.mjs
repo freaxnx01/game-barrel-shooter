@@ -116,6 +116,10 @@ test('proxyFor_GroundAndEmpty_None', () => {
   assert.deepEqual(proxyFor({ kind: 'box', halfExtents: [1, 2, 3] }, STILL, IDENTITY, STILL).half, [1, 2, 3]);
 });
 
+test('proxyFor_Ring_BoxAroundTheRing', () => {
+  assert.deepEqual(proxyFor({ kind: 'ring', radius: 0.64, innerRadius: 0.38, height: 0.4 }, STILL, IDENTITY, STILL).half, [0.64, 0.2, 0.64]);
+});
+
 test('proxyFor_Hull_BoxFromItsHalfExtents', () => {
   assert.deepEqual(proxyFor({ kind: 'hull', points: [], halfExtents: [0.4, 0.8, 0.4] }, STILL, IDENTITY, STILL).half, [0.4, 0.8, 0.4]);
 });
