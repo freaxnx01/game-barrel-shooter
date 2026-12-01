@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Domino</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Domino harness (#111): builds dominoLayout() on the real crashcat backend with the same body
+     spec as addTargetBody/setupDomino in index.html (TSCALE 2, 'domino', one box per tile) and
+     checks that the chain stands still when woken, that a tennis ball into the top of the first
+     tile topples every tile, and that a missing tile stops the chain there.
+     Title becomes DOMINO PASS/FAIL.
+     Measured 2026-12-01 with the spec values (pitch 0.3, turn radius 0.9, domino/ground 0.8,
+     domino/domino 0.25), no tuning needed: stable 0.0000; chain 58/58 fallen after 9.5 s;
+     gap 20/20 before, 0 after. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { DOMINO, dominoLayout } from '../../targets/domino.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2, GAP = 20;
+let cc;
+
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const tiles = dominoLayout().map(t => {
+    const home = { x: t.x * S, y: t.y * S, z: t.z * S };
+    return {
+      ...t, home,
+      body: phys.addBody({
+        shape: { kind: 'box', halfExtents: [t.hx * S, t.hy * S, t.hz * S] },
+        mass: DOMINO.mass, material: 'domino', startAsleep: true,
+        position: home, quaternion: { x: 0, y: Math.sin(t.ry / 2), z: 0, w: Math.cos(t.ry / 2) },
+        linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+      }),
+    };
+  });
+  return { phys, tiles };
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); }
+const moved = (t) => { const p = t.body.position; return Math.hypot(p.x - t.home.x, p.y - t.home.y, p.z - t.home.z); };
+// cosine of the tile's tilt from upright; below 0.7 (45°) it has fallen
+const upright = (t) => { const q = t.body.quaternion; return 1 - 2 * (q.x * q.x + q.z * q.z); };
+const fallen = (t) => upright(t) < 0.7;
+
+// a 0.6 kg tennis ball at 8 m/s along the path into the upper part of the first tile
+function pushFirst(ctx) {
+  const t = ctx.tiles[0], dx = Math.sin(t.ry), dz = Math.cos(t.ry);
+  const ball = ctx.phys.addBody({ shape: { kind: 'sphere', radius: 0.16 }, mass: 0.6, material: 'ball',
+    position: { x: t.home.x - dx * 1.2, y: 0.8 * DOMINO.height * S, z: t.home.z - dz * 1.2 } });
+  ctx.phys.setVelocity(ball, dx * 8, 0, dz * 8);
+}
+
+async function checkStable() {
+  const ctx = await fresh();
+  for (const t of ctx.tiles) ctx.phys.wake(t.body);
+  step(ctx, 10);
+  const worst = Math.max(...ctx.tiles.map(moved));
+  row(worst < 0.01, 'stable', `max displacement after 10 s (all woken): ${worst.toFixed(4)} (< 0.01)`);
+  ctx.phys.destroy();
+}
+
+async function checkChain() {
+  const ctx = await fresh();
+  pushFirst(ctx);
+  let last = -1;
+  for (let f = 0; f < 40 / DT; f++) {
+    ctx.phys.step(DT);
+    if (f % 30 === 0 && ctx.tiles.every(fallen)) { last = f * DT; break; }
+  }
+  const down = ctx.tiles.filter(fallen).length;
+  const firstStanding = ctx.tiles.findIndex(t => !fallen(t));
+  row(down === ctx.tiles.length, 'chain', `one push on the first tile: ${down}/${ctx.tiles.length} fallen${last >= 0 ? ` after ${last.toFixed(1)} s` : `, first standing tile ${firstStanding}`} (all, within 40 s)`);
+  ctx.phys.destroy();
+}
+
+async function checkGap() {
+  const ctx = await fresh();
+  const gone = ctx.tiles[GAP];
+  ctx.phys.stopColliding(gone.body);
+  ctx.phys.setGravityFactor(gone.body, 0);
+  ctx.phys.setPosition(gone.body, gone.home.x, -50, gone.home.z);
+  pushFirst(ctx);
+  step(ctx, 20);
+  const before = ctx.tiles.slice(0, GAP).filter(fallen).length;
+  const after = ctx.tiles.slice(GAP + 1).filter(fallen).length;
+  row(before === GAP && after === 0, 'gap', `tile ${GAP} removed: ${before}/${GAP} before it fallen, ${after} after it fallen (expected ${GAP} and 0)`);
+  ctx.phys.destroy();
+}
+
+async function main() {
+  await checkStable();
+  await checkChain();
+  await checkGap();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'DOMINO PASS' : 'DOMINO FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'DOMINO FAIL'; });
+</script>
+</body>
+</html>
