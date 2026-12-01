@@ -58,7 +58,7 @@ as a snake. One hit on the first tile starts a chain reaction that runs through 
 
 - Button "Domino" in the Stacks group after "Tyre Wall"; mode id `domino`.
 - Counter label "Dominoes down".
-- Camera: `{ r: 16, ty: 0.6, tz: -5.9 }` (base, like the other TSCALE 2 targets).
+- Camera: `{ r: 12, ty: 0.6, tz: -5.9 }` (base, like the other TSCALE 2 targets).
 
 ## Testing
 

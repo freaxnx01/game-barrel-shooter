@@ -356,6 +356,7 @@
       <button data-mode="bowling">Bowling</button>
       <button data-mode="cones">Cones</button>
       <button data-mode="tyres">Tyre Wall</button>
+      <button data-mode="domino">Domino</button>
     </div>
   </div>
   <div class="target-group">
@@ -424,6 +425,7 @@ import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorne
 import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
+import { DOMINO, dominoLayout } from './targets/domino.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
@@ -1384,6 +1386,25 @@ function setupTyres() {
   }
 }
 
+// giant dominoes in a rainbow snake (#111): one box per tile, standing across the path so it
+// falls onto the next; one material per colour, created once
+const dominoGeo = new THREE.BoxGeometry(DOMINO.width, DOMINO.height, DOMINO.depth);
+const dominoMatls = new Map();
+function dominoMatl(color) {
+  if (!dominoMatls.has(color)) dominoMatls.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.05 }));
+  return dominoMatls.get(color);
+}
+
+function setupDomino() {
+  const S = TSCALE;
+  for (const t of dominoLayout()) {
+    const mesh = new THREE.Mesh(dominoGeo, dominoMatl(t.color));
+    mesh.scale.setScalar(S);
+    const quat = { x: 0, y: Math.sin(t.ry / 2), z: 0, w: Math.cos(t.ry / 2) };
+    addTargetBody({ kind: 'box', halfExtents: [t.hx * S, t.hy * S, t.hz * S] }, mesh, DOMINO.mass, [t.x * S, t.y * S, t.z * S], quat, 'pin', 'domino');
+  }
+}
+
 function setupCylinder() {
   const zC = -6, N = 18, R = 2.4, courses = 10, bh = 0.5, gap = 0.02;
   let mi = 0; const m = () => stoneMatls[mi++ % stoneMatls.length];
@@ -1459,6 +1480,7 @@ const camCfg = {
   bowling:   { r: 13,   ty: 1.5, tz: -6, plat: false, build: setupBowling },
   cones:     { r: 7.5,  ty: 1.0, tz: -6.3, plat: false, build: setupCones },
   tyres:     { r: 9,    ty: 0.8, tz: -5.7, plat: false, build: setupTyres },
+  domino:    { r: 12,   ty: 0.6, tz: -5.9, plat: false, build: setupDomino },
   cylinder:  { r: 22,   ty: 3.5, tz: -6, plat: false, build: setupCylinder },
   spiraltower:     { r: 26, ty: 6,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.spiralTower(), -6) },
   frametower:      { r: 22, ty: 4,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.frameTower(), -6) },
@@ -1496,7 +1518,7 @@ function buildTargets() {
   targetExtent = measureTargetExtent();
   fitCamera();
   document.getElementById('scoreLabel').textContent =
-    targetMode === 'barrels' || targetMode === 'woodbarrels' ? 'Barrels down' : targetMode === 'cards' ? 'Cards down' : targetMode === 'bowling' ? 'Pins down' : targetMode === 'cones' ? 'Cones down' : targetMode === 'tyres' ? 'Tyres down' : targetMode === 'jenga' ? 'Blocks pulled' : 'Blocks down';
+    targetMode === 'barrels' || targetMode === 'woodbarrels' ? 'Barrels down' : targetMode === 'cards' ? 'Cards down' : targetMode === 'bowling' ? 'Pins down' : targetMode === 'cones' ? 'Cones down' : targetMode === 'tyres' ? 'Tyres down' : targetMode === 'domino' ? 'Dominoes down' : targetMode === 'jenga' ? 'Blocks pulled' : 'Blocks down';
   syncJengaToggle();
 }
 // Wide targets in a narrow (portrait) view: pull the camera back until they fit, and the fog with it (#39).
