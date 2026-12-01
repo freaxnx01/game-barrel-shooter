@@ -4,7 +4,7 @@
 
 export const DEFAULT_CONTACT = { friction: 0.3, restitution: 0 };
 
-export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga', 'rubber'];
+export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga', 'rubber', 'domino'];
 
 export const CONTACT_PAIRS = [
   ['heavy', 'ground', { friction: 0.6, restitution: 0.15 }],
@@ -39,6 +39,12 @@ export const CONTACT_PAIRS = [
   ['rubber', 'ball', { friction: 0.6, restitution: 0.5 }],
   ['rubber', 'heavy', { friction: 0.6, restitution: 0.2 }],
   ['rubber', 'barrel', { friction: 0.6, restitution: 0.2 }],
+  // dominoes: grippy on the ground so a bottom does not slide out, smooth against each other so a
+  // falling tile tips the next one instead of sticking to it (#111)
+  ['domino', 'ground', { friction: 0.8, restitution: 0.0 }],
+  ['domino', 'domino', { friction: 0.25, restitution: 0.0 }],
+  ['domino', 'ball', { friction: 0.4, restitution: 0.2 }],
+  ['domino', 'heavy', { friction: 0.5, restitution: 0.05 }],
 ];
 
 const lookup = new Map();

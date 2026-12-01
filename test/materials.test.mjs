@@ -29,4 +29,10 @@ test('contactFor_Rubber_GrippyAndBouncy', () => {
   assert.deepEqual(contactFor('ground', 'rubber'), { friction: 0.9, restitution: 0.3 });
   assert.ok(contactFor('rubber', 'ball').restitution > contactFor('stone', 'ball').restitution);
 });
-test('CONTACT_PAIRS_HasTwentySevenPairs', () => assert.equal(CONTACT_PAIRS.length, 27));
+test('contactFor_Domino_GripsTheGroundSlidesOnTiles', () => {
+  assert.deepEqual(contactFor('domino', 'ground'), { friction: 0.8, restitution: 0.0 });
+  assert.deepEqual(contactFor('domino', 'domino'), { friction: 0.25, restitution: 0.0 });
+  assert.deepEqual(contactFor('ball', 'domino'), { friction: 0.4, restitution: 0.2 });
+  assert.deepEqual(contactFor('heavy', 'domino'), { friction: 0.5, restitution: 0.05 });
+});
+test('CONTACT_PAIRS_HasThirtyOnePairs', () => assert.equal(CONTACT_PAIRS.length, 31));
