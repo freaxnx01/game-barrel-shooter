@@ -76,7 +76,7 @@ audible, does not clip, rises with held pieces and fades out within 0.2 s (title
 irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 `test/harness/chimney.html` checks the brick chimney: it stands still, one dynamite charge at the foot brings it down and a light ball does not (title `CHIMNEY PASS`/`FAIL`).
 `test/harness/cones.html` checks the traffic cones: a cone or a tower of nested cones rests where it was placed, the layout stands still, a slingshot stone tips a single cone and a tennis ball a tower (title `CONES PASS`/`FAIL`).
-`test/harness/tyres.html` checks the tyre wall: it settles by about a centimetre and then rests without creeping, and a basketball into the top of a stack knocks tyres off (title `TYRES PASS`/`FAIL`).
+`test/harness/tyres.html` checks the tyre wall: it settles by about a centimetre and then rests without creeping, a basketball into the top of a stack knocks tyres off, and a grenade dropped into a stack falls through the open tyres to the ground (title `TYRES PASS`/`FAIL`).
 `test/harness/demolition.html` checks the demolition tower and the demolition block: each stands still, charges on all ground-floor columns pancake it into its footprint (remote and cutting charge), one charge does not (title `DEMOLITION PASS`/`FAIL`).
 
 ## Game Content
@@ -91,7 +91,7 @@ irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 **Targets:** barrel pyramid on a platform; 6-level house of cards; stone fortress and ruined
 colosseum; step pyramid; tower gate; gate wall; spiral staircase; pole tower; octagon tower;
 stacked crosses; Eiffel-style matchstick truss; bowling pins; traffic cones (single and in nested
-towers); a race-track tyre wall of blue and yellow car tyres with a coarse tread; cylindrical brick tower; arch, double
+towers); a race-track tyre wall of blue and yellow car tyres with a coarse tread, open in the middle so a grenade drops into a stack; cylindrical brick tower; arch, double
 and castle gates; hollow brick box and brick tower; four post-and-beam frame buildings; spiral
 tower; Jenga tower of 18 crosswise layers of 3 wooden blocks, where you push blocks out
 instead of shooting (the HUD counts blocks pulled; the round ends when the tower falls);

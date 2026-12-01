@@ -85,6 +85,7 @@ function boxHalf(shape) {
   if (shape.kind === 'cylinder') return [shape.radiusTop, shape.height / 2, shape.radiusTop];
   if (shape.kind === 'spheroid') return [shape.radius, shape.halfLength, shape.radius];
   if (shape.kind === 'hull') return shape.halfExtents;
+  if (shape.kind === 'ring') return [shape.radius, shape.height / 2, shape.radius];
   return null;
 }
 

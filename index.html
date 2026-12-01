@@ -1379,8 +1379,8 @@ function setupTyres() {
   for (const t of tyreWallLayout()) {
     const mesh = new THREE.Mesh(tyreGeo, tyreMatls[t.color]);
     mesh.scale.setScalar(S);
-    const shape = { kind: 'cylinder', radiusTop: TYRE.radius * S, radiusBottom: TYRE.radius * S, height: TYRE.width * S, segments: 16 };
-    addTargetBody(shape, mesh, TYRE.mass, [t.x * S, t.y * S, t.z * S], null, 'stone', 'rubber');
+    const shape = { kind: 'ring', radius: TYRE.radius * S, innerRadius: TYRE.rimRadius * S, height: TYRE.width * S };   // open: a grenade drops in
+    addTargetBody(shape, mesh, TYRE.mass, [t.x * S, t.y * S, t.z * S], null, 'rubber', 'rubber');
   }
 }
 
@@ -2953,6 +2953,23 @@ function playStoneThud(out) {
   noiseHit(ac, out, t, 0.32, 'lowpass', 260, 0.7, 0.9);
   noiseHit(ac, out, t, 0.05, 'bandpass', 1400, 0.8, 0.25);
 }
+function playRubberThud(out) {
+  const ac = ctx(), t = ac.currentTime;
+  // car tyre: a soft, springy bump that bends down in pitch, a short wobble and a dull slap, no grit
+  const o = ac.createOscillator();
+  o.type = 'sine'; o.frequency.setValueAtTime(150 + Math.random() * 40, t);
+  o.frequency.exponentialRampToValueAtTime(55, t + 0.16);
+  const wob = ac.createOscillator(), wobGain = ac.createGain();
+  wob.frequency.value = 22; wobGain.gain.value = 18;
+  wob.connect(wobGain).connect(o.frequency);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.8, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+  o.connect(g).connect(out);
+  o.start(t); o.stop(t + 0.26); wob.start(t); wob.stop(t + 0.26);
+  noiseHit(ac, out, t, 0.06, 'lowpass', 500, 0.7, 0.45);
+}
 function playPinClack(out) {
   const ac = ctx(), t = ac.currentTime;
   // hollow maple pin: a hard click and a few short, bright wooden resonances
@@ -2990,6 +3007,7 @@ const IMPACT_VOICES = {
   stone: playStoneThud,
   pin: playPinClack,
   card: playCardRustle,
+  rubber: playRubberThud,
 };
 const impactGains = new Map();   // voice id → its gain node, so the throttle can cut it
 const devAudio = new URLSearchParams(location.search).get('dev') === '1' ? (window.__bsAudio = { impacts: [], hum: [] }) : null;

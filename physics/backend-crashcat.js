@@ -5,6 +5,7 @@
 
 import { contactFor, DEFAULT_CONTACT } from './materials.js';
 import { spheroidPoints } from './spheroid.js';
+import { ringBoxes } from './ring.js';
 
 // Half-extent of the ground box: large enough to act like an infinite plane.
 const GROUND_HALF = 1000;
@@ -41,6 +42,12 @@ export function createCrashcatBackend(cc) {
     if (spec.kind === 'spheroid') return cc.convexHull.create({ positions: spheroidPoints(spec.halfLength, spec.radius) });
     // any convex shape from its surface points (flat x,y,z list) around the body origin; halfExtents is its bounding box
     if (spec.kind === 'hull') return cc.convexHull.create({ positions: spec.points });
+    // hollow ring (a tyre lying flat), axis along local Y: a compound of boxes, so things fall through the middle
+    if (spec.kind === 'ring') {
+      const children = ringBoxes(spec.radius, spec.innerRadius, spec.height, spec.segments)
+        .map(b => ({ shape: cc.box.create({ halfExtents: b.halfExtents }), position: b.position, quaternion: b.quaternion }));
+      return cc.compound.create({ children });
+    }
     if (spec.kind === 'ground') return cc.box.create({ halfExtents: [GROUND_HALF, 0.5, GROUND_HALF] });
     if (spec.kind === 'none') return cc.emptyShape.create();
     throw new Error('unknown shape kind: ' + spec.kind);

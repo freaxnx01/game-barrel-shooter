@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { IMPACT, impactVolume, createImpactThrottle } from '../audio/impact-throttle.js';
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
-const KINDS = ['metal', 'wood', 'stone', 'pin', 'card'];
+const KINDS = ['metal', 'wood', 'stone', 'pin', 'card', 'rubber'];
 
 test('IMPACT_EveryKind_HasThresholdBelowFullSpeedAndAVoiceLength', () => {
   for (const k of KINDS) {

@@ -15,6 +15,7 @@ export const IMPACT = {
     stone: { minSpeed: 1.5, fullSpeed: 9, voiceMs: 380 },  // stone and masonry buildings
     pin: { minSpeed: 1.0, fullSpeed: 6, voiceMs: 200 },    // bowling pins
     card: { minSpeed: 0.8, fullSpeed: 4, voiceMs: 160 },   // house of cards
+    rubber: { minSpeed: 1.2, fullSpeed: 7, voiceMs: 260 }, // tyre wall
   },
 };
 

@@ -13,9 +13,10 @@
 </head>
 <body>
 <!-- Tyre wall harness: builds tyreWallLayout() on the real crashcat backend with the same body
-     spec as addTargetBody/setupTyres in index.html (TSCALE 2, 'rubber', upright cylinders) and
+     spec as addTargetBody/setupTyres in index.html (TSCALE 2, 'rubber', open 'ring' compounds) and
      checks that the wall stands still for 10 s with every body woken and that a basketball into
-     the top of a front stack knocks tyres off it. Title becomes TYRES PASS/FAIL. -->
+     the top of a front stack knocks tyres off it, and that a grenade dropped into a stack
+     falls through the open tyres to the ground. Title becomes TYRES PASS/FAIL. -->
 <pre id="out">running…</pre>
 <script type="module">
 import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
@@ -43,7 +44,7 @@ async function fresh() {
     return {
       ...t, home,
       body: phys.addBody({
-        shape: { kind: 'cylinder', radiusTop: TYRE.radius * S, radiusBottom: TYRE.radius * S, height: TYRE.width * S, segments: 16 },
+        shape: { kind: 'ring', radius: TYRE.radius * S, innerRadius: TYRE.rimRadius * S, height: TYRE.width * S },
         mass: TYRE.mass, material: 'rubber', startAsleep: true,
         position: home, quaternion: { x: 0, y: 0, z: 0, w: 1 },
         linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
@@ -83,9 +84,28 @@ async function checkHit() {
   ctx.phys.destroy();
 }
 
+// the grenade (r 0.18, 1.6 kg) falls down the open middle of a stack to the ground
+async function checkGrenadeDrop() {
+  const ctx = await fresh();
+  const top = ctx.tyres.find(t => t.row === 0 && t.stack === 2 && t.level === TYRE.levels - 1);
+  const g = ctx.phys.addBody({ shape: { kind: 'sphere', radius: 0.18 }, mass: 1.6, material: 'ball',
+    position: { x: top.home.x + 0.03, y: top.home.y + 1, z: top.home.z - 0.02 } });
+  ctx.phys.setVelocity(g, 0, -3, 0);
+  let low = Infinity, far = 0;   // it bounces on the ground inside the stack, so track the lowest point
+  for (let f = 0; f < 3 / DT; f++) {
+    ctx.phys.step(DT);
+    low = Math.min(low, g.position.y);
+    far = Math.max(far, Math.hypot(g.position.x - top.home.x, g.position.z - top.home.z));
+  }
+  const knocked = ctx.tyres.filter(t => moved(t) > 0.1).length;
+  row(low < 0.3 && far < TYRE.rimRadius * S, 'grenade-drop', `grenade dropped into a stack: lowest point y ${low.toFixed(2)} (< 0.3, the ground), at most ${far.toFixed(2)} off the stack axis (< ${(TYRE.rimRadius * S).toFixed(2)}, inside the hole), ${knocked} tyres moved > 0.1`);
+  ctx.phys.destroy();
+}
+
 async function main() {
   await checkStable();
   await checkHit();
+  await checkGrenadeDrop();
   out.innerHTML = lines.join('\n');
   document.title = allPass ? 'TYRES PASS' : 'TYRES FAIL';
 }
