@@ -94,10 +94,10 @@ const PAIRS = {
   'target.crosses': ['Crosses', 'Kreuze'],
   'target.eiffel': ['Eiffel', 'Eiffelturm'],
   // hints
-  'hint.desk': ['Aim with mouse, click to fire · 🎯 and 💥 (top left) pick target and weapon, the keys still work · Right-drag, arrow keys or the pad bottom-right to orbit · Scroll or +/− to zoom · Hold Shift = earthquake · Harpoon and heavy net — hold Space (or Pull) to reel the catch in, O (or Cut) to let it go · Jenga: hold the mouse on a block to push it out · P again changes the paint colour · K (or Boom) detonates remote and cutting charges · R to reset',
-    'Mit der Maus zielen, klicken zum Schiessen · 🎯 und 💥 (oben links) wählen Ziel und Waffe, die Tasten gehen weiterhin · Rechts ziehen, Pfeiltasten oder das Steuerkreuz unten rechts drehen die Kamera · Mausrad oder +/− zoomt · Shift halten = Erdbeben · Harpune und schweres Netz: Leertaste (oder Ziehen) halten holt den Fang ein, O (oder Kappen) lässt ihn los · Jenga: Maus auf einem Klotz halten schiebt ihn heraus · P nochmals wechselt die Farbe · K (oder Zünden) sprengt Funk- und Schneidladungen · R = Neustart'],
-  'hint.touch': ['Tap and hold to charge, let go to fire · Two fingers: drag to orbit, pinch to zoom · Hold Quake to shake the ground · Harpoon and net: hold Pull to reel the catch in, Cut lets it go · Boom detonates remote and cutting charges · Jenga: hold a block to push it out',
-    'Tippen und halten zum Aufladen, loslassen zum Schiessen · Zwei Finger: ziehen dreht die Kamera, spreizen zoomt · Beben halten lässt den Boden wackeln · Harpune und Netz: Ziehen halten holt den Fang ein, Kappen lässt ihn los · Zünden sprengt Funk- und Schneidladungen · Jenga: einen Klotz halten schiebt ihn heraus'],
+  'hint.desk': ['Aim with mouse, click to fire · 🎯 and 💥 (top left) pick target and weapon, the keys still work · 🎲 (top left) = random mode: random target and weapon, the next pair when 80 % is down · Right-drag, arrow keys or the pad bottom-right to orbit · Scroll or +/− to zoom · Hold Shift = earthquake · Harpoon and heavy net — hold Space (or Pull) to reel the catch in, O (or Cut) to let it go · Jenga: hold the mouse on a block to push it out · P again changes the paint colour · K (or Boom) detonates remote and cutting charges · R to reset',
+    'Mit der Maus zielen, klicken zum Schiessen · 🎯 und 💥 (oben links) wählen Ziel und Waffe, die Tasten gehen weiterhin · 🎲 (oben links) = Zufallsmodus: zufälliges Ziel und zufällige Waffe, das nächste Paar bei 80 % unten · Rechts ziehen, Pfeiltasten oder das Steuerkreuz unten rechts drehen die Kamera · Mausrad oder +/− zoomt · Shift halten = Erdbeben · Harpune und schweres Netz: Leertaste (oder Ziehen) halten holt den Fang ein, O (oder Kappen) lässt ihn los · Jenga: Maus auf einem Klotz halten schiebt ihn heraus · P nochmals wechselt die Farbe · K (oder Zünden) sprengt Funk- und Schneidladungen · R = Neustart'],
+  'hint.touch': ['Tap and hold to charge, let go to fire · Two fingers: drag to orbit, pinch to zoom · 🎲 picks a random target and weapon, the next pair comes at 80 % down · Hold Quake to shake the ground · Harpoon and net: hold Pull to reel the catch in, Cut lets it go · Boom detonates remote and cutting charges · Jenga: hold a block to push it out',
+    'Tippen und halten zum Aufladen, loslassen zum Schiessen · Zwei Finger: ziehen dreht die Kamera, spreizen zoomt · 🎲 wählt zufällig Ziel und Waffe, das nächste Paar kommt bei 80 % unten · Beben halten lässt den Boden wackeln · Harpune und Netz: Ziehen halten holt den Fang ein, Kappen lässt ihn los · Zünden sprengt Funk- und Schneidladungen · Jenga: einen Klotz halten schiebt ihn heraus'],
   'hint.ios': ['Play as an app: Share ⬆ → Add to Home Screen', 'Als App spielen: Teilen ⬆ → Zum Home-Bildschirm'],
   'hint.reload': ['⟳ Reload', '⟳ Neu laden'],
   'ios.dismiss': ['Dismiss the home-screen tip', 'Home-Bildschirm-Tipp schliessen'],
@@ -164,8 +164,6 @@ const PAIRS = {
   // random mode (#115)
   'random.title': ['Random mode: a random target and weapon, the next pair when 80 % is down', 'Zufallsmodus: zufälliges Ziel und zufällige Waffe, das nächste Paar, wenn 80 % unten sind'],
   'random.destroyed': ['💥 Destroyed!', '💥 Zerstört!'],
-  'hint.random.desk': ['🎲 (top left) = random mode: random target and weapon, the next pair when 80 % is down', '🎲 (oben links) = Zufallsmodus: zufälliges Ziel und zufällige Waffe, das nächste Paar bei 80 % unten'],
-  'hint.random.touch': ['🎲 picks a random target and weapon, the next pair comes at 80 % down', '🎲 wählt zufällig Ziel und Waffe, das nächste Paar kommt bei 80 % unten'],
 };
 
 export const LANGS = ['en', 'de'];
