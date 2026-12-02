@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tower Bridge</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Tower Bridge harness (#116): builds towerBridgeLayout() on the real crashcat backend with the
+     body spec of addTargetBody in index.html (TSCALE 2, masonry, massFor × MASONRY_MASS_SCALE, zC −6)
+     and checks that it stands (the counterweighted bascule leaves included) and that a cannonball
+     into the upper tower brings pieces down. Title becomes TOWERBRIDGE PASS/FAIL.
+     Measured 2026-12-02, slim tall towers (footprint 0.9, turret tops 6.1 base; first build 1.2 and 4.3):
+     stable 0.0009 (worst a turret), leaves upright 1.0000. tower-hit, 10 shots at the course under the
+     walkway: 34 19 20 19 34 20 20 19 20 20 down, 10/10 ≥ 8; every upper course gives 17-37 per shot, and
+     the leaf often tips with the tower. History: the first build (stout towers, alternating bond) only
+     popped the block a shot struck (c4: 1/46; c5 fan 9/10 ≥ 8 but chaotic, 2..16 down). -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { towerBridgeLayout, towerUpperCourseY, TOWER_BRIDGE } from '../../targets/bridges.js';
+import { massFor } from '../../targets/apk-layouts.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2, ZC = -6, MASONRY_MASS_SCALE = 0.25;
+let cc;
+
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const pieces = towerBridgeLayout().map(b => {
+    const home = { x: b.x * S, y: b.y * S, z: (b.z + ZC) * S };
+    const body = phys.addBody({   // as addTargetBody
+      shape: { kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] },
+      mass: massFor(b) * MASONRY_MASS_SCALE, material: 'masonry', startAsleep: true, position: home,
+      linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+    });
+    return { ...b, home, body };
+  });
+  return { phys, pieces };
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); }
+const moved = (p) => { const q = p.body.position; return Math.hypot(q.x - p.home.x, q.y - p.home.y, q.z - p.home.z); };
+const upright = (p) => Math.abs(p.body.quaternion.w);                  // |dot| with the identity home quaternion
+const down = (p) => upright(p) < 0.93 || moved(p) > 0.45;              // index.html's knocked-over rule
+
+function cannonball(ctx, pos, vel) {   // 9 kg like the game's cannonball
+  const b = ctx.phys.addBody({ shape: { kind: 'sphere', radius: 0.29 }, mass: 9, material: 'heavy', position: pos, fast: true });
+  ctx.phys.setVelocity(b, vel.x, vel.y, vel.z);
+}
+
+async function checkStable() {
+  const ctx = await fresh();
+  for (const p of ctx.pieces) ctx.phys.wake(p.body);
+  step(ctx, 10);
+  const worst = ctx.pieces.reduce((w, p) => (moved(p) > moved(w) ? p : w));
+  const leaves = ctx.pieces.filter(p => p.part === 'leaf');
+  row(moved(worst) < 0.02, 'stable', `max displacement after 10 s (all woken): ${moved(worst).toFixed(4)} (< 0.02, worst ${worst.part}); leaves upright ${leaves.map(l => upright(l).toFixed(4)).join(' / ')}; ${ctx.pieces.filter(down).length} down`);
+  ctx.phys.destroy();
+}
+
+// one cannonball into a fresh bridge; returns the pieces down after 10 s and whether the left leaf tipped
+async function shoot(yBase, dx, speed) {
+  const ctx = await fresh();
+  cannonball(ctx, { x: (-TOWER_BRIDGE.towerX + dx) * S, y: yBase * S, z: (ZC + 3) * S }, { x: 0, y: 0, z: -speed });
+  step(ctx, 10);
+  const n = ctx.pieces.filter(down).length;
+  const leaf = ctx.pieces.find(p => p.part === 'leaf' && p.x < 0);
+  const r = { n, leafDown: down(leaf), leafUp: upright(leaf) };
+  ctx.phys.destroy();
+  return r;
+}
+
+// A fan of shots over the cannonball's speed range (30 + power × 15 m/s) and a few aim points across the
+// tower, at the course right under the walkway; a single hit can be chaotic.
+async function checkTowerHit() {
+  const T = TOWER_BRIDGE;
+  const low = towerUpperCourseY(1), high = towerUpperCourseY(T.upperCourses - 1);   // second course above the road; course under the walkway
+  const shots = [];
+  for (const v of [30, 45]) for (const dx of [-0.2, -0.1, 0, 0.1, 0.2]) shots.push({ v, dx, ...(await shoot(high, dx, v)) });
+  const hits = shots.filter(s => s.n >= 8).length;
+  row(hits >= 7, 'tower-hit', `${shots.length} cannonballs (30 and 45 m/s, aim x −0.2..0.2 around the tower centre) into the left tower at the top shaft course (under the walkway): pieces down ${shots.map(s => s.n).join(' ')}; ${hits}/${shots.length} shots with ≥ 8 (≥ 7)`);
+  const lowHit = await shoot(low, 0, 30);
+  row(lowHit.n >= 8, 'low-hit', `cannonball 30 m/s into the left tower at the second course above the road: ${lowHit.n} pieces down (information)`, false);
+  const tipped = shots.filter(s => s.leafDown).length + (lowHit.leafDown ? 1 : 0);
+  row(tipped > 0, 'leaf', `left leaf tipped in ${tipped}/${shots.length + 1} shots (information)`, false);
+}
+
+async function main() {
+  await checkStable();
+  await checkTowerHit();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'TOWERBRIDGE PASS' : 'TOWERBRIDGE FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'TOWERBRIDGE FAIL'; });
+</script>
+</body>
+</html>

@@ -7,6 +7,8 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Tower Bridge target (new Bridges group): two tall, slim stone towers with pointed turrets, the high walkway between them, two bascule leaves held down only by the tower weight on their ends, and short side spans; a cannonball into a tower topples it, often taking its leaf into the river (#116)
+- Golden Gate target (Bridges group): two orange steel towers and a truss deck on short piers, hung from the main cables by vertical rope hangers that really carry it and snap when overloaded; knock a pier out and the deck hangs, shoot the side of the deck and a segment tears loose, topple a tower and its cable spans snap (#116)
 - Random mode: the 🎲 button in the top bar picks a random target and weapon; when 80 % of the pieces are down (on Jenga when the tower falls or every block is pulled) a "Destroyed!" banner shows and the next random pair comes by itself, never the same target or weapon twice in a row; a manual pick ends it, Auto-Play keeps playing across rounds (#115)
 - Settings (⚙ top left): show or hide individual weapons, one checkbox per weapon grouped like the 💥 list and one per group; a hidden weapon is gone from the list and its key does nothing, at least one weapon always stays, everything is shown by default and the choice is remembered in the browser (#114)
 - German UI: every label, hint, button, target and weapon name in German or English, switched with the EN/DE button in the footer; the choice is remembered across freax games (#113)

@@ -22,46 +22,53 @@ in world kg, as `addTargetBody` takes them.
 
 ## Tower Bridge
 
+Revised 2026-12-02 after the first build: the towers are about 1.5× taller and slimmer (footprint
+1.2 → 0.9, stone top 4.3 → 6.1, walkway 1.5 → 3.2 above the road), closer to the real bridge.
+
 ```
 side view (x →, y ↑; base units)                      top view (x →, z ↓)
 
-        ▲ roof   ▲ turret                           ┌──────┐          ┌──────┐
-      ┌─┴─┐    ┌─┴─┐                                │ tower│══════════│ tower│ walkway z −0.45
-  ────┤cap├────┤cap├────  y 3.7                     │ 1.2² │    deck  │ 1.2² │
-  ════│   │════│   │════  walkways y 2.8..3.5       │      │══════════│      │ walkway z +0.45
-      │ c5│    │ c5│                                └──────┘          └──────┘
-      │ c4│    │ c4│                           x: −2.8  −1.6        1.6   2.8
-      │ c3│    │ c3│
- ┌──┬─┼═══╪════╪═══┼─┬──┐  road y 1.0..1.3: side deck · leaf · leaf · side deck
- │ab│p│ c1│    │ c1│p│ab│  p = side pier, ab = abutment
- │  │ │ c0│    │ c0│ │  │
- ───────────────────────── ground y 0
- x: −5.0 −3.0 −2.2  0  2.2 3.0  5.0
+        ▲ roof (spike to 6.8)                       ┌────┐              ┌────┐
+       ▲│▲ turrets (spikes to 6.7)                  │twr │══════════════│twr │ walkway z −0.3
+       ║ ║  y 5.2..6.1                              │0.9²│     deck     │0.9²│
+     ──┤cap├──────┤cap├──  y 5.0..5.2               │    │══════════════│    │ walkway z +0.3
+     ══│   │══════│   │══  walkways y 4.5..5.0      └────┘              └────┘
+       │ c6│      │ c6│                        x: −2.65 −1.75       1.75 2.65
+       │ c5│      │ c5│  4 tall courses 0.8,
+       │ c4│      │ c4│  split front/back
+       │ c3│      │ c3│  y 1.3..4.5
+ ┌──┬─┼═══╪══════╪═══┼─┬──┐  road y 1.0..1.3: side deck · leaf · leaf · side deck
+ │ab│p│ c1│      │ c1│p│ab│  p = side pier, ab = abutment
+ │  │ │ c0│      │ c0│ │  │
+ ─────────────────────────── ground y 0
+ x: −5.0 −2.85 −2.2  0  2.2 2.85 5.0
 ```
 
 | part | base size (x × y × z) | position | count |
 |---|---|---|---|
-| shaft course c0, c1, c3, c4, c5 | two blocks per course; even courses 1.2 × 0.5 × 0.6 side by side along x, odd courses 0.6 × 0.5 × 1.2 side by side along z (alternating bond) | tower centres x = ±2.2, footprint 1.2 × 1.2 (x ±0.6, z ±0.6) | 5 × 2 × 2 = 20 |
-| deck course c2 | **leaf** 2.2 × 0.3 × 1.2 from x = 0 to the tower centre (its inner end lies in the tower, under c3–c5); **outer block** 0.6 × 0.3 × 1.2 fills the rest of the footprint | y 1.0..1.3 | 2 + 2 |
-| walkway level | **middle block** 1.2 × 0.7 × 0.6 per tower at z 0; two **walkways** 5.6 × 0.7 × 0.3 at z = ±0.45 running through both towers, ends flush with the outer tower faces (x ±2.8) | y 2.8..3.5 | 2 + 2 |
-| cap | 1.4 × 0.2 × 1.4 cornice, rests on middle block and walkways | y 3.5..3.7 | 2 |
-| turrets | 0.3 × 0.6 × 0.3 box at the four cap corners (tower x ±0.5, z ±0.5) with a 0.3 pyramid spike (visual only) | y 3.7..4.3 | 8 |
-| roof | 0.6 × 0.6 × 0.6 box in the cap centre with a 0.5 pyramid spike (visual only) | y 3.7..4.3 | 2 |
-| side pier | 0.3 × 1.0 × 1.2 at x = ±3.0, 0.05 clear of the tower face | y 0..1.0 | 2 |
-| side deck | 1.8 × 0.3 × 1.2 from the tower face (x ±2.8) to x ±4.6, on side pier and abutment | y 1.0..1.3 | 2 |
-| abutment | 0.8 × 1.0 × 1.2 at x = ±4.6 | y 0..1.0 | 2 |
+| shaft course c0, c1 | two blocks per course, alternating bond: c0 0.9 × 0.5 × 0.45 side by side along z, c1 0.45 × 0.5 × 0.9 side by side along x | tower centres x = ±2.2, footprint 0.9 × 0.9 (x ±0.45, z ±0.45), y 0..1.0 | 2 × 2 × 2 = 8 |
+| shaft courses c3–c6 | two blocks per course, 0.9 × 0.8 × 0.45, all split front/back (a frontal hit shoves the whole course, so the slim tower topples) | y 1.3..4.5 | 4 × 2 × 2 = 16 |
+| deck course c2 | **leaf** 2.4 × 0.3 × 0.9 from x = 0 to 0.2 past the tower centre (`leafReach`); **outer block** 0.25 × 0.3 × 0.9 fills the rest of the footprint | y 1.0..1.3 | 2 + 2 |
+| walkway level | **middle block** 0.9 × 0.5 × 0.36 per tower at z 0; two **walkways** 5.3 × 0.5 × 0.24 at z = ±0.3 (inside the footprint) running through both towers, ends flush with the outer tower faces (x ±2.65) | y 4.5..5.0 | 2 + 2 |
+| cap | 1.1 × 0.2 × 1.1 cornice, rests on middle block and walkways | y 5.0..5.2 | 2 |
+| turrets | 0.24 × 0.9 × 0.24 box at the four cap corners (tower x ±0.33, z ±0.33) with a 0.6 pyramid spike (visual only) | y 5.2..6.1 | 8 |
+| roof | 0.36 × 0.6 × 0.36 box in the cap centre with a 1.0 pyramid spike (visual only) | y 5.2..5.8 | 2 |
+| side pier | 0.3 × 1.0 × 0.9 at x = ±2.85, 0.05 clear of the tower face | y 0..1.0 | 2 |
+| side deck | 1.95 × 0.3 × 0.9 from the tower face (x ±2.65) to x ±4.6, on side pier and abutment | y 1.0..1.3 | 2 |
+| abutment | 0.8 × 1.0 × 0.9 at x = ±4.6 | y 0..1.0 | 2 |
 
-- **46 bodies** (tyre wall: 72, domino: 58). World footprint 10 × 1.2 base = 20 × 2.4 m, 8.6 m tall.
+- **50 bodies** (first build 46; tyre wall: 72, domino: 58). World footprint 10 × 0.9 base = 20 × 1.8 m,
+  12.2 m tall to the turret tops (13.6 m with the spikes).
 - Neighbouring faces that touch get the usual 0.001 clearance (`CLR` in `targets/apk-layouts.js`).
-- **The bascules are real counterweighted leaves.** A leaf's centre of mass (x = 1.1) lies 0.5
-  outside its support (the inner c1 block, x 1.6..2.2); the tower above (c3–c5, middle block,
-  half of each walkway, cap, turrets, roof, ≈ 100 kg on the leaf end at x 1.9) holds it down
-  with 1.8× the tipping torque. Blow the upper tower away and the leaf tips into the river.
+- **The bascules are real counterweighted leaves.** A leaf's centre of mass (x = 1.2) lies 0.55
+  outside its support (the inner tower face at x 1.75; the leaf end rests on x 1.75..2.4); the
+  tower above it holds it down with 2.2× the tipping torque (`towerBridge_LeafCounterweightHoldsIt`).
+  Topple the tower and the leaf often tips with it (harness row `leaf`).
 - Materials: masonry contact material (`'masonry'`, friction 0.35 between blocks), impact sound
   `'stone'`, masses `massFor(box) * MASONRY_MASS_SCALE` like every stone target. Stone colour
-  light Portland stone (`#cfc5b2`, `#c3b9a5`, `#d8cfbd` cycled), walkways and leaves blue steel
-  (`#3f5f80`), cap and spikes slate (`#6c7076`).
-- Camera `{ r: 20, ty: 2.0, tz: -6 }`, label "Pieces down", mode id `towerbridge`.
+  light Portland stone (`#cfc5b2`, `#c3b9a5`, `#d8cfbd` cycled), leaves blue steel (`#3f5f80`),
+  walkways a lighter blue (`#5b86b0`) so they read against the dusk sky, cap and spikes slate (`#6c7076`).
+- Camera `{ r: 20, ty: 3.0, tz: -6 }`, label "Pieces down", mode id `towerbridge`.
 
 ## Golden Gate
 
@@ -166,7 +173,7 @@ towers could not fall).
 
 ## Testing
 
-- `node --test test/bridges.test.mjs`: Tower Bridge 46 boxes, no overlaps, everything supported
+- `node --test test/bridges.test.mjs`: Tower Bridge 50 boxes, tall slim towers (top ≥ 6.0, footprint ≤ 1.0, walkway ≥ 3.0 above the road), no overlaps, everything supported
   (`unsupported()` from `test/layout-geometry.mjs`), mirror-symmetric in x, leaf counterweight
   torque > tipping torque, walkways span both towers, parts tagged. Golden Gate 45 boxes + 2
   anchors, no overlaps, supported, symmetric, deck between the legs and under the saddle, 20
@@ -175,8 +182,10 @@ towers could not fall).
 - `test/harness/contract.js`: `ropeJointSlackThenHolds` (slack rope reports 0 N; a hanging
   1 kg body reports ≈ 9.8 N and hangs at the rope length).
 - `test/harness/towerbridge.html` (`TOWERBRIDGE PASS`/`FAIL`): **stable** (all woken, 10 s, max
-  displacement < 0.02 world); **tower-hit** (cannonball 9 kg at 30 m/s into the left tower at
-  course c4: ≥ 8 pieces down within 10 s); **leaf** (INFO: does the left leaf tip?).
+  displacement < 0.02 world); **tower-hit** (10 cannonballs, 9 kg at 30 and 45 m/s,
+  aim x −0.2..0.2 around the left tower at the course under the walkway: ≥ 8 pieces down within
+  10 s in at least 7 of them); **low-hit** (INFO: one 30 m/s shot at the second course above the
+  road); **leaf** (INFO: in how many shots does the left leaf tip?).
 - `test/harness/goldengate.html` (`GOLDENGATE PASS`/`FAIL`): **stable** (10 s, < 0.02, no hanger
   snapped); **hang** (pier at x 1.3 removed: the two segments on it stay above 2.0 world, no
   snap); **snap** (cannonball 9 kg, 30 m/s, downward into the segment at x −0.65: ≥ 1 hanger
