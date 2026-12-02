@@ -17,6 +17,7 @@ export function runContract(phys) {
     groundHonoursPositionAndExtent,
     shapelessAnchorDoesNotCollide,
     distanceJointHoldsLength,
+    ropeJointSlackThenHolds,
     fixedJointMovesTogether,
     fixedJointKeepsRelativePose,
     stopCollidingDropsContacts,
@@ -260,6 +261,22 @@ function distanceJointHoldsLength(phys) {
   cleanup(phys, [anchor, b]);
   const pass = Math.abs(dist - 2) < 0.05;
   return { name: 'distanceJointHoldsLength', pass, detail: `dist=${dist.toFixed(4)} expected ~2` };
+}
+
+// a rope (#116): slack below its length, so a body under it falls freely with 0 N reported; taut
+// at its length, it holds the body and reports its weight
+function ropeJointSlackThenHolds(phys) {
+  const anchor = phys.addBody({ shape: { kind: 'box', halfExtents: [0.1, 0.1, 0.1] }, mass: 0, material: 'stone', position: { x: 0, y: 4, z: 0 }, isStatic: true });
+  const b = phys.addBody({ shape: { kind: 'sphere', radius: 0.3 }, mass: 1, material: 'ball', position: { x: 0, y: 3, z: 0 } });
+  const j = phys.addRopeJoint(anchor, b, { x: 0, y: 4, z: 0 }, { x: 0, y: 3, z: 0 }, 2.5, { frequency: 4, damping: 0.5 });
+  step(phys, 0.3);
+  const slackForce = phys.jointForce(j), fallingVy = phys.getVelocity(b).y;   // 0.44 fallen, still slack
+  step(phys, 3);
+  const dy = anchor.position.y - b.position.y, force = phys.jointForce(j);
+  phys.removeJoint(j);
+  cleanup(phys, [anchor, b]);
+  const pass = slackForce === 0 && fallingVy < -2.5 && Math.abs(dy - 2.5) < 0.1 && Math.abs(force - 9.82) < 3;
+  return { name: 'ropeJointSlackThenHolds', pass, detail: `slack force=${slackForce} vy=${fallingVy.toFixed(2)}; hanging dy=${dy.toFixed(3)} (~2.5) force=${force.toFixed(1)} N (~9.8)` };
 }
 
 function fixedJointMovesTogether(phys) {
