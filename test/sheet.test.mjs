@@ -27,3 +27,13 @@ test('sheetAfter_PickKeepOpenWhileClosed_StaysClosed', () => {
 test('sheetAfter_PickAfterKeepOpen_Closes', () => {
   assert.equal(sheetAfter(sheetAfter('ammo', 'pick-keep-open'), 'pick'), null);
 });
+test('sheetAfter_OpenSettings_ShowsSettings', () => {
+  assert.equal(sheetAfter(null, 'open-settings'), 'settings');
+  assert.equal(sheetAfter('ammo', 'open-settings'), 'settings');
+});
+test('sheetAfter_SettingsOpenAndCloseEvents_Close', () => {
+  for (const ev of ['close', 'backdrop', 'escape', 'layout-change']) assert.equal(sheetAfter('settings', ev), null, ev);
+});
+test('sheetAfter_SettingsOpenAndPickKeepOpen_StaysOpen', () => {
+  assert.equal(sheetAfter('settings', 'pick-keep-open'), 'settings');
+});
