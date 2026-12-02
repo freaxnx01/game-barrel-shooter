@@ -466,6 +466,7 @@ import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/acti
 import { RANDOM, nextPair, weaponPool, isDestroyed } from './ui/random-mode.js';
 import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
+import { fullRect, halfRect, toNdc } from './ui/split-layout.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
 applyI18n(document, window.GG_LANG);
 
@@ -3260,6 +3261,23 @@ function updateCamera() {
   camera.lookAt(target);
 }
 updateCamera();
+
+// ---------- View rect (#122): the window part the canvas renders into and aiming maps onto ----------
+// null = the full window (single play); 'left' / 'right' = that half in a duel (portrait: top / bottom).
+let viewSide = null;
+function viewRect() {
+  return viewSide ? halfRect(innerWidth, innerHeight, viewSide) : fullRect(innerWidth, innerHeight);
+}
+const CANVAS_BOX = ['position', 'left', 'top', 'width', 'height'];
+function placeCanvas(v) {
+  const box = viewSide ? ['fixed', v.x + 'px', v.y + 'px', v.w + 'px', v.h + 'px'] : ['', '', '', '', ''];
+  CANVAS_BOX.forEach((prop, i) => { if (canvas.style[prop] !== box[i]) canvas.style[prop] = box[i]; });
+}
+function setViewSide(side) {
+  viewSide = side;
+  canvas.width = canvas.height = 1;   // resize() re-fits the canvas and the camera on the next frame
+}
+if (new URLSearchParams(location.search).get('dev') === '1') window.__bsView = setViewSide;
 targetExtent = measureTargetExtent();   // the start target; fitted on the first resize(), once the aspect is known
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -3289,8 +3307,9 @@ function aimDir() {
 }
 
 function setAim(e) {
-  mouseNDC.x = (e.clientX / innerWidth) * 2 - 1;
-  mouseNDC.y = -(e.clientY / innerHeight) * 2 + 1;
+  const n = toNdc(e.clientX, e.clientY, viewRect());
+  mouseNDC.x = n.x;
+  mouseNDC.y = n.y;
   aimByTouch = e.pointerType === 'touch';   // a finger covers the aim point, so the scope lifts above it (#91)
 }
 
@@ -3849,17 +3868,19 @@ function scopeActive() {
 function placeScope(rect) {
   const px = scopeTextureSize(rect.size, renderer.getPixelRatio());
   if (scopeTarget.width !== px) scopeTarget.setSize(px, px);
-  const fov = scopeFov(DEFAULT_FOV, SCOPE.magnification, rect.size / innerHeight);
+  const v = viewRect();
+  const fov = scopeFov(DEFAULT_FOV, SCOPE.magnification, rect.size / v.h);
   if (scopeCamera.fov !== fov) { scopeCamera.fov = fov; scopeCamera.updateProjectionMatrix(); }
-  const t = scopeNdcTransform(rect, innerWidth, innerHeight);
+  const t = scopeNdcTransform(rect, v.w, v.h);
   scopeDisc.position.set(t.x, t.y, 0);
   scopeDisc.scale.set(t.scaleX, t.scaleY, 1);
   scopeEl.style.width = scopeEl.style.height = rect.size + 'px';
-  scopeEl.style.transform = `translate(${rect.x - rect.size / 2}px, ${rect.y - rect.size / 2}px)`;
+  scopeEl.style.transform = `translate(${v.x + rect.x - rect.size / 2}px, ${v.y + rect.y - rect.size / 2}px)`;
 }
 function renderScope() {
-  const aim = aimToScreen(mouseNDC.x, mouseNDC.y, innerWidth, innerHeight);
-  placeScope(scopeRect(aim.x, aim.y, innerWidth, innerHeight, aimByTouch));
+  const v = viewRect();
+  const aim = aimToScreen(mouseNDC.x, mouseNDC.y, v.w, v.h);
+  placeScope(scopeRect(aim.x, aim.y, v.w, v.h, aimByTouch));
   raycaster.setFromCamera(mouseNDC, camera);
   scopeCamera.position.copy(camera.position);
   scopeCamera.far = camera.far;
@@ -3876,7 +3897,9 @@ function drawScopeDisc() {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const v = viewRect();
+  placeCanvas(v);
+  const w = v.w, h = v.h;
   if (canvasNeedsResize(canvas.width, canvas.height, w, h, renderer.getPixelRatio())) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
