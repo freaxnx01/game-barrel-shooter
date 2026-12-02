@@ -1,0 +1,115 @@
+// Duel rules (#122): combinations, turn end, result order, points, standings. Pure: no DOM, no THREE.
+// Spec: docs/superpowers/specs/2026-12-02-issue-122-multiplayer-design.md
+import { nextPair, isDestroyed } from '../ui/random-mode.js';
+
+export const MATCH = Object.freeze({
+  minPairs: 5, maxPairs: 10, defaultCount: 7,
+  shotLimit: 15,        // 'shots': the turn ends here once the pieces had settleMs to fall
+  timeLimitMs: 120000,  // both scorings
+  settleMs: 3000, countdownMs: 3000,
+  boardMs: 4000,        // online: the combination board before the next one starts
+  graceMs: 10000,       // online: how long the host waits past the limit for a missing result
+});
+export const SCORINGS = Object.freeze(['shots', 'clock']);
+
+// [targetMode, weaponType]; 'bridges' turns playable once #116's targets exist
+export const TEMPLATES = Object.freeze([
+  { id: 'warmup', pairs: [['barrels', 'basketball'], ['woodbarrels', 'soccerball'], ['cards', 'tennisball'], ['bowling', 'bowlingball'], ['cones', 'football'], ['tyres', 'medball'], ['domino', 'cannonball']] },
+  { id: 'stone', pairs: [['fortress', 'cannonball'], ['colosseum', 'bomb'], ['pyramid', 'wrecking'], ['gate', 'hammer'], ['towergate', 'grenade'], ['castlegate', 'catapult']] },
+  { id: 'demolition', pairs: [['demolition', 'remotecharge'], ['demolitionwide', 'cutcharge'], ['chimney', 'dynamite'], ['bricktower', 'wrecking'], ['brickbox', 'anchor'], ['cylinder', 'timedcharge']] },
+  { id: 'frames', pairs: [['frametower', 'f16'], ['frameblock', 'tire'], ['framehigh', 'laser'], ['framehall', 'disruptor'], ['spiraltower', 'lightning'], ['eiffel', 'slingshot'], ['crosses', 'spear'], ['spiral', 'hurricane']] },
+  { id: 'bridges', pairs: [['towerbridge', 'cannonball'], ['goldengate', 'bomb'], ['towerbridge', 'wrecking'], ['goldengate', 'lightning'], ['towerbridge', 'sniper']] },
+]);
+
+export function playableTemplates(targetIds) {
+  const have = new Set(targetIds);
+  return TEMPLATES.filter((tpl) => tpl.pairs.every(([target]) => have.has(target)));
+}
+
+export function clampCount(n) {
+  if (!Number.isInteger(n)) return MATCH.defaultCount;
+  return Math.min(MATCH.maxPairs, Math.max(MATCH.minPairs, n));
+}
+
+// source: a template id or 'random' (pairs follow #115: no target or weapon twice in a row)
+export function buildRound({ source, count, targets, weapons, rng }) {
+  if (source === 'random') return randomPairs(clampCount(count), targets, weapons, rng);
+  const tpl = TEMPLATES.find((x) => x.id === source);
+  if (!tpl) throw new Error('duel: unknown combinations ' + source);
+  return tpl.pairs.map(([target, weapon]) => ({ target, weapon }));
+}
+
+function randomPairs(count, targets, weapons, rng) {
+  const pairs = [];
+  let last;
+  for (let i = 0; i < count; i++) { last = nextPair({ targets, weapons, last, rng }); pairs.push(last); }
+  return pairs;
+}
+
+export function playEnd({ scoring, mode, shots, down, total, towerFell, elapsedMs, sinceShotMs }) {
+  if (isDestroyed({ mode, down, total, towerFell })) return { destroyed: true };
+  if (elapsedMs >= MATCH.timeLimitMs) return { destroyed: false };
+  if (scoring === 'shots' && shots >= MATCH.shotLimit && sinceShotMs >= MATCH.settleMs) return { destroyed: false };
+  return null;
+}
+
+const share = (r) => (r.total > 0 ? r.down / r.total : 0);
+
+// < 0: a is better, > 0: b is better, 0: draw
+export function compareResults(scoring, a, b) {
+  if (a.destroyed !== b.destroyed) return a.destroyed ? -1 : 1;
+  if (!a.destroyed && share(a) !== share(b)) return share(b) - share(a);
+  if (scoring === 'shots' && a.shots !== b.shots) return a.shots - b.shots;
+  return a.ms - b.ms;
+}
+
+export function combinationWinner(scoring, [a, b]) {
+  const c = compareResults(scoring, a, b);
+  if (c === 0) return null;
+  return c < 0 ? 0 : 1;
+}
+
+export function createDuel({ scoring, pairs }) {
+  return { scoring, pairs, results: pairs.map(() => [null, null]) };
+}
+
+// a second result for the same slot, or a bad k / player, changes nothing
+export function recordResult(duel, k, player, result) {
+  if (!duel.results[k] || (player !== 0 && player !== 1) || duel.results[k][player]) return duel;
+  const results = duel.results.map((row, i) => (i === k ? row.map((r, p) => (p === player ? { ...result } : r)) : row));
+  return { ...duel, results };
+}
+
+export function bothDone(duel, k) {
+  return Boolean(duel.results[k]?.every(Boolean));
+}
+
+export function nextStep(duel, k) {
+  if (!bothDone(duel, k)) return null;
+  return k + 1 < duel.pairs.length ? { go: k + 1 } : { final: true };
+}
+
+export function standings(duel) {
+  const points = [0, 0], shots = [0, 0], ms = [0, 0];
+  for (const row of duel.results) {
+    if (!row.every(Boolean)) continue;
+    const w = combinationWinner(duel.scoring, row);
+    if (w !== null) points[w]++;
+    row.forEach((r, p) => { shots[p] += r.shots; ms[p] += r.ms; });
+  }
+  return { points, shots, ms, winner: overallWinner(duel.scoring, points, shots, ms) };
+}
+
+function overallWinner(scoring, points, shots, ms) {
+  if (points[0] !== points[1]) return points[0] > points[1] ? 0 : 1;
+  if (scoring === 'shots' && shots[0] !== shots[1]) return shots[0] < shots[1] ? 0 : 1;
+  if (ms[0] !== ms[1]) return ms[0] < ms[1] ? 0 : 1;
+  return null;
+}
+
+export const starterOf = (k) => k % 2;   // local mode: who plays combination k first (0 = player 1)
+
+// one decimal in the OS region's format (regional format is decoupled from the UI language)
+export function formatSeconds(ms, locale) {
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000);
+}
