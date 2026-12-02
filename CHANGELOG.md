@@ -7,7 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
-- Tower Bridge target (new Bridges group): two stone towers with pointed turrets, the high walkway between them, two bascule leaves held down only by the tower weight on their ends, and short side spans; a cannonball into the upper tower brings its top, turrets and walkways down (#116)
+- Tower Bridge target (new Bridges group): two tall, slim stone towers with pointed turrets, the high walkway between them, two bascule leaves held down only by the tower weight on their ends, and short side spans; a cannonball into a tower topples it, often taking its leaf into the river (#116)
 - Settings (⚙ top left): show or hide individual weapons, one checkbox per weapon grouped like the 💥 list and one per group; a hidden weapon is gone from the list and its key does nothing, at least one weapon always stays, everything is shown by default and the choice is remembered in the browser (#114)
 - German UI: every label, hint, button, target and weapon name in German or English, switched with the EN/DE button in the footer; the choice is remembered across freax games (#113)
 - Domino target (Stacks group): a rainbow snake of 58 giant dominoes, 1 m tall, that winds away from the camera in three rows; hit the first (red) tile and the whole chain falls one after the other to the violet end (#111)

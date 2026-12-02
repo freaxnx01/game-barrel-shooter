@@ -81,7 +81,7 @@ irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 `test/harness/tyres.html` checks the tyre wall: it settles by about a centimetre and then rests without creeping, a basketball into the top of a stack knocks tyres off, and a grenade dropped into a stack falls through the open tyres to the ground (title `TYRES PASS`/`FAIL`).
 `test/harness/domino.html` checks the domino snake: it stands still when woken, one push on the first tile topples all 58, and a missing tile stops the chain there (title `DOMINO PASS`/`FAIL`).
 `test/harness/demolition.html` checks the demolition tower and the demolition block: each stands still, charges on all ground-floor columns pancake it into its footprint (remote and cutting charge), one charge does not (title `DEMOLITION PASS`/`FAIL`).
-`test/harness/towerbridge.html` checks the Tower Bridge: it stands with its counterweighted bascules, and cannonballs into the upper tower bring pieces down (title `TOWERBRIDGE PASS`/`FAIL`).
+`test/harness/towerbridge.html` checks the Tower Bridge: it stands with its counterweighted bascules, and cannonballs into a tower topple it (title `TOWERBRIDGE PASS`/`FAIL`).
 
 ## Game Content
 
@@ -105,9 +105,10 @@ pancakes into its own footprint, its columns bursting into rubble and dust, when
 all four ground-floor columns at once; and a demolition block of the same height, six bays wide
 (three across, two deep, twelve columns per storey), that comes down the same way when all
 twelve ground-floor columns go (up to 12 remote charges on this target, 6 elsewhere); and a Tower
-Bridge of light stone blocks with pointed turrets, the high walkway between the tower tops, two
-bascule leaves held down only by the tower weight on their ends, and short side spans out to the
-abutments: a cannonball into the upper tower brings its top, turrets and walkways down.
+Bridge of light stone blocks with two tall, slim towers and pointed turrets, the high walkway
+between the tower tops, two bascule leaves held down only by the tower weight on their ends, and
+short side spans out to the abutments: a cannonball into a tower topples it, often taking its leaf
+into the river.
 
 **Feedback:** score HUD (targets knocked down / total), shot counter, and synthesized
 Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thunder, wind).

@@ -16,16 +16,15 @@
      body spec of addTargetBody in index.html (TSCALE 2, masonry, massFor × MASONRY_MASS_SCALE, zC −6)
      and checks that it stands (the counterweighted bascule leaves included) and that a cannonball
      into the upper tower brings pieces down. Title becomes TOWERBRIDGE PASS/FAIL.
-     Measured 2026-12-02 with the spec layout, no layout tuning: stable 0.0007 (worst a turret), leaves
-     upright 1.0000. Deviation from the plan: the plan's single shot at course c4 (30 m/s) brought 1/46
-     down and 2/46 at 40 m/s: a lower-shaft hit only pops the block it strikes, the walkways and the
-     other block keep the top up. Shots at c5 bring the top down (cap, turrets, roof, walkways) but a
-     single hit is chaotic (30/35/40/45 m/s at the centre: 10/3/4/16), so tower-hit fires a fan of 10:
-     10 10 10 9 2 16 16 16 16 10 down, 9/10 shots ≥ 8. The left leaf never tipped (c3/c4 stay on it). -->
+     Measured 2026-12-02, slim tall towers (footprint 0.9, turret tops 6.1 base; first build 1.2 and 4.3):
+     stable 0.0009 (worst a turret), leaves upright 1.0000. tower-hit, 10 shots at the course under the
+     walkway: 34 19 20 19 34 20 20 19 20 20 down, 10/10 ≥ 8; every upper course gives 17-37 per shot, and
+     the leaf often tips with the tower. History: the first build (stout towers, alternating bond) only
+     popped the block a shot struck (c4: 1/46; c5 fan 9/10 ≥ 8 but chaotic, 2..16 down). -->
 <pre id="out">running…</pre>
 <script type="module">
 import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
-import { towerBridgeLayout, TOWER_BRIDGE } from '../../targets/bridges.js';
+import { towerBridgeLayout, towerUpperCourseY, TOWER_BRIDGE } from '../../targets/bridges.js';
 import { massFor } from '../../targets/apk-layouts.js';
 
 const out = document.getElementById('out');
@@ -88,19 +87,18 @@ async function shoot(yBase, dx, speed) {
   return r;
 }
 
-// The upper tower (course c5, right under the walkway level) is where a shot brings the top down; a single
-// hit is chaotic (which block flies, whether the walkways keep the top hanging), so the row fires a fan of
-// shots over the cannonball's speed range (30 + power × 15 m/s) and a few aim points across the tower.
+// A fan of shots over the cannonball's speed range (30 + power × 15 m/s) and a few aim points across the
+// tower, at the course right under the walkway; a single hit can be chaotic.
 async function checkTowerHit() {
   const T = TOWER_BRIDGE;
-  const c4 = 2 * T.course + T.deckCourse + 1.5 * T.course, c5 = c4 + T.course;   // course centres (base)
+  const low = towerUpperCourseY(1), high = towerUpperCourseY(T.upperCourses - 1);   // second course above the road; course under the walkway
   const shots = [];
-  for (const v of [30, 45]) for (const dx of [-0.2, -0.1, 0, 0.1, 0.2]) shots.push({ v, dx, ...(await shoot(c5, dx, v)) });
+  for (const v of [30, 45]) for (const dx of [-0.2, -0.1, 0, 0.1, 0.2]) shots.push({ v, dx, ...(await shoot(high, dx, v)) });
   const hits = shots.filter(s => s.n >= 8).length;
-  row(hits >= 7, 'tower-hit', `${shots.length} cannonballs (30 and 45 m/s, aim x −0.2..0.2 around the tower centre) into the left tower at c5: pieces down ${shots.map(s => s.n).join(' ')}; ${hits}/${shots.length} shots with ≥ 8 (≥ 7)`);
-  const low = await shoot(c4, 0, 30);
-  row(low.n >= 8, 'low-hit', `cannonball 30 m/s into the left tower at c4: ${low.n} pieces down (information: the lower shaft only loses the blocks it hits)`, false);
-  const tipped = shots.filter(s => s.leafDown).length + (low.leafDown ? 1 : 0);
+  row(hits >= 7, 'tower-hit', `${shots.length} cannonballs (30 and 45 m/s, aim x −0.2..0.2 around the tower centre) into the left tower at the top shaft course (under the walkway): pieces down ${shots.map(s => s.n).join(' ')}; ${hits}/${shots.length} shots with ≥ 8 (≥ 7)`);
+  const lowHit = await shoot(low, 0, 30);
+  row(lowHit.n >= 8, 'low-hit', `cannonball 30 m/s into the left tower at the second course above the road: ${lowHit.n} pieces down (information)`, false);
+  const tipped = shots.filter(s => s.leafDown).length + (lowHit.leafDown ? 1 : 0);
   row(tipped > 0, 'leaf', `left leaf tipped in ${tipped}/${shots.length + 1} shots (information)`, false);
 }
 

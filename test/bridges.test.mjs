@@ -8,10 +8,32 @@ const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${
 const count = (boxes, part) => boxes.filter(b => b.part === part).length;
 const top = (b) => b.y + b.hy, bottom = (b) => b.y - b.hy;
 
-test('towerBridge_46BoxesByPart', () => {
+test('towerBridge_50BoxesByPart', () => {
   const b = towerBridgeLayout();
-  assert.equal(b.length, 46);
-  assert.deepEqual(['shaft', 'leaf', 'walkway', 'cap', 'turret', 'roof', 'pier', 'sidedeck', 'abutment'].map(p => count(b, p)), [24, 2, 2, 2, 8, 2, 2, 2, 2]);
+  assert.equal(b.length, 50);
+  assert.deepEqual(['shaft', 'leaf', 'walkway', 'cap', 'turret', 'roof', 'pier', 'sidedeck', 'abutment'].map(p => count(b, p)), [28, 2, 2, 2, 8, 2, 2, 2, 2]);
+});
+// user feedback on the first build (footprint 1.2, stone top 4.3, walkway 1.5 above the road): the towers
+// should be about 1.5x taller and slimmer, the walkway well above the bascules, like the real bridge
+test('towerBridge_TowersTallAndSlim_WalkwayWellAboveTheRoad', () => {
+  const b = towerBridgeLayout(), T = TOWER_BRIDGE;
+  const stoneTop = Math.max(...b.filter(o => o.part === 'turret').map(top));
+  assert.ok(stoneTop >= 1.4 * 4.3, `tower top ${stoneTop}`);
+  assert.ok(2 * T.half <= 1.0, `footprint ${2 * T.half}`);
+  assert.ok(stoneTop / (2 * T.half) >= 6, `height/width ${(stoneTop / (2 * T.half)).toFixed(2)}`);
+  const road = top(b.find(o => o.part === 'leaf')), walk = bottom(b.find(o => o.part === 'walkway'));
+  close(road, 1.3);                                         // the deck keeps its height
+  assert.ok(walk - road >= 3.0, `walkway ${(walk - road).toFixed(2)} above the road`);
+  assert.ok(walk / stoneTop > 0.6 && walk / stoneTop < 0.8, 'walkway at about two thirds of the tower');
+});
+test('towerBridge_UpperCoursesSplitFrontAndBack', () => {
+  const road = 2 * TOWER_BRIDGE.course + TOWER_BRIDGE.deckCourse;
+  const upper = towerBridgeLayout().filter(o => o.part === 'shaft' && bottom(o) >= road - 1e-9 && top(o) <= road + TOWER_BRIDGE.upperCourses * TOWER_BRIDGE.upperCourse + 1e-9);
+  assert.equal(upper.length, 4 * TOWER_BRIDGE.upperCourses);
+  for (const o of upper) { close(o.hx, TOWER_BRIDGE.half); assert.ok(o.hz < o.hx); }   // full width along x, half depth along z
+});
+test('towerBridge_WalkwaysInsideTheTowerFootprint', () => {
+  for (const w of towerBridgeLayout().filter(o => o.part === 'walkway')) assert.ok(Math.abs(w.z) + w.hz <= TOWER_BRIDGE.half + 1e-9, `walkway z ${w.z} ± ${w.hz}`);
 });
 test('towerBridge_NoOverlaps_EverythingSupported', () => {
   const b = towerBridgeLayout();
@@ -30,7 +52,7 @@ test('towerBridge_LeafCounterweightHoldsIt', () => {
   // leaf end, at that overlap's centroid) holds it. The mass scale cancels.
   const b = towerBridgeLayout(), T = TOWER_BRIDGE;
   const leaf = b.find(o => o.part === 'leaf' && o.x > 0);
-  const edge = T.towerX - T.half, end = T.towerX;       // leaf end rests on x ∈ [edge, end]
+  const edge = T.towerX - T.half, end = leaf.x + leaf.hx;   // leaf end rests on x ∈ [edge, end] (past the tower centre by leafReach)
   const tipping = massFor(leaf) * (edge - leaf.x);
   let holding = 0;
   for (const o of b) {

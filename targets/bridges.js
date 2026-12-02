@@ -16,32 +16,44 @@ function emitter(boxes) {
 
 // ---- Tower Bridge ------------------------------------------------------------
 export const TOWER_BRIDGE = {
-  towerX: 2.2, half: 0.6,          // tower centres ±towerX, footprint 1.2 × 1.2
-  course: 0.5, deckCourse: 0.3,    // shaft course (two blocks, alternating bond); road-level course (leaf + outer block)
-  walkwayHeight: 0.7, walkwayZ: 0.45, walkwayHalfDepth: 0.15,
-  capHalf: 0.7, capHeight: 0.2,
-  turret: { half: 0.15, height: 0.6, spike: 0.45, offset: 0.5 },   // spikes are mesh-only
-  roof: { half: 0.3, height: 0.6, spike: 0.7 },
-  sidePierX: 3.0, sidePierHalf: 0.15,
+  towerX: 2.2, half: 0.45,         // tower centres ±towerX, slim footprint 0.9 × 0.9
+  leafReach: 0.2,                  // the leaf ends this far past the tower centre: a longer tail under the slim tower
+  course: 0.5, deckCourse: 0.3,    // shaft courses c0, c1 under the road (two blocks, alternating bond); road-level course (leaf + outer block)
+  upperCourse: 0.8, upperCourses: 4,   // tall shaft courses between the road and the walkway (c3..c6)
+  walkwayHeight: 0.5, walkwayZ: 0.3, walkwayHalfDepth: 0.12,
+  capHalf: 0.55, capHeight: 0.2,
+  turret: { half: 0.12, height: 0.9, spike: 0.6, offset: 0.33 },   // spikes are mesh-only
+  roof: { half: 0.18, height: 0.6, spike: 1.0 },
+  sidePierX: 2.85, sidePierHalf: 0.15,
   sideDeckEnd: 4.6, abutmentX: 4.6, abutmentHalf: 0.4,
 };
 
+// centre height (base) of upper shaft course k (0 = right above the road, upperCourses − 1 = under the walkway)
+export function towerUpperCourseY(k) {
+  const T = TOWER_BRIDGE;
+  return 2 * T.course + T.deckCourse + (k + 0.5) * T.upperCourse;
+}
+
 export function towerBridgeLayout() {
   const T = TOWER_BRIDGE, boxes = [], emit = emitter(boxes);
-  const c = T.course, d = T.deckCourse, h = T.half;
-  const deckY = 2 * c, walkY = 5 * c + d, capY = walkY + T.walkwayHeight, topY = capY + T.capHeight;
-  const courseBottoms = [0, c, deckY + d, deckY + d + c, deckY + d + 2 * c];   // c0 c1 c3 c4 c5
+  const c = T.course, d = T.deckCourse, h = T.half, u = T.upperCourse;
+  const deckY = 2 * c, walkY = deckY + d + T.upperCourses * u, capY = walkY + T.walkwayHeight, topY = capY + T.capHeight;
+  const courses = [[0, c], [c, c]];                                       // c0 c1, then c3.. above the road
+  for (let k = 0; k < T.upperCourses; k++) courses.push([deckY + d + k * u, u]);
   for (const sgn of [-1, 1]) {
     const tx = sgn * T.towerX;
-    courseBottoms.forEach((y0, i) => {
+    courses.forEach(([y0, ch], i) => {
       for (const s of [-1, 1]) {
-        if (i % 2 === 0) emit('shaft', h, c / 2, h / 2 - CLR, tx, y0 + c / 2, s * h / 2);          // two blocks along x
-        else emit('shaft', h / 2 - CLR, c / 2, h, tx + s * h / 2, y0 + c / 2, 0);                  // two blocks along z
+        // c0 and c1 alternate the bond; the tall courses above the road are all split front/back, so a frontal
+        // hit shoves the whole course and the slim tower topples (with alternating bonds it popped one block)
+        if (i % 2 === 0 || i >= 2) emit('shaft', h, ch / 2, h / 2 - CLR, tx, y0 + ch / 2, s * h / 2);          // two blocks along x
+        else emit('shaft', h / 2 - CLR, ch / 2, h, tx + s * h / 2, y0 + ch / 2, 0);                  // two blocks along z
       }
     });
     // road level: the leaf reaches from the centre into the tower, the outer block fills the footprint
-    emit('leaf', T.towerX / 2 - CLR, d / 2, h, sgn * T.towerX / 2, deckY + d / 2, 0);
-    emit('shaft', h / 2 - CLR, d / 2, h, tx + sgn * h / 2, deckY + d / 2, 0);
+    const leafEnd = T.towerX + T.leafReach, outer = (h - T.leafReach) / 2;
+    emit('leaf', leafEnd / 2 - CLR, d / 2, h, sgn * leafEnd / 2, deckY + d / 2, 0);
+    emit('shaft', outer - CLR, d / 2, h, sgn * (leafEnd + outer), deckY + d / 2, 0);
     // walkway level: the middle block between the two walkways, then the cap, turrets and roof
     emit('shaft', h, T.walkwayHeight / 2, T.walkwayZ - T.walkwayHalfDepth - CLR, tx, walkY + T.walkwayHeight / 2, 0);
     emit('cap', T.capHalf, T.capHeight / 2, T.capHalf, tx, capY + T.capHeight / 2, 0);
