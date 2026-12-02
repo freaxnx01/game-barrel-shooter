@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 | **Fire** | Hold left mouse button to charge power, release to shoot |
 | **Orbit camera** | Right-click + drag, arrow keys, or the pad bottom-right (hold to keep turning); scroll wheel (about 10 % of the distance per notch, so it is quick far out) or the pad's `+`/`−` to zoom. On a Chromebook touchpad, Alt + press and drag works as right-drag |
 | **Switch ammo** | The 💥 button top-left opens the weapon list (🎯 for targets), or keys `1`–`9`, `0`, plus `S` (soccerball), `P` (paintball; `P` again cycles the colour; picking Paintball in the list keeps it open for the colour swatches, and the dot next to 💥 shows the colour and cycles it), `L` (lightning), `U` (hurricane), `M` (magneto), `G` (grenade), `H` (hammer), `T` (tractor tire), `F` (American football), `B` (remote charge), `Y` (cutting charge), `Z` (timed charge), `N` (heavy net) · ⚙ (top left, next to 💥) opens the settings: tick or untick any weapon, or a whole group, to show or hide it in the list; a hidden weapon's key does nothing, at least one weapon always stays, and the choice is remembered in the browser |
-| **Switch target** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel |
+| **Switch target** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel · *Bridges:* Tower Bridge |
 | **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground |
 | **Pull / Cut** | Hold Space or the 🪝 Pull button to reel a harpoon or net in; `O` or the ✂️ Cut button lets it go. The buttons sit bottom right and show only while a harpoon or net holds something |
 | **Detonate** | `K` or the 💥 Boom button (bottom right, shown while remote and cutting charges are placed, with their count) blows up all placed remote and cutting charges. The small ▸ next to it opens buttons `1`..`6` that blow up just that charge; each placed charge shows its number floating above it |
@@ -81,6 +81,7 @@ irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 `test/harness/tyres.html` checks the tyre wall: it settles by about a centimetre and then rests without creeping, a basketball into the top of a stack knocks tyres off, and a grenade dropped into a stack falls through the open tyres to the ground (title `TYRES PASS`/`FAIL`).
 `test/harness/domino.html` checks the domino snake: it stands still when woken, one push on the first tile topples all 58, and a missing tile stops the chain there (title `DOMINO PASS`/`FAIL`).
 `test/harness/demolition.html` checks the demolition tower and the demolition block: each stands still, charges on all ground-floor columns pancake it into its footprint (remote and cutting charge), one charge does not (title `DEMOLITION PASS`/`FAIL`).
+`test/harness/towerbridge.html` checks the Tower Bridge: it stands with its counterweighted bascules, and cannonballs into the upper tower bring pieces down (title `TOWERBRIDGE PASS`/`FAIL`).
 
 ## Game Content
 
@@ -103,7 +104,10 @@ when hit at the foot; a six-storey demolition tower of concrete slabs on slim co
 pancakes into its own footprint, its columns bursting into rubble and dust, when charges take out
 all four ground-floor columns at once; and a demolition block of the same height, six bays wide
 (three across, two deep, twelve columns per storey), that comes down the same way when all
-twelve ground-floor columns go (up to 12 remote charges on this target, 6 elsewhere).
+twelve ground-floor columns go (up to 12 remote charges on this target, 6 elsewhere); and a Tower
+Bridge of light stone blocks with pointed turrets, the high walkway between the tower tops, two
+bascule leaves held down only by the tower weight on their ends, and short side spans out to the
+abutments: a cannonball into the upper tower brings its top, turrets and walkways down.
 
 **Feedback:** score HUD (targets knocked down / total), shot counter, and synthesized
 Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thunder, wind).

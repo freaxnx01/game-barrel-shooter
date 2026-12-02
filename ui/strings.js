@@ -14,6 +14,7 @@ const PAIRS = {
   'hud.tyresDown': ['Tyres down', 'Reifen umgefallen'],
   'hud.dominoesDown': ['Dominoes down', 'Dominosteine umgefallen'],
   'hud.blocksDown': ['Blocks down', 'Blöcke umgefallen'],
+  'hud.piecesDown': ['Pieces down', 'Teile umgefallen'],
   'hud.blocksPulled': ['Blocks pulled', 'Klötze gezogen'],
   'hud.towerFell': ['Tower fell! {n} blocks pulled', 'Turm umgefallen! {n} Klötze gezogen'],
   'hud.shots': ['Shots: {n}', 'Schüsse: {n}'],
@@ -27,6 +28,7 @@ const PAIRS = {
   'group.stone': ['Stone', 'Stein'],
   'group.towers': ['Towers', 'Türme'],
   'group.frames': ['Frames', 'Gerüste'],
+  'group.bridges': ['Bridges', 'Brücken'],
   // weapons: weapon.<data-type>
   'weapon.basketball': ['Basketball', 'Basketball'],
   'weapon.soccerball': ['Soccerball', 'Fussball'],
@@ -67,6 +69,7 @@ const PAIRS = {
   'target.cones': ['Cones', 'Pylonen'],
   'target.tyres': ['Tyre Wall', 'Reifenmauer'],
   'target.domino': ['Domino', 'Domino'],
+  'target.towerbridge': ['Tower Bridge', 'Tower Bridge'],
   'target.fortress': ['Fortress', 'Festung'],
   'target.colosseum': ['Colosseum', 'Kolosseum'],
   'target.pyramid': ['Pyramid', 'Pyramide'],
@@ -194,6 +197,7 @@ export function applyI18n(root, lang) {
 const COUNTER_KEYS = {
   barrels: 'hud.barrelsDown', woodbarrels: 'hud.barrelsDown', cards: 'hud.cardsDown', bowling: 'hud.pinsDown',
   cones: 'hud.conesDown', tyres: 'hud.tyresDown', domino: 'hud.dominoesDown', jenga: 'hud.blocksPulled',
+  towerbridge: 'hud.piecesDown',
 };
 export function counterKey(mode) {
   return COUNTER_KEYS[mode] ?? 'hud.blocksDown';

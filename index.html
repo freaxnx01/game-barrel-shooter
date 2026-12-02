@@ -422,6 +422,12 @@
       <button data-mode="eiffel" data-i18n="target.eiffel">Eiffel</button>
     </div>
   </div>
+  <div class="target-group">
+    <div class="glabel" data-i18n="group.bridges">Bridges</div>
+    <div class="btns">
+      <button data-mode="towerbridge" data-i18n="target.towerbridge">Tower Bridge</button>
+    </div>
+  </div>
 </div>
 
 <script type="importmap">
@@ -448,6 +454,7 @@ import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
+import { towerBridgeLayout } from './targets/bridges.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
@@ -1431,6 +1438,37 @@ function setupDomino() {
   }
 }
 
+// Tower Bridge (#116): light Portland stone, blue steel leaves and walkways; turret and roof spikes are
+// mesh-only pyramids on box bodies
+const bridgeStoneMatls = ['#cfc5b2', '#c3b9a5', '#d8cfbd'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
+const bridgeSteelMatl = new THREE.MeshStandardMaterial({ color: '#3f5f80', roughness: 0.6, metalness: 0.2 });
+const bridgeWalkwayMatl = new THREE.MeshStandardMaterial({ color: '#5b86b0', roughness: 0.6, metalness: 0.2 });   // lighter, so the high walkway reads against the dusk sky
+const bridgeSlateMatl = new THREE.MeshStandardMaterial({ color: '#6c7076', roughness: 0.8, flatShading: true });
+const spikeGeo = new THREE.ConeGeometry(Math.SQRT2, 1, 4);   // unit pyramid: square base of half-width 1, height 1
+function spikedMesh(b, S, matl) {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(unitBoxGeo, matl);
+  box.scale.set(2 * b.hx * S, 2 * b.hy * S, 2 * b.hz * S);
+  const spike = new THREE.Mesh(spikeGeo, bridgeSlateMatl);
+  spike.scale.set(b.hx * S, b.spike * S, b.hz * S);
+  spike.rotation.y = Math.PI / 4;
+  spike.position.y = (b.hy + b.spike / 2) * S;
+  box.castShadow = spike.castShadow = box.receiveShadow = true;
+  g.add(box, spike);
+  return g;
+}
+function setupTowerBridge() {
+  const S = TSCALE, zC = -6;
+  let mi = 0;
+  for (const b of towerBridgeLayout()) {
+    const matl = b.part === 'leaf' ? bridgeSteelMatl : b.part === 'walkway' ? bridgeWalkwayMatl : b.part === 'cap' ? bridgeSlateMatl : bridgeStoneMatls[mi++ % bridgeStoneMatls.length];
+    let mesh;
+    if (b.spike) mesh = spikedMesh(b, S, matl);
+    else { mesh = new THREE.Mesh(unitBoxGeo, matl); mesh.scale.set(2 * b.hx * S, 2 * b.hy * S, 2 * b.hz * S); }
+    addTargetBody({ kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] }, mesh, massFor(b) * MASONRY_MASS_SCALE, [b.x * S, b.y * S, (b.z + zC) * S], null, 'stone', 'masonry');
+  }
+}
+
 function setupCylinder() {
   const zC = -6, N = 18, R = 2.4, courses = 10, bh = 0.5, gap = 0.02;
   let mi = 0; const m = () => stoneMatls[mi++ % stoneMatls.length];
@@ -1523,6 +1561,7 @@ const camCfg = {
   chimney:   { r: 28,   ty: 6.5, tz: -6, plat: false, build: setupChimney },
   demolition: { r: 24, ty: 4.5, tz: -6, plat: false, build: setupDemolition },
   demolitionwide: { r: 34, ty: 4.5, tz: -6, plat: false, build: setupDemolition },   // six bays wide (#99)
+  towerbridge: { r: 20, ty: 2.0, tz: -6, plat: false, build: setupTowerBridge },
 };
 function buildTargets() {
   stopPush();        // a held Jenga block is about to be removed

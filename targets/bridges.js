@@ -5,6 +5,11 @@
 
 const CLR = 0.001;
 
+// both bridge modes count "Pieces down" and (Golden Gate) run the bridge rules each frame
+export function isBridgeMode(mode) {
+  return mode === 'towerbridge' || mode === 'goldengate';
+}
+
 function emitter(boxes) {
   return (part, hx, hy, hz, x, y, z, extra = {}) => boxes.push({ part, hx, hy, hz, x, y, z, ry: 0, ...extra });
 }
@@ -15,8 +20,8 @@ export const TOWER_BRIDGE = {
   course: 0.5, deckCourse: 0.3,    // shaft course (two blocks, alternating bond); road-level course (leaf + outer block)
   walkwayHeight: 0.7, walkwayZ: 0.45, walkwayHalfDepth: 0.15,
   capHalf: 0.7, capHeight: 0.2,
-  turret: { half: 0.15, height: 0.6, spike: 0.3, offset: 0.5 },
-  roof: { half: 0.3, height: 0.6, spike: 0.5 },
+  turret: { half: 0.15, height: 0.6, spike: 0.45, offset: 0.5 },   // spikes are mesh-only
+  roof: { half: 0.3, height: 0.6, spike: 0.7 },
   sidePierX: 3.0, sidePierHalf: 0.15,
   sideDeckEnd: 4.6, abutmentX: 4.6, abutmentHalf: 0.4,
 };

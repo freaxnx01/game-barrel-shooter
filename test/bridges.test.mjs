@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOWER_BRIDGE, towerBridgeLayout } from '../targets/bridges.js';
+import { TOWER_BRIDGE, towerBridgeLayout, isBridgeMode } from '../targets/bridges.js';
 import { overlappingPairs, unsupported } from './layout-geometry.mjs';
 import { massFor } from '../targets/apk-layouts.js';
 
@@ -53,4 +53,7 @@ test('towerBridge_SpikesOnlyOnTurretsAndRoof_SideDeckClearOfTheTower', () => {
   }
   const deck = b.find(o => o.part === 'sidedeck' && o.x > 0), ab = b.find(o => o.part === 'abutment' && o.x > 0);
   assert.ok(deck.x - deck.hx > T.towerX + T.half && deck.x + deck.hx > ab.x - ab.hx);   // past the tower face, onto the abutment
+});
+test('isBridgeMode_BothBridges_NotDomino', () => {
+  assert.deepEqual(['towerbridge', 'goldengate', 'domino'].map(isBridgeMode), [true, true, false]);
 });
