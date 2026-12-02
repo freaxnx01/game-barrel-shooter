@@ -322,7 +322,7 @@
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🔫 Shoot</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
-  <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
+  <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-title="settings.title" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
   <button id="mob-help" aria-controls="hint" title="Controls" data-i18n-title="mob.help">?</button>
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
@@ -348,8 +348,8 @@
   </div>
 </div>
 <div id="sheet-backdrop"></div>
-<div class="settings" id="settings" role="dialog" aria-label="Settings">
-  <div class="settings-head"><span data-i18n="settings.title">⚙ Settings</span><button type="button" id="settings-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
+<div class="settings" id="settings" role="dialog" aria-label="Settings" data-i18n-aria="settings.aria">
+  <div class="settings-head"><span>⚙ <span data-i18n="settings.title">Settings</span></span><button type="button" id="settings-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
   <div class="settings-sub" data-i18n="settings.weapons">Weapons shown in the 💥 list</div>
   <div class="settings-groups" id="settings-groups"></div>
 </div>
@@ -3588,7 +3588,6 @@ syncSheetLabels();
 // ---------- Settings panel (#114): a checkbox per weapon, grouped like the 💥 list ----------
 const settingsEl = document.getElementById('settings');
 const settingsGroupsEl = document.getElementById('settings-groups');
-const LAST_ONE_HINT = tr('settings.lastOne');
 function listButton(id) { return ammoEl.querySelector('button[data-type="' + id + '"]'); }
 function settingsRow(input, text, dot) {
   const row = document.createElement('label');
@@ -3622,11 +3621,12 @@ function buildSettings() {
   syncSettings();
 }
 function syncSettings() {
+  const lastOneHint = tr('settings.lastOne');
   for (const input of settingsGroupsEl.querySelectorAll('input[data-weapon]')) {
     const id = input.dataset.weapon;
     input.checked = isWeaponVisible(hiddenWeapons, id);
     input.disabled = isLocked(hiddenWeapons, id);
-    input.parentElement.title = input.disabled ? LAST_ONE_HINT : '';
+    input.parentElement.title = input.disabled ? lastOneHint : '';
   }
   for (const input of settingsGroupsEl.querySelectorAll('input[data-group]')) {
     const id = input.dataset.group;
@@ -3634,10 +3634,11 @@ function syncSettings() {
     input.checked = state === 'all';
     input.indeterminate = state === 'some';
     input.disabled = state === 'all' && !canHideGroup(hiddenWeapons, id);
-    input.parentElement.title = input.disabled ? LAST_ONE_HINT : '';
+    input.parentElement.title = input.disabled ? lastOneHint : '';
   }
 }
 settingsGroupsEl.addEventListener('change', (e) => {
+  if (autoPlay) { syncSettings(); return; }   // the weapon cannot change during Auto-Play, like the 💥 list and the hotkeys
   const t = e.target;
   if (t.dataset.weapon) commitHidden(toggleWeapon(hiddenWeapons, t.dataset.weapon));
   else if (t.dataset.group) commitHidden(t.checked ? showGroup(hiddenWeapons, t.dataset.group) : hideGroup(hiddenWeapons, t.dataset.group));
@@ -4123,6 +4124,7 @@ function relabel() {
   labelPaintSwatches();
   syncPaintDot();
   for (const b of numBtns) b.title = tr('act.detonateN', { n: b.dataset.n });
+  if (sheetOpen === 'settings') buildSettings();   // its rows copy the 💥 list's names
 }
 addEventListener('gg-langchange', relabel);
 relabel();
