@@ -48,6 +48,6 @@ test('indexHtml_ScriptEnglishLiterals_Gone', () => {
     "'Random: every shot", "could not be loaded"]) assert.ok(!html.includes(s), s);
 });
 test('indexHtml_LanguageChange_Relabels', () => {
-  assert.match(html, /addEventListener\('gg-langchange', relabel\);\s*relabel\(\);\s*animate\(\);/);
+  assert.match(html, /addEventListener\('gg-langchange', relabel\);\s*relabel\(\);\s*applyWeaponVisibility\(\);\s*animate\(\);/);
   assert.match(html, /import \{ t as tr, applyI18n, counterKey, paintKey \} from '\.\/ui\/strings\.js';/);
 });
