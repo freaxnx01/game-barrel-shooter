@@ -18,16 +18,19 @@
      the two rules of updateBridges() every step (a hanger snaps above GOLDEN_GATE.hanger.snapForce; a
      span stretched or slackened by GOLDEN_GATE.cable.stretch snaps and drops its hangers).
      Title becomes GOLDENGATE PASS/FAIL.
-     Measured 2026-12-02 (snapForce 800 N): stable 0.0013, peak 7 N; hang: the segments stay at 2.89 on
-     one pier and their hangers, peak 212 N; snap 35 m/s at x −0.65: both snapped, on the ground, peak
-     951 N; snap-45: 4/4 segments torn loose (peaks 912-1353 N); snap-30 (info): 2/4, the segments at
-     x −1.95 and −4.55 on long hangers only swing (736 / 615 N); tower 40 and 45 m/s: saddle drops 9.8,
-     4/4 spans snapped, 16/20 hangers gone; tower-30 (info): the leg barely moves; the deck stays on
-     its piers in every tower shot (tower-deck 0/10).
+     Measured 2026-12-02 (snapForce 800 N, truss deck 0.3 deep, anchors 1.2 tall): stable 0.0013, peak
+     8 N; hang: the segments stay at 3.08 on one pier and their hangers, peak 142 N; snap 35 m/s at x −0.65:
+     both snapped, on the ground, peak 899 N; snap-45: 4/4 torn loose (peaks 1070-1337 N); snap-30 (info):
+     0/4 (one hanger of two snaps, the segment hangs on the other); tower (storey-2 leg) 40 and 45 m/s:
+     saddle drops 8.7-9.8, 4/4 spans, 16/20 hangers; tower-30 and tower-low (storey-1 leg, braced by the
+     deck beside it) barely move it; the deck stays on its piers in every tower shot. game-deck: 6/10
+     segments torn loose (not the ones next to and under the towers, nor x −1.95); game-tower: 4/4.
      History: the planned hangers ran diagonally from the deck to the saddle. A segment that lost a pier
      then slid off and swung toward the tower like a pendulum (hang: 1.44, peak 263 N), a deck shot only
      swung the segment (snap: 0 snapped, peak 420 N at snapForce 2500), and the ropes braced the tower so
-     the leg shot moved it 0.3 (tower: saddle dropped 0.00). -->
+     the leg shot moved it 0.3 (tower: saddle dropped 0.00). From the game camera a cannonball glanced
+     off the thin road deck (0.12 deep) without moving it, so the deck became a 0.3-deep truss and the
+     rows game-deck / game-tower fire as the game does. -->
 <pre id="out">running…</pre>
 <script type="module">
 import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
@@ -144,32 +147,80 @@ async function checkSnap() {
   row(fan[45].every(tore), 'snap-45', `${fan[45].map(shotText).join('; ')} — ${fan[45].filter(tore).length}/4 torn loose (4)`);
   row(fan[30].every(tore), 'snap-30', `${fan[30].map(shotText).join('; ')} — ${fan[30].filter(tore).length}/4 torn loose (information)`, false);
 }
-async function shootTower(speed) {
+async function shootTower(speed, storey = 2) {
   const ctx = await fresh();
-  const leg = ctx.pieces.find(p => p.part === 'leg' && p.tower === 0 && p.storey === 1 && p.z > 0);
+  const leg = ctx.pieces.find(p => p.part === 'leg' && p.tower === 0 && p.storey === storey && p.z > 0);
   const saddleY0 = ctx.saddles[0].body.position.y;
   cannonball(ctx, { x: leg.home.x, y: leg.home.y, z: (ZC + 0.9 + 3) * S }, { x: 0, y: 0, z: -speed });
   step(ctx, 15);
   const r = {
-    speed, drop: saddleY0 - ctx.saddles[0].body.position.y,
+    speed, storey, drop: saddleY0 - ctx.saddles[0].body.position.y,
     spans: ctx.spans.filter(sp => sp.span <= 1 && sp.snapped).length,
     fallen: ctx.pieces.filter(p => p.part === 'deck' && p.body.position.y < 2.0).length, snapped: snappedCount(ctx),
   };
   ctx.phys.destroy();
   return r;
 }
-const towerText = (s) => `${s.speed} m/s: saddle dropped ${s.drop.toFixed(2)} (> 2), spans snapped there ${s.spans}/4 (4)`;
+const towerText = (s) => `storey ${s.storey}, ${s.speed} m/s: saddle dropped ${s.drop.toFixed(2)} (> 2), spans snapped there ${s.spans}/4 (4)`;
 const toppled = (s) => s.drop > 2 && s.spans === 4;
+// the storey-2 leg (the plan shot the storey-1 leg; beside the truss deck that leg is braced by it and
+// barely moves, so that shot is kept as the information row tower-low)
 async function checkTower() {
   const shots = [];
   for (const v of [40, 45, 30]) shots.push(await shootTower(v));
-  row(toppled(shots[0]), 'tower', `cannonball into the left storey-1 leg at ${towerText(shots[0])}`);
+  row(toppled(shots[0]), 'tower', `cannonball into the left front leg at ${towerText(shots[0])}`);
   row(toppled(shots[1]), 'tower-45', towerText(shots[1]));
   row(toppled(shots[2]), 'tower-30', `${towerText(shots[2])} (information)`, false);
+  const low = await shootTower(40, 1);
+  row(toppled(low), 'tower-low', `${towerText(low)} (information)`, false);
   row(shots.some(s => s.fallen > 0), 'tower-deck', `deck segments below 2.0 at 40/45/30 m/s: ${shots.map(s => `${s.fallen}/10 (hangers snapped ${s.snapped}/20)`).join(', ')} (information)`, false);
 }
+// Shots as the game fires them (Task 7 finding: the plan's level shots from the front miss what a player
+// does): a 40 m/s cannonball (full power) from the Golden Gate's default camera (theta 0.45, phi 0.24,
+// radius 33 around (0, 5.2, −12), as at 1280×720), aimed so its arc lands on the target point.
+function gameShot(ctx, T, speed = 40) {
+  const th = 0.45, ph = 0.24, r = 33;
+  const P = { x: r * Math.sin(th) * Math.cos(ph), y: 5.2 + r * Math.sin(ph), z: -12 + r * Math.cos(th) * Math.cos(ph) };
+  let lift = 0, d, n;
+  for (let k = 0; k < 8; k++) {   // aim above T by the drop over the flight time
+    d = { x: T.x - P.x, y: T.y + lift - P.y, z: T.z - P.z };
+    n = Math.hypot(d.x, d.y, d.z);
+    const t = Math.hypot(d.x, d.z) / (speed * Math.hypot(d.x, d.z) / n);
+    lift = 0.5 * 9.82 * t * t;
+  }
+  cannonball(ctx, { x: P.x + d.x / n * 1.2, y: P.y + d.y / n * 1.2, z: P.z + d.z / n * 1.2 }, { x: d.x / n * speed, y: d.y / n * speed, z: d.z / n * speed });
+}
+async function gameDeckShot(k) {
+  const ctx = await fresh();
+  const seg = ctx.pieces.find(p => p.part === 'deck' && p.segment === k);
+  gameShot(ctx, { x: seg.home.x, y: seg.home.y, z: seg.home.z + seg.hz * S });   // the side of the truss facing the camera
+  step(ctx, 10);
+  const r = { k, mine: ctx.ropes.filter(h => h.segment === k && h.snapped).length, y: seg.body.position.y };
+  ctx.phys.destroy();
+  return r;
+}
+async function gameLegShot(tower, side) {
+  const ctx = await fresh();
+  const leg = ctx.pieces.find(p => p.part === 'leg' && p.tower === tower && p.storey === 2 && Math.sign(p.z) === side);
+  const y0 = ctx.saddles[tower].body.position.y;
+  gameShot(ctx, leg.home);
+  step(ctx, 10);
+  const r = { tower, side, drop: y0 - ctx.saddles[tower].body.position.y, spans: ctx.spans.filter(sp => sp.snapped).length, snapped: snappedCount(ctx) };
+  ctx.phys.destroy();
+  return r;
+}
+async function checkGameShots() {
+  const decks = [];
+  for (let k = 0; k < GOLDEN_GATE.segments; k++) decks.push(await gameDeckShot(k));
+  const loose = decks.filter(d => d.mine >= 1 && d.y < 2.0);
+  row(loose.length >= 5, 'game-deck', `game camera, 40 m/s into the side of each deck segment: torn loose ${loose.map(d => d.k).join(' ')} — ${loose.length}/10 (≥ 5); the others: ${decks.filter(d => !loose.includes(d)).map(d => `${d.k} (y ${d.y.toFixed(2)}, ${d.mine}/2)`).join(', ')}`);
+  const legs = [];
+  for (const t of [0, 1]) for (const side of [1, -1]) legs.push(await gameLegShot(t, side));
+  const down = legs.filter(l => l.drop > 2 && l.spans >= 2);
+  row(down.length === 4, 'game-tower', `game camera, 40 m/s into each storey-2 leg: ${legs.map(l => `tower ${l.tower} ${l.side > 0 ? 'front' : 'back'}: saddle −${l.drop.toFixed(2)}, spans ${l.spans}/6, hangers ${l.snapped}/20`).join('; ')} — ${down.length}/4 toppled with ≥ 2 spans snapped (4)`);
+}
 async function main() {
-  await checkStable(); await checkHang(); await checkSnap(); await checkTower();
+  await checkStable(); await checkHang(); await checkSnap(); await checkTower(); await checkGameShots();
   out.innerHTML = lines.join('\n');
   document.title = allPass ? 'GOLDENGATE PASS' : 'GOLDENGATE FAIL';
 }

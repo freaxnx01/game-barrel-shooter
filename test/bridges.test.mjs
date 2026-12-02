@@ -115,6 +115,14 @@ test('goldenGate_DeckBetweenTheLegs_UnderTheSaddle_OnTwoPiers_LowBeamBelowIt', (
 // piers swings toward the tower like a pendulum, and the ropes brace the tower so a leg shot cannot topple
 // it. The hangers hang vertically from the cable point above the deck edge instead, like the real bridge;
 // the cable carries them to its anchor (the static anchor body of the nearer side holds the rope).
+// In-game finding (Task 7): from the raised game camera a cannonball glances off a thin road deck and only
+// presses it onto its piers; the deck is a stiffening truss (like the real bridge), deep enough that a shot
+// strikes its side and shoves the segment off its piers
+test('goldenGate_DeckIsADeepTruss_ClearOfTheLowBeam_UnderTheCable', () => {
+  const d = gg().find(o => o.part === 'deck');
+  assert.ok(2 * d.hy >= 0.25, `deck depth ${2 * d.hy}`);
+  assert.ok(cablePoint(...spanEnds(1, 1), 0.5, GOLDEN_GATE.cable.dip).y > top(d) + 0.5);
+});
 test('hangerSpecs_TwoPerSegment_VerticalUpToTheCableAbove_RestLengthIsTheDistance', () => {
   const b = gg(), hs = hangerSpecs(b), G = GOLDEN_GATE;
   assert.equal(hs.length, 20);

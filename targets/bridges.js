@@ -74,13 +74,13 @@ export function towerBridgeLayout() {
 // ---- Golden Gate -------------------------------------------------------------
 export const GOLDEN_GATE = {
   towerX: 3.25, legZ: 0.9, legHalf: 0.25, legHeight: 1.0, beamHeight: 0.3, storeys: 4,
-  segments: 10, deckLength: 1.3, deckThickness: 0.12, deckHalfDepth: 0.6,
+  segments: 10, deckLength: 1.3, deckThickness: 0.3, deckHalfDepth: 0.6,   // the deck is a stiffening truss
   pierHalf: 0.15, pierHeight: 1.4,
-  anchorX: 7.0, anchorHalf: 0.25, anchorHeight: 0.8,
+  anchorX: 7.0, anchorHalf: 0.25, anchorHeight: 1.2,   // high enough that the side-span hangers over the truss deck keep some length
   mass: { leg: 20, beam: 20, deck: 30, pier: 40 },          // world kg, light steel
   // a hanger snaps above snapForce (N): a segment hanging on its hangers loads each with about 150 N
-  // (harness peak 212 N), a cannonball that tears a segment loose peaks at 900-2000 N (a slow 30 m/s
-  // shot only swings a segment on long hangers, 615-736 N); the spring spreads a catch over a few substeps
+  // (harness peak 142 N), a cannonball that tears a segment loose peaks at 900-1340 N; the spring spreads
+  // a catch over a few substeps
   hanger: { snapForce: 800, frequency: 4, damping: 0.5 },
   cable: { dip: 2.9, stretch: 0.15, mainPieces: 12, sidePieces: 4 },   // main span sags by dip; a span stretched (or slackened) by more snaps
 };
