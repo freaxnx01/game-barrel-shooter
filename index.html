@@ -436,6 +436,9 @@ import { FOOTBALL, footballSpeed, footballLaunch, longAxis, flightAngularVelocit
 import { sheetAfter } from './ui/sheet.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
+import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
+document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
+applyI18n(document, window.GG_LANG);
 
 // crashcat comes from the CDN; without it there is no game, so say so instead of a blank page
 let cc;
@@ -444,7 +447,7 @@ try {
 } catch (e) {
   document.body.insertAdjacentHTML('beforeend',
     '<div style="position:fixed;inset:0;display:grid;place-items:center;color:#f5efe4;font:16px sans-serif;text-align:center;padding:16px">' +
-    'The physics engine could not be loaded. Check your connection and reload the page.</div>');
+    tr('err.physics') + '</div>');
   throw e;
 }
 const phys = createCrashcatBackend(cc);
@@ -1518,9 +1521,11 @@ function buildTargets() {
   cfg.build();
   targetExtent = measureTargetExtent();
   fitCamera();
-  document.getElementById('scoreLabel').textContent =
-    targetMode === 'barrels' || targetMode === 'woodbarrels' ? 'Barrels down' : targetMode === 'cards' ? 'Cards down' : targetMode === 'bowling' ? 'Pins down' : targetMode === 'cones' ? 'Cones down' : targetMode === 'tyres' ? 'Tyres down' : targetMode === 'domino' ? 'Dominoes down' : targetMode === 'jenga' ? 'Blocks pulled' : 'Blocks down';
+  syncScoreLabel();
   syncJengaToggle();
+}
+function syncScoreLabel() {
+  document.getElementById('scoreLabel').textContent = tr(counterKey(targetMode));
 }
 // Wide targets in a narrow (portrait) view: pull the camera back until they fit, and the fog with it (#39).
 let targetBaseRadius = 15.5, targetExtent = null;
@@ -1612,9 +1617,18 @@ function buildPaintSwatches() {
     s.type = 'button';
     s.className = 'swatch';
     s.dataset.paint = String(choice);
-    if (choice === RANDOM_PAINT) { s.textContent = '🎲'; s.title = 'Random: every shot a different colour'; }
-    else { s.style.background = PAINT_COLORS[choice].ball; s.title = PAINT_COLORS[choice].name; }
+    if (choice === RANDOM_PAINT) s.textContent = '🎲';
+    else s.style.background = PAINT_COLORS[choice].ball;
     paintColorsEl.append(s);
+  }
+  labelPaintSwatches();
+}
+function paintName(choice) {
+  return choice === RANDOM_PAINT ? tr('paint.random') : tr(paintKey(PAINT_COLORS[choice].name));
+}
+function labelPaintSwatches() {
+  for (const s of paintColorsEl.children) {
+    s.title = s.dataset.paint === RANDOM_PAINT ? tr('paint.randomSwatch') : paintName(Number(s.dataset.paint));
   }
 }
 function syncPaintDot() {
@@ -1625,8 +1639,9 @@ function syncPaintDot() {
   dot.style.background = d.color || 'none';
   dot.classList.toggle('dice', d.glyph !== '');
   dot.textContent = d.glyph;
-  btn.title = d.title;
-  btn.setAttribute('aria-label', d.title);
+  const title = tr('paint.dotTitle', { color: paintName(paintChoice) });
+  btn.title = title;
+  btn.setAttribute('aria-label', title);
 }
 function setPaintChoice(choice) {
   paintChoice = choice;
@@ -2562,7 +2577,7 @@ function syncActionBar() {
   const key = nums.join(',') + (numsOpen ? 'o' : 'c');
   if (key !== boomKey) {                      // touch the DOM only when something changed
     boomKey = key;
-    boomLabel.textContent = nums.length ? 'Boom ' + nums.length : 'Boom';
+    boomLabel.textContent = nums.length ? tr('act.boomN', { n: nums.length }) : tr('act.boom');
     boomMoreBtn.textContent = numsOpen ? '▾' : '▸';
     boomMoreBtn.setAttribute('aria-expanded', String(numsOpen));
     for (const b of numBtns) setHidden(b, !nums.includes(Number(b.dataset.n)));
@@ -3098,14 +3113,14 @@ function recPaint() {
   const on = REC.state !== 'idle';
   recBtn.classList.toggle('rec', on);
   recBtn.textContent = on ? '● ' + formatClock(recordElapsed(REC.clock, performance.now())) : '⏺';
-  recBtn.title = on ? 'Stop and save the video (key §)' : 'Record a video (key §)';
-  recBtn.setAttribute('aria-label', on ? 'Stop and save the video' : 'Record a video');
+  recBtn.title = on ? tr('rec.stopTitle') : tr('rec.title');
+  recBtn.setAttribute('aria-label', on ? tr('rec.stopAria') : tr('rec.aria'));
 }
 function startRecord() {
   if (REC.state !== 'idle') return;
-  if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) { recNotice('Video recording is not supported in this browser'); return; }
+  if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) { recNotice(tr('rec.unsupported')); return; }
   const fmt = pickRecordFormat((m) => MediaRecorder.isTypeSupported(m));
-  if (!fmt) { recNotice('Video recording is not supported in this browser'); return; }
+  if (!fmt) { recNotice(tr('rec.unsupported')); return; }
   let rec, videoTracks = [];
   try {
     videoTracks = canvas.captureStream(60).getVideoTracks();
@@ -3119,7 +3134,7 @@ function startRecord() {
   } catch (e) {
     console.warn('video recording failed to start', e);
     for (const t of videoTracks) t.stop();   // nothing is recording: release the canvas capture
-    recNotice('Recording failed');
+    recNotice(tr('rec.failed'));
     return;
   }
   REC.rec = rec; REC.fmt = fmt;
@@ -3131,7 +3146,7 @@ function startRecord() {
     if (recordElapsed(REC.clock, performance.now()) >= MAX_SECONDS) { REC.capped = true; stopRecord(); }
   }, 250);
   recPaint();
-  recNotice('Recording started');
+  recNotice(tr('rec.started'));
 }
 function stopRecord() {
   if (REC.state !== 'recording' && REC.state !== 'paused') return;
@@ -3142,15 +3157,15 @@ function stopRecord() {
 function finishRecord() {
   const fmt = REC.fmt, chunks = REC.chunks, capped = REC.capped;
   cleanupRecord();
-  if (!chunks.length) { recNotice('Recording failed'); return; }
+  if (!chunks.length) { recNotice(tr('rec.failed')); return; }
   const url = URL.createObjectURL(new Blob(chunks, { type: fmt.mime.split(';')[0] }));
   const link = document.createElement('a');
   link.href = url; link.download = recordFileName(new Date(), fmt.ext);
   document.body.appendChild(link); link.click(); link.remove();   // the anchor in the document; the URL outlives the click
   setTimeout(() => URL.revokeObjectURL(url), 40000);
-  recNotice(capped ? 'Video saved (stopped after 10 minutes)' : 'Video saved');
+  recNotice(capped ? tr('rec.savedCapped') : tr('rec.saved'));
 }
-function failRecord() { cleanupRecord(); recNotice('Recording failed'); }
+function failRecord() { cleanupRecord(); recNotice(tr('rec.failed')); }
 function cleanupRecord() {
   clearInterval(REC.timer);
   // only the video track: the audio track belongs to the shared recordTap() destination and must stay live
@@ -3298,7 +3313,7 @@ function jengaSnapshot() {
 function syncJengaToggle() {
   for (const el of jengaShootEls) {
     el.hidden = targetMode !== 'jenga';
-    el.textContent = jengaShoot ? '✋ Push' : '🔫 Shoot';
+    el.textContent = jengaShoot ? tr('jenga.push') : tr('jenga.shoot');
   }
 }
 for (const el of jengaShootEls) {
@@ -3409,7 +3424,7 @@ function updateHud() {
   if (targetMode === 'jenga') { updateJengaHud(); return; }
   const down = barrels.filter(b => b.down).length;
   scoreEl.innerHTML = down + '<span style="opacity:0.4">/' + barrels.length + '</span>';
-  ballsEl.textContent = 'Shots: ' + shots;
+  ballsEl.textContent = tr('hud.shots', { n: shots });
   if (down === barrels.length && !scoreEl.dataset.won) {
     scoreEl.dataset.won = '1';
     scoreEl.style.color = 'oklch(0.8 0.17 145)';
@@ -3418,8 +3433,8 @@ function updateHud() {
 function updateJengaHud() {
   const n = barrels.filter(b => b.jenga.pulled).length;
   scoreEl.textContent = n;
-  ballsEl.textContent = 'Shots: ' + shots;
-  document.getElementById('scoreLabel').textContent = jengaOver ? `Tower fell! ${n} blocks pulled` : 'Blocks pulled';
+  ballsEl.textContent = tr('hud.shots', { n: shots });
+  document.getElementById('scoreLabel').textContent = jengaOver ? tr('hud.towerFell', { n }) : tr('hud.blocksPulled');
   if (jengaOver) scoreEl.style.color = 'oklch(0.65 0.2 25)';
 }
 updateHud();
@@ -3506,8 +3521,8 @@ function applySheet(event) {
   targetEl.classList.toggle('open', sheetOpen === 'target');
   sheetBackdrop.classList.toggle('open', sheetOpen !== null);
 }
-function buttonName(btn) {
-  return [...btn.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').trim();
+function buttonName(btn) {   // weapon buttons wrap the name in span.nm (#113); target buttons are plain text
+  return (btn.querySelector('.nm') || btn).textContent.trim();
 }
 function syncSheetLabels() {
   document.getElementById('mob-weapon-name').textContent = buttonName(ammoEl.querySelector('button.sel'));
@@ -3994,6 +4009,23 @@ function animate() {
   renderer.render(scene, camera);
   if (scoped) drawScopeDisc();
 }
+// #113: the EN/DE toggle (i18n.js, in #game-nav) fires gg-langchange; redo every label set from script
+function relabel() {
+  document.documentElement.lang = window.GG_LANG;
+  applyI18n(document, window.GG_LANG);
+  syncScoreLabel();
+  updateHud();
+  syncJengaToggle();
+  syncSheetLabels();
+  boomKey = '';            // syncActionBar caches the Boom label
+  syncActionBar();
+  recPaint();
+  labelPaintSwatches();
+  syncPaintDot();
+  for (const b of numBtns) b.title = tr('act.detonateN', { n: b.dataset.n });
+}
+addEventListener('gg-langchange', relabel);
+relabel();
 animate();
 
 </script>

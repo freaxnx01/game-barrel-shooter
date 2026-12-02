@@ -37,3 +37,17 @@ test('i18nJs_ToggleClick_BlursTheButton', () => {
   assert.ok(i18nJs.includes('var STORAGE_KEY = "gg-lang";'));
   assert.ok(i18nJs.includes('if (typeof btn.blur === "function") btn.blur();'));
 });
+test('indexHtml_EveryTrCall_KeyInTable', () => {
+  const keys = captures(/\btr\('([\w.]+)'/g);
+  assert.ok(keys.length >= 20, `only ${keys.length} tr() calls`);
+  for (const k of keys) assert.ok(k in STRINGS.en, k);
+});
+test('indexHtml_ScriptEnglishLiterals_Gone', () => {
+  for (const s of ["'Barrels down'", "'Shots: '", "'Blocks pulled'", "`Tower fell!", "'Boom '", "'✋ Push'", "'🔫 Shoot'",
+    "'Record a video'", "'Recording failed'", "'Recording started'", "'Video saved'", "'Video recording is not supported",
+    "'Random: every shot", "could not be loaded"]) assert.ok(!html.includes(s), s);
+});
+test('indexHtml_LanguageChange_Relabels', () => {
+  assert.match(html, /addEventListener\('gg-langchange', relabel\);\s*relabel\(\);\s*animate\(\);/);
+  assert.match(html, /import \{ t as tr, applyI18n, counterKey, paintKey \} from '\.\/ui\/strings\.js';/);
+});
