@@ -111,15 +111,22 @@ test('goldenGate_DeckBetweenTheLegs_UnderTheSaddle_OnTwoPiers_LowBeamBelowIt', (
   }
   assert.ok(top(b.find(o => o.part === 'beam' && o.storey === 0)) < bottom(b.find(o => o.part === 'deck')));
 });
-test('hangerSpecs_TwoPerSegment_ToTheNearerSaddleTop_RestLengthIsTheDistance', () => {
+// Harness finding (Task 6): ropes from the deck to the saddle run diagonally, so a segment that leaves its
+// piers swings toward the tower like a pendulum, and the ropes brace the tower so a leg shot cannot topple
+// it. The hangers hang vertically from the cable point above the deck edge instead, like the real bridge;
+// the cable carries them to its anchor (the static anchor body of the nearer side holds the rope).
+test('hangerSpecs_TwoPerSegment_VerticalUpToTheCableAbove_RestLengthIsTheDistance', () => {
   const b = gg(), hs = hangerSpecs(b), G = GOLDEN_GATE;
   assert.equal(hs.length, 20);
   for (const h of hs) {
-    const d = b[h.deck], saddle = b.find(o => o.part === 'beam' && o.tower === h.tower && o.storey === G.storeys - 1);
+    const d = b[h.deck];
     assert.equal(d.part, 'deck'); assert.equal(h.segment, d.segment); assert.equal(h.tower, d.x < 0 ? 0 : 1);
     close(h.from.y, top(d)); close(h.from.x, d.x); close(h.from.z, h.side * d.hz);
-    assert.deepEqual(h.to, saddlePoint(h.tower, h.side));
-    close(h.to.x, saddle.x); close(h.to.y, top(saddle)); close(h.to.y, saddleY()); close(h.to.z, h.side * G.legZ);
+    assert.equal(h.span, spanOf(d.x));
+    const [a, e] = spanEnds(h.span, h.side);
+    assert.deepEqual(h.to, cableYAt(a, e, d.x, h.span === 1 ? G.cable.dip : 0));
+    close(h.to.x, h.from.x); close(h.to.z, h.side * G.legZ);
+    assert.ok(h.to.y > h.from.y + 0.5, `hanger at x ${d.x} only ${(h.to.y - h.from.y).toFixed(2)} long`);
     close(h.length, dist(h.from, h.to));
   }
   for (const d of b.filter(o => o.part === 'deck')) assert.equal(hs.filter(h => h.segment === d.segment).length, 2);
@@ -147,4 +154,6 @@ test('snapRules_HangerAboveForce_CableAboveStretch', () => {
   assert.deepEqual([hangerSnaps(0), hangerSnaps(f), hangerSnaps(f + 1)], [false, false, true]);
   assert.ok(GOLDEN_GATE.mass.deck * 9.82 / 2 < f / 5);   // a hanging segment loads a hanger far below the threshold
   assert.deepEqual([cableSnapped(10, 10), cableSnapped(11.4, 10), cableSnapped(11.6, 10)], [false, false, true]);
+  // a span whose tower leans in goes slack and drops its hangers too (they hang from the cable, not the tower)
+  assert.deepEqual([cableSnapped(8.6, 10), cableSnapped(8.4, 10)], [false, true]);
 });

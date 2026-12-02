@@ -78,8 +78,11 @@ export const GOLDEN_GATE = {
   pierHalf: 0.15, pierHeight: 1.4,
   anchorX: 7.0, anchorHalf: 0.25, anchorHeight: 0.8,
   mass: { leg: 20, beam: 20, deck: 30, pier: 40 },          // world kg, light steel
-  hanger: { snapForce: 2500, frequency: 4, damping: 0.5 },  // snaps above snapForce (N); the spring spreads a catch over a few substeps
-  cable: { dip: 2.9, stretch: 0.15, mainPieces: 12, sidePieces: 4 },   // main span sags by dip; a span stretched by more snaps
+  // a hanger snaps above snapForce (N): a segment hanging on its hangers loads each with about 150 N
+  // (harness peak 212 N), a cannonball that tears a segment loose peaks at 900-2000 N (a slow 30 m/s
+  // shot only swings a segment on long hangers, 615-736 N); the spring spreads a catch over a few substeps
+  hanger: { snapForce: 800, frequency: 4, damping: 0.5 },
+  cable: { dip: 2.9, stretch: 0.15, mainPieces: 12, sidePieces: 4 },   // main span sags by dip; a span stretched (or slackened) by more snaps
 };
 
 export function storeyPitch() { return GOLDEN_GATE.legHeight + GOLDEN_GATE.beamHeight; }
@@ -114,16 +117,18 @@ export function anchorPoint(tower, side) {
   return { x: (tower * 2 - 1) * GOLDEN_GATE.anchorX, y: GOLDEN_GATE.anchorHeight, z: side * GOLDEN_GATE.legZ };
 }
 
-// two rope hangers per deck segment, from its top edges to the saddle of the nearer tower, taut
-// but unloaded while the deck sits on its piers
+// two rope hangers per deck segment, vertical from its top edges up to the cable point above, taut but
+// unloaded while the deck sits on its piers. The cable is drawn only; in the physics the static anchor of
+// the nearer side (index tower) holds the rope at that point, and the span rules drop it.
 export function hangerSpecs(boxes = goldenGateLayout()) {
   const out = [];
   boxes.forEach((b, deck) => {
     if (b.part !== 'deck') return;
-    const tower = b.x < 0 ? 0 : 1;
+    const tower = b.x < 0 ? 0 : 1, span = spanOf(b.x);
     for (const side of [-1, 1]) {
-      const from = { x: b.x, y: b.y + b.hy, z: side * b.hz }, to = saddlePoint(tower, side);
-      out.push({ deck, segment: b.segment, side, tower, from, to, length: Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) });
+      const [a, e] = spanEnds(span, side);
+      const from = { x: b.x, y: b.y + b.hy, z: side * b.hz }, to = cableYAt(a, e, b.x, span === 1 ? GOLDEN_GATE.cable.dip : 0);
+      out.push({ deck, segment: b.segment, side, tower, span, from, to, length: Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) });
     }
   });
   return out;
@@ -148,4 +153,6 @@ export function cableYAt(a, b, x, dip) {
   return cablePoint(a, b, t, dip);
 }
 export function hangerSnaps(force) { return force > GOLDEN_GATE.hanger.snapForce; }
-export function cableSnapped(length, rest) { return length > rest * (1 + GOLDEN_GATE.cable.stretch); }
+// a span snaps when its ends move apart by more than stretch, and goes slack (dropping its hangers the
+// same way) when they come closer by more than that
+export function cableSnapped(length, rest) { return Math.abs(length / rest - 1) > GOLDEN_GATE.cable.stretch; }
