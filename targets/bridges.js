@@ -71,3 +71,81 @@ export function towerBridgeLayout() {
   for (const s of [-1, 1]) emit('walkway', T.towerX + h, T.walkwayHeight / 2, T.walkwayHalfDepth, 0, walkY + T.walkwayHeight / 2, s * T.walkwayZ);
   return boxes;
 }
+// ---- Golden Gate -------------------------------------------------------------
+export const GOLDEN_GATE = {
+  towerX: 3.25, legZ: 0.9, legHalf: 0.25, legHeight: 1.0, beamHeight: 0.3, storeys: 4,
+  segments: 10, deckLength: 1.3, deckThickness: 0.12, deckHalfDepth: 0.6,
+  pierHalf: 0.15, pierHeight: 1.4,
+  anchorX: 7.0, anchorHalf: 0.25, anchorHeight: 0.8,
+  mass: { leg: 20, beam: 20, deck: 30, pier: 40 },          // world kg, light steel
+  hanger: { snapForce: 2500, frequency: 4, damping: 0.5 },  // snaps above snapForce (N); the spring spreads a catch over a few substeps
+  cable: { dip: 2.9, stretch: 0.15, mainPieces: 12, sidePieces: 4 },   // main span sags by dip; a span stretched by more snaps
+};
+
+export function storeyPitch() { return GOLDEN_GATE.legHeight + GOLDEN_GATE.beamHeight; }
+export function saddleY() { return GOLDEN_GATE.storeys * storeyPitch(); }
+
+export function goldenGateLayout() {
+  const G = GOLDEN_GATE, boxes = [], emit = emitter(boxes);
+  for (const tower of [0, 1]) {
+    const tx = (tower * 2 - 1) * G.towerX;
+    for (let storey = 0; storey < G.storeys; storey++) {
+      const base = storey * storeyPitch();
+      for (const s of [-1, 1]) emit('leg', G.legHalf, G.legHeight / 2, G.legHalf, tx, base + G.legHeight / 2, s * G.legZ, { tower, storey, mass: G.mass.leg });
+      emit('beam', G.legHalf, G.beamHeight / 2, G.legZ + G.legHalf, tx, base + G.legHeight + G.beamHeight / 2, 0, { tower, storey, mass: G.mass.beam });
+    }
+  }
+  const n = G.segments, L = G.deckLength;
+  for (let k = 0; k <= n; k++) emit('pier', G.pierHalf, G.pierHeight / 2, G.deckHalfDepth, (k - n / 2) * L, G.pierHeight / 2, 0, { mass: G.mass.pier });
+  for (let k = 0; k < n; k++) emit('deck', L / 2 - CLR, G.deckThickness / 2, G.deckHalfDepth, (k - n / 2 + 0.5) * L, G.pierHeight + G.deckThickness / 2, 0, { segment: k, mass: G.mass.deck });
+  return boxes;
+}
+
+// static concrete blocks the cables end on
+export function goldenGateAnchors() {
+  const G = GOLDEN_GATE;
+  return [-1, 1].map(s => ({ part: 'anchor', hx: G.anchorHalf, hy: G.anchorHeight / 2, hz: G.legZ + G.legHalf, x: s * G.anchorX, y: G.anchorHeight / 2, z: 0, ry: 0 }));
+}
+
+export function saddlePoint(tower, side) {
+  return { x: (tower * 2 - 1) * GOLDEN_GATE.towerX, y: saddleY(), z: side * GOLDEN_GATE.legZ };
+}
+export function anchorPoint(tower, side) {
+  return { x: (tower * 2 - 1) * GOLDEN_GATE.anchorX, y: GOLDEN_GATE.anchorHeight, z: side * GOLDEN_GATE.legZ };
+}
+
+// two rope hangers per deck segment, from its top edges to the saddle of the nearer tower, taut
+// but unloaded while the deck sits on its piers
+export function hangerSpecs(boxes = goldenGateLayout()) {
+  const out = [];
+  boxes.forEach((b, deck) => {
+    if (b.part !== 'deck') return;
+    const tower = b.x < 0 ? 0 : 1;
+    for (const side of [-1, 1]) {
+      const from = { x: b.x, y: b.y + b.hy, z: side * b.hz }, to = saddlePoint(tower, side);
+      out.push({ deck, segment: b.segment, side, tower, from, to, length: Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) });
+    }
+  });
+  return out;
+}
+
+// cable spans: 0 left side span, 1 main span, 2 right side span
+export function spanOf(x) {
+  return x < -GOLDEN_GATE.towerX ? 0 : x <= GOLDEN_GATE.towerX ? 1 : 2;
+}
+export function spanEnds(span, side) {
+  if (span === 0) return [anchorPoint(0, side), saddlePoint(0, side)];
+  if (span === 1) return [saddlePoint(0, side), saddlePoint(1, side)];
+  return [saddlePoint(1, side), anchorPoint(1, side)];
+}
+// point at parameter t of the cable from a to b with a parabolic dip (0 for a straight span)
+export function cablePoint(a, b, t, dip) {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 4 * dip * t * (1 - t), z: a.z + (b.z - a.z) * t };
+}
+// the cable point straight above x (clamped to the span)
+export function cableYAt(a, b, x, dip) {
+  const t = Math.min(1, Math.max(0, (x - a.x) / (b.x - a.x)));
+  return cablePoint(a, b, t, dip);
+}
+export function hangerSnaps(force) { return force > GOLDEN_GATE.hanger.snapForce; }
+export function cableSnapped(length, rest) { return length > rest * (1 + GOLDEN_GATE.cable.stretch); }

@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOWER_BRIDGE, towerBridgeLayout, isBridgeMode } from '../targets/bridges.js';
+import {
+  TOWER_BRIDGE, towerBridgeLayout, isBridgeMode,
+  GOLDEN_GATE, saddleY, goldenGateLayout, goldenGateAnchors, saddlePoint, anchorPoint, hangerSpecs,
+  spanOf, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped,
+} from '../targets/bridges.js';
 import { overlappingPairs, unsupported } from './layout-geometry.mjs';
 import { massFor } from '../targets/apk-layouts.js';
 
@@ -78,4 +82,69 @@ test('towerBridge_SpikesOnlyOnTurretsAndRoof_SideDeckClearOfTheTower', () => {
 });
 test('isBridgeMode_BothBridges_NotDomino', () => {
   assert.deepEqual(['towerbridge', 'goldengate', 'domino'].map(isBridgeMode), [true, true, false]);
+});
+
+// ---- Golden Gate ----
+const gg = () => goldenGateLayout();
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+test('goldenGate_45BoxesByPart_WithMasses', () => {
+  const b = gg();
+  assert.equal(b.length, 45);
+  assert.deepEqual(['leg', 'beam', 'deck', 'pier'].map(p => count(b, p)), [16, 8, 10, 11]);
+  for (const o of b) assert.equal(o.mass, GOLDEN_GATE.mass[o.part]);
+  assert.equal(goldenGateAnchors().length, 2);
+});
+test('goldenGate_NoOverlaps_EverythingSupported_AnchorsIncluded', () => {
+  const all = [...gg(), ...goldenGateAnchors()];
+  assert.deepEqual(overlappingPairs(all), []);
+  assert.deepEqual(unsupported(all), []);
+});
+test('goldenGate_MirrorSymmetricInX', () => assert.ok(mirrored(gg())));
+test('goldenGate_DeckBetweenTheLegs_UnderTheSaddle_OnTwoPiers_LowBeamBelowIt', () => {
+  const b = gg();
+  const legs = b.filter(o => o.part === 'leg'), piers = b.filter(o => o.part === 'pier');
+  for (const d of b.filter(o => o.part === 'deck')) {
+    for (const l of legs) assert.ok(Math.abs(l.z) - l.hz >= d.hz, 'leg inside the deck width');
+    assert.ok(top(d) < saddleY());
+    assert.equal(piers.filter(p => Math.abs(p.x - d.x) < d.hx + p.hx && Math.abs(top(p) - bottom(d)) < 1e-9).length, 2, `deck ${d.segment}`);
+  }
+  assert.ok(top(b.find(o => o.part === 'beam' && o.storey === 0)) < bottom(b.find(o => o.part === 'deck')));
+});
+test('hangerSpecs_TwoPerSegment_ToTheNearerSaddleTop_RestLengthIsTheDistance', () => {
+  const b = gg(), hs = hangerSpecs(b), G = GOLDEN_GATE;
+  assert.equal(hs.length, 20);
+  for (const h of hs) {
+    const d = b[h.deck], saddle = b.find(o => o.part === 'beam' && o.tower === h.tower && o.storey === G.storeys - 1);
+    assert.equal(d.part, 'deck'); assert.equal(h.segment, d.segment); assert.equal(h.tower, d.x < 0 ? 0 : 1);
+    close(h.from.y, top(d)); close(h.from.x, d.x); close(h.from.z, h.side * d.hz);
+    assert.deepEqual(h.to, saddlePoint(h.tower, h.side));
+    close(h.to.x, saddle.x); close(h.to.y, top(saddle)); close(h.to.y, saddleY()); close(h.to.z, h.side * G.legZ);
+    close(h.length, dist(h.from, h.to));
+  }
+  for (const d of b.filter(o => o.part === 'deck')) assert.equal(hs.filter(h => h.segment === d.segment).length, 2);
+});
+test('spans_SideMainSide_AnchorToSaddleToSaddleToAnchor', () => {
+  const G = GOLDEN_GATE;
+  assert.deepEqual([spanOf(-G.towerX - 1), spanOf(-G.towerX), spanOf(0), spanOf(G.towerX + 0.1)], [0, 1, 1, 2]);
+  for (const side of [-1, 1]) {
+    assert.deepEqual(spanEnds(0, side), [anchorPoint(0, side), saddlePoint(0, side)]);
+    assert.deepEqual(spanEnds(1, side), [saddlePoint(0, side), saddlePoint(1, side)]);
+    assert.deepEqual(spanEnds(2, side), [saddlePoint(1, side), anchorPoint(1, side)]);
+  }
+  assert.ok(anchorPoint(1, 1).y < saddleY() && anchorPoint(1, 1).x > G.towerX);
+});
+test('cablePoint_EndsFixed_DipsInTheMiddle_ClearsTheDeck', () => {
+  const [a, b] = spanEnds(1, 1), dip = GOLDEN_GATE.cable.dip;
+  const closePt = (p, q) => { close(p.x, q.x); close(p.y, q.y); close(p.z, q.z); };
+  closePt(cablePoint(a, b, 0, dip), a); closePt(cablePoint(a, b, 1, dip), b);
+  close(cablePoint(a, b, 0.5, dip).y, a.y - dip); close(cablePoint(a, b, 0.5, 0).y, (a.y + b.y) / 2);
+  close(cableYAt(a, b, 0, dip).y, saddleY() - dip); close(cableYAt(a, b, a.x, dip).y, a.y);
+  assert.ok(cablePoint(a, b, 0.5, dip).y > top(gg().find(o => o.part === 'deck')) + 0.5);
+});
+test('snapRules_HangerAboveForce_CableAboveStretch', () => {
+  const f = GOLDEN_GATE.hanger.snapForce;
+  assert.deepEqual([hangerSnaps(0), hangerSnaps(f), hangerSnaps(f + 1)], [false, false, true]);
+  assert.ok(GOLDEN_GATE.mass.deck * 9.82 / 2 < f / 5);   // a hanging segment loads a hanger far below the threshold
+  assert.deepEqual([cableSnapped(10, 10), cableSnapped(11.4, 10), cableSnapped(11.6, 10)], [false, false, true]);
 });
