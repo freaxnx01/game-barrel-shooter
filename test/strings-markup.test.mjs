@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { STRINGS } from '../ui/strings.js';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const i18nJs = readFileSync(new URL('../i18n.js', import.meta.url), 'utf8');
+const captures = (re) => [...html.matchAll(re)].map((m) => m[1]);
+
+test('indexHtml_EveryI18nAttribute_KeyInTable', () => {
+  const keys = captures(/data-i18n(?:-title|-aria)?="([^"]+)"/g);
+  assert.ok(keys.length > 100, `only ${keys.length} keys`);
+  for (const k of keys) assert.ok(k in STRINGS.en, k);
+});
+test('indexHtml_EveryTargetButton_Translated', () => {
+  const btns = [...html.matchAll(/<button data-mode="([a-z]+)"([^>]*)>/g)];
+  assert.ok(btns.length >= 33);
+  for (const [, mode, rest] of btns) assert.ok(rest.includes(`data-i18n="target.${mode}"`), mode);
+});
+test('indexHtml_EveryWeaponButton_Translated', () => {
+  const btns = [...html.matchAll(/<button data-type="([a-z0-9]+)"[^>]*>(.*?)<\/button>/g)];
+  assert.ok(btns.length >= 30);
+  for (const [, type, inner] of btns) assert.ok(inner.includes(`<span class="nm" data-i18n="weapon.${type}">`), type);
+});
+test('indexHtml_EveryGroupLabel_Translated', () => {
+  const labels = [...html.matchAll(/<div class="glabel"([^>]*)>/g)];
+  assert.equal(labels.length, 9);
+  for (const [, rest] of labels) assert.match(rest, /data-i18n="group\.\w+"/);
+});
+test('indexHtml_MobileCss_KeepsWeaponNames', () => {
+  assert.ok(html.includes('.ammo button span:not(.dot):not(.nm) { display: none; }'));
+});
+test('indexHtml_I18nScript_LoadsRightAfterVersionJs', () => {
+  assert.match(html, /<script src="\.\/version\.js"><\/script>\n<script src="\.\/i18n\.js"><\/script>/);
+});
+test('i18nJs_ToggleClick_BlursTheButton', () => {
+  assert.ok(i18nJs.includes('var STORAGE_KEY = "gg-lang";'));
+  assert.ok(i18nJs.includes('if (typeof btn.blur === "function") btn.blur();'));
+});
+test('indexHtml_EveryTrCall_KeyInTable', () => {
+  const keys = captures(/\btr\('([\w.]+)'/g);
+  assert.ok(keys.length >= 20, `only ${keys.length} tr() calls`);
+  for (const k of keys) assert.ok(k in STRINGS.en, k);
+});
+test('indexHtml_ScriptEnglishLiterals_Gone', () => {
+  for (const s of ["'Barrels down'", "'Shots: '", "'Blocks pulled'", "`Tower fell!", "'Boom '", "'✋ Push'", "'🔫 Shoot'",
+    "'Record a video'", "'Recording failed'", "'Recording started'", "'Video saved'", "'Video recording is not supported",
+    "'Random: every shot", "could not be loaded"]) assert.ok(!html.includes(s), s);
+});
+test('indexHtml_LanguageChange_Relabels', () => {
+  assert.match(html, /addEventListener\('gg-langchange', relabel\);\s*relabel\(\);\s*animate\(\);/);
+  assert.match(html, /import \{ t as tr, applyI18n, counterKey, paintKey \} from '\.\/ui\/strings\.js';/);
+});
