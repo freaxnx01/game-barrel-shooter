@@ -73,6 +73,12 @@ test('counterKey_KnownModes_MatchTheirPieces', () => {
   assert.equal(counterKey('domino'), 'hud.dominoesDown');
   assert.equal(counterKey('jenga'), 'hud.blocksPulled');
 });
+test('counterKey_Bridges_PiecesDown', () => {
+  assert.equal(counterKey('towerbridge'), 'hud.piecesDown');
+  assert.equal(counterKey('goldengate'), 'hud.piecesDown');
+  assert.equal(translate('en', 'hud.piecesDown'), 'Pieces down');
+  assert.equal(translate('de', 'hud.piecesDown'), 'Teile umgefallen');
+});
 test('counterKey_OtherModes_BlocksDown', () => {
   for (const m of ['fortress', 'eiffel', 'chimney', 'unknown']) assert.equal(counterKey(m), 'hud.blocksDown');
 });

@@ -428,6 +428,13 @@
       <button data-mode="eiffel" data-i18n="target.eiffel">Eiffel</button>
     </div>
   </div>
+  <div class="target-group">
+    <div class="glabel" data-i18n="group.bridges">Bridges</div>
+    <div class="btns">
+      <button data-mode="towerbridge" data-i18n="target.towerbridge">Tower Bridge</button>
+      <button data-mode="goldengate" data-i18n="target.goldengate">Golden Gate</button>
+    </div>
+  </div>
 </div>
 
 <script type="importmap">
@@ -454,6 +461,7 @@ import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
+import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
@@ -1438,6 +1446,149 @@ function setupDomino() {
   }
 }
 
+// Tower Bridge (#116): light Portland stone, blue steel leaves and walkways; turret and roof spikes are
+// mesh-only pyramids on box bodies
+const bridgeStoneMatls = ['#cfc5b2', '#c3b9a5', '#d8cfbd'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
+const bridgeSteelMatl = new THREE.MeshStandardMaterial({ color: '#3f5f80', roughness: 0.6, metalness: 0.2 });
+const bridgeWalkwayMatl = new THREE.MeshStandardMaterial({ color: '#5b86b0', roughness: 0.6, metalness: 0.2 });   // lighter, so the high walkway reads against the dusk sky
+const bridgeSlateMatl = new THREE.MeshStandardMaterial({ color: '#6c7076', roughness: 0.8, flatShading: true });
+const spikeGeo = new THREE.ConeGeometry(Math.SQRT2, 1, 4);   // unit pyramid: square base of half-width 1, height 1
+function spikedMesh(b, S, matl) {
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(unitBoxGeo, matl);
+  box.scale.set(2 * b.hx * S, 2 * b.hy * S, 2 * b.hz * S);
+  const spike = new THREE.Mesh(spikeGeo, bridgeSlateMatl);
+  spike.scale.set(b.hx * S, b.spike * S, b.hz * S);
+  spike.rotation.y = Math.PI / 4;
+  spike.position.y = (b.hy + b.spike / 2) * S;
+  box.castShadow = spike.castShadow = box.receiveShadow = true;
+  g.add(box, spike);
+  return g;
+}
+function setupTowerBridge() {
+  const S = TSCALE, zC = -6;
+  let mi = 0;
+  for (const b of towerBridgeLayout()) {
+    const matl = b.part === 'leaf' ? bridgeSteelMatl : b.part === 'walkway' ? bridgeWalkwayMatl : b.part === 'cap' ? bridgeSlateMatl : bridgeStoneMatls[mi++ % bridgeStoneMatls.length];
+    let mesh;
+    if (b.spike) mesh = spikedMesh(b, S, matl);
+    else { mesh = new THREE.Mesh(unitBoxGeo, matl); mesh.scale.set(2 * b.hx * S, 2 * b.hy * S, 2 * b.hz * S); }
+    addTargetBody({ kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] }, mesh, massFor(b) * MASONRY_MASS_SCALE, [b.x * S, b.y * S, (b.z + zC) * S], null, 'stone', 'masonry');
+  }
+}
+
+// Golden Gate (#116): orange steel on short piers. Each deck segment hangs on two rope joints from its
+// top edges straight up to the main cable; the cable is drawn only, so in the physics the static anchor
+// of that side holds the rope at the cable point. A hanger snaps above GOLDEN_GATE.hanger.snapForce; a
+// cable span whose ends (anchor, live saddle) move apart or together by cable.stretch snaps and drops
+// its hangers. Cables and hangers are instanced rods through live body points.
+const orangeMatl = new THREE.MeshStandardMaterial({ color: '#c0442a', roughness: 0.55, metalness: 0.2 });
+const cableMatl = new THREE.MeshStandardMaterial({ color: '#7a3a2a', roughness: 0.8 });
+const concreteMatl = new THREE.MeshStandardMaterial({ color: '#9a948a', roughness: 0.95, flatShading: true });
+const cableGeo = new THREE.CylinderGeometry(1, 1, 1, 6);   // unit rod along +Y; scaled per instance
+let bridge = null;
+const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+function setupGoldenGate() {
+  const S = TSCALE, zC = -6, G = GOLDEN_GATE;
+  const W = (p) => ({ x: p.x * S, y: p.y * S, z: (p.z + zC) * S });
+  const boxes = goldenGateLayout();
+  const pieces = boxes.map(b => {
+    const mesh = new THREE.Mesh(unitBoxGeo, orangeMatl);
+    mesh.scale.set(2 * b.hx * S, 2 * b.hy * S, 2 * b.hz * S);
+    const w = W(b);
+    addTargetBody({ kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] }, mesh, b.mass, [w.x, w.y, w.z], null, 'metal', 'masonry');
+    return barrels[barrels.length - 1];
+  });
+  const anchors = goldenGateAnchors().map(a => {   // static, not in barrels: they never count as down
+    const body = phys.addBody({ shape: { kind: 'box', halfExtents: [a.hx * S, a.hy * S, a.hz * S] }, mass: 0, material: 'masonry', position: W(a), isStatic: true });
+    const mesh = new THREE.Mesh(unitBoxGeo, concreteMatl);
+    mesh.scale.set(2 * a.hx * S, 2 * a.hy * S, 2 * a.hz * S);
+    mesh.position.copy(body.position); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+    return { body, mesh };
+  });
+  const saddleIndex = [0, 1].map(t => boxes.findIndex(b => b.part === 'beam' && b.tower === t && b.storey === G.storeys - 1));
+  const saddles = saddleIndex.map(i => ({ piece: pieces[i], box: boxes[i] }));
+  const ropes = hangerSpecs(boxes).map(h => ({
+    ...h, snapped: false, deckPiece: pieces[h.deck], deckBox: boxes[h.deck],
+    joint: phys.addRopeJoint(pieces[h.deck].body, anchors[h.tower].body, W(h.from), W(h.to), h.length * S, G.hanger),
+  }));
+  const spans = [];
+  let first = 0;
+  for (const side of [-1, 1]) for (const span of [0, 1, 2]) {
+    const pieceCount = span === 1 ? G.cable.mainPieces : G.cable.sidePieces;
+    spans.push({ side, span, ends: spanEnds(span, side), pieceCount, first, dip: span === 1 ? G.cable.dip * S : 0, snapped: false, rest: 0 });
+    first += pieceCount;
+  }
+  const cableMesh = new THREE.InstancedMesh(cableGeo, cableMatl, first);
+  const hangerMesh = new THREE.InstancedMesh(cableGeo, cableMatl, ropes.length);
+  for (const m of [cableMesh, hangerMesh]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = true; scene.add(m); }
+  bridge = { S, W, saddles, anchors, ropes, spans, cableMesh, hangerMesh };
+  for (const sp of spans) sp.rest = dist3(spanEnd(sp.ends[0]), spanEnd(sp.ends[1]));
+  drawBridge();
+}
+// live world point of a layout point (base units) on a piece: its offset from the box centre, rotated with the body
+const bridgeV = new THREE.Vector3(), bridgeQ = new THREE.Quaternion();
+function bodyPoint(piece, box, p) {
+  const S = bridge.S, c = piece.body.position;
+  bridgeV.set((p.x - box.x) * S, (p.y - box.y) * S, (p.z - box.z) * S).applyQuaternion(bridgeQ.copy(piece.body.quaternion));
+  return { x: c.x + bridgeV.x, y: c.y + bridgeV.y, z: c.z + bridgeV.z };
+}
+// a cable end: the anchors are static, a saddle point rides on its top beam
+function spanEnd(p) {
+  if (Math.abs(p.x) > GOLDEN_GATE.towerX + 1e-9) return bridge.W(p);
+  const s = bridge.saddles[p.x < 0 ? 0 : 1];
+  return bodyPoint(s.piece, s.box, p);
+}
+function snapHanger(r) {
+  if (r.snapped) return;
+  phys.removeJoint(r.joint); r.joint = null; r.snapped = true;
+}
+function updateBridges() {
+  if (!bridge) return;
+  for (const r of bridge.ropes) if (!r.snapped && hangerSnaps(phys.jointForce(r.joint))) snapHanger(r);
+  for (const sp of bridge.spans) {
+    if (sp.snapped || !cableSnapped(dist3(spanEnd(sp.ends[0]), spanEnd(sp.ends[1])), sp.rest)) continue;
+    sp.snapped = true;
+    for (const r of bridge.ropes) if (r.side === sp.side && r.span === sp.span) snapHanger(r);
+  }
+  drawBridge();
+}
+const rodM = new THREE.Matrix4(), rodP = new THREE.Vector3(), rodQ = new THREE.Quaternion(), rodS = new THREE.Vector3(), rodD = new THREE.Vector3(), rodUp = new THREE.Vector3(0, 1, 0);
+// instance i of mesh becomes a rod of the given radius from a to b; a zero-length rod hides it
+function setRod(mesh, i, a, b, radius) {
+  rodD.set(b.x - a.x, b.y - a.y, b.z - a.z);
+  const len = rodD.length(), r = len > 1e-6 ? radius : 0;
+  rodP.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  rodQ.setFromUnitVectors(rodUp, len > 1e-6 ? rodD.divideScalar(len) : rodUp);
+  mesh.setMatrixAt(i, rodM.compose(rodP, rodQ, rodS.set(r, len, r)));
+}
+function drawBridge() {
+  const { spans, ropes, cableMesh, hangerMesh } = bridge;
+  const live = spans.map(sp => [spanEnd(sp.ends[0]), spanEnd(sp.ends[1])]);
+  spans.forEach((sp, k) => {
+    const [a, b] = live[k];
+    for (let i = 0; i < sp.pieceCount; i++) {
+      const p0 = cablePoint(a, b, i / sp.pieceCount, sp.dip);
+      setRod(cableMesh, sp.first + i, p0, sp.snapped ? p0 : cablePoint(a, b, (i + 1) / sp.pieceCount, sp.dip), 0.09);
+    }
+  });
+  ropes.forEach((r, i) => {
+    const foot = bodyPoint(r.deckPiece, r.deckBox, r.from);
+    const k = spans.findIndex(s => s.side === r.side && s.span === r.span);
+    setRod(hangerMesh, i, foot, r.snapped ? foot : cableYAt(live[k][0], live[k][1], foot.x, spans[k].dip), 0.04);
+  });
+  cableMesh.instanceMatrix.needsUpdate = hangerMesh.instanceMatrix.needsUpdate = true;
+}
+function clearBridge() {
+  if (!bridge) return;
+  for (const r of bridge.ropes) if (r.joint) phys.removeJoint(r.joint);
+  for (const a of bridge.anchors) { phys.removeBody(a.body); scene.remove(a.mesh); }
+  scene.remove(bridge.cableMesh, bridge.hangerMesh);
+  bridge.cableMesh.dispose(); bridge.hangerMesh.dispose();
+  bridge = null;
+}
+
 function setupCylinder() {
   const zC = -6, N = 18, R = 2.4, courses = 10, bh = 0.5, gap = 0.02;
   let mi = 0; const m = () => stoneMatls[mi++ % stoneMatls.length];
@@ -1491,6 +1642,7 @@ function setPlatform(on) {
 let targetMode = 'barrels';
 const targetEl = document.getElementById('target');
 function clearTargets() {
+  clearBridge();   // rope joints before the bodies they tie (#116)
   for (const b of barrels) { phys.removeBody(b.body); scene.remove(b.mesh); }
   barrels.length = 0;
   impactThrottle.reset();
@@ -1530,7 +1682,10 @@ const camCfg = {
   chimney:   { r: 28,   ty: 6.5, tz: -6, plat: false, build: setupChimney },
   demolition: { r: 24, ty: 4.5, tz: -6, plat: false, build: setupDemolition },
   demolitionwide: { r: 34, ty: 4.5, tz: -6, plat: false, build: setupDemolition },   // six bays wide (#99)
+  towerbridge: { r: 20, ty: 3.0, tz: -6, plat: false, build: setupTowerBridge },
+  goldengate:  { r: 22, ty: 2.6, tz: -6, plat: false, build: setupGoldenGate, theta: 0.45 },   // a bit from the side, so the towers show both legs (#116)
 };
+let thetaFromTarget = false;
 function buildTargets() {
   stopPush();        // a held Jenga block is about to be removed
   detachHarpoon();   // a tethered harpoon references a barrel body we're about to remove
@@ -1545,6 +1700,8 @@ function buildTargets() {
   setPlatform(cfg.plat);
   targetBaseRadius = cfg.r * camScale;
   orbit.radius = targetBaseRadius;
+  if (cfg.theta !== undefined) orbit.theta = cfg.theta; else if (thetaFromTarget) orbit.theta = 0;   // a target's own view angle does not carry over
+  thetaFromTarget = cfg.theta !== undefined;
   orbit.target.set(0, cfg.ty * TSCALE, cfg.tz * TSCALE);
   updateCamera();
   cfg.build();
@@ -3244,6 +3401,10 @@ addEventListener('keydown', (e) => {
   if (action === 'toggle') toggleRecord();
 });
 recBtn.addEventListener('click', () => { recBtn.blur(); toggleRecord(); });   // blur: a later Space (Pull) must not click the button again
+if (devAudio) window.__bsBridge = {   // ?dev=1: Golden Gate checks (#116): counts for the reset leak check, screen point of a piece to aim at
+  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
+  aim: (i, dy = 0, dz = 0) => { const p = new THREE.Vector3().copy(barrels[i].body.position).add({ x: 0, y: dy, z: dz }).project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; },
+};
 if (devAudio) window.__bsRec = { start: startRecord, stop: stopRecord, state: () => ({ state: REC.state, bytes: REC.chunks.reduce((n, c) => n + c.size, 0) }) };   // ?dev=1: headless checks
 
 // ---------- Camera orbit (right-drag) ----------
@@ -3936,6 +4097,7 @@ function animate() {
   }
 
   if (isDemolitionMode(targetMode)) updateDemolition();
+  if (isBridgeMode(targetMode)) updateBridges();
   if (debris.length || dusts.length) updateDebris(dt);
 
   // sync barrels + detect knocked-over

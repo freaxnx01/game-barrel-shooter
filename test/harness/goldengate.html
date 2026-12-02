@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Golden Gate</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Golden Gate harness (#116): goldenGateLayout() + anchors on the real crashcat backend with the
+     body spec of addTargetBody (TSCALE 2, masonry, layout masses, zC −6), the 20 rope hangers via
+     addRopeJoint (deck edge up to the cable point above, held by the static anchor of that side), and
+     the two rules of updateBridges() every step (a hanger snaps above GOLDEN_GATE.hanger.snapForce; a
+     span stretched or slackened by GOLDEN_GATE.cable.stretch snaps and drops its hangers).
+     Title becomes GOLDENGATE PASS/FAIL.
+     Measured 2026-12-02 (snapForce 800 N, truss deck 0.3 deep, anchors 1.2 tall): stable 0.0013, peak
+     8 N; hang: the segments stay at 3.08 on one pier and their hangers, peak 142 N; snap 35 m/s at x −0.65:
+     both snapped, on the ground, peak 899 N; snap-45: 4/4 torn loose (peaks 1070-1337 N); snap-30 (info):
+     0/4 (one hanger of two snaps, the segment hangs on the other); tower (storey-2 leg) 40 and 45 m/s:
+     saddle drops 8.7-9.8, 4/4 spans, 16/20 hangers; tower-30 and tower-low (storey-1 leg, braced by the
+     deck beside it) barely move it; the deck stays on its piers in every tower shot. game-deck: 6/10
+     segments torn loose (not the ones next to and under the towers, nor x −1.95); game-tower: 4/4.
+     History: the planned hangers ran diagonally from the deck to the saddle. A segment that lost a pier
+     then slid off and swung toward the tower like a pendulum (hang: 1.44, peak 263 N), a deck shot only
+     swung the segment (snap: 0 snapped, peak 420 N at snapForce 2500), and the ropes braced the tower so
+     the leg shot moved it 0.3 (tower: saddle dropped 0.00). From the game camera a cannonball glanced
+     off the thin road deck (0.12 deep) without moving it, so the deck became a 0.3-deep truss and the
+     rows game-deck / game-tower fire as the game does. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, hangerSnaps, cableSnapped } from '../../targets/bridges.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2, ZC = -6;
+const W = (p) => ({ x: p.x * S, y: p.y * S, z: (p.z + ZC) * S });   // base → world
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+let cc;
+
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const boxes = goldenGateLayout();
+  const pieces = boxes.map(b => {
+    const home = W(b);
+    const body = phys.addBody({   // as addTargetBody
+      shape: { kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] },
+      mass: b.mass, material: 'masonry', startAsleep: true, position: home,
+      linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+    });
+    return { ...b, home, body };
+  });
+  const anchors = goldenGateAnchors().map(a => phys.addBody({ shape: { kind: 'box', halfExtents: [a.hx * S, a.hy * S, a.hz * S] }, mass: 0, material: 'masonry', position: W(a), isStatic: true }));
+  const saddles = [0, 1].map(t => pieces.find(p => p.part === 'beam' && p.tower === t && p.storey === GOLDEN_GATE.storeys - 1));
+  const ropes = hangerSpecs(boxes).map(h => ({ ...h, joint: phys.addRopeJoint(pieces[h.deck].body, anchors[h.tower], W(h.from), W(h.to), h.length * S, GOLDEN_GATE.hanger), snapped: false }));
+  const spans = [];
+  for (const side of [-1, 1]) for (const span of [0, 1, 2]) {
+    const [a, b] = spanEnds(span, side);
+    spans.push({ side, span, ends: [a, b], rest: dist(W(a), W(b)), snapped: false });
+  }
+  return { phys, pieces, saddles, ropes, spans, maxForce: 0 };
+}
+function endPoint(ctx, p) {   // live span end: anchors are static, saddles follow their beam (rotation ignored: enough for the stretch rule)
+  if (Math.abs(p.x) > GOLDEN_GATE.towerX + 1e-9) return W(p);
+  const s = ctx.saddles[p.x < 0 ? 0 : 1], q = s.body.position;
+  return { x: q.x + (p.x - s.x) * S, y: q.y + (p.y - s.y) * S, z: q.z + (p.z - s.z) * S };
+}
+function snapRope(ctx, r) { if (r.snapped) return; ctx.phys.removeJoint(r.joint); r.joint = null; r.snapped = true; }
+function applyRules(ctx) {
+  for (const r of ctx.ropes) {
+    if (r.snapped) continue;
+    const f = ctx.phys.jointForce(r.joint);
+    ctx.maxForce = Math.max(ctx.maxForce, f);
+    if (hangerSnaps(f)) snapRope(ctx, r);
+  }
+  for (const sp of ctx.spans) {
+    if (sp.snapped || !cableSnapped(dist(endPoint(ctx, sp.ends[0]), endPoint(ctx, sp.ends[1])), sp.rest)) continue;
+    sp.snapped = true;
+    for (const r of ctx.ropes) if (r.side === sp.side && r.span === sp.span) snapRope(ctx, r);
+  }
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) { ctx.phys.step(DT); applyRules(ctx); } }
+const moved = (p) => dist(p.body.position, p.home);
+const snappedCount = (ctx) => ctx.ropes.filter(r => r.snapped).length;
+function cannonball(ctx, pos, vel) {   // 9 kg like the game's cannonball
+  const b = ctx.phys.addBody({ shape: { kind: 'sphere', radius: 0.29 }, mass: 9, material: 'heavy', position: pos, fast: true });
+  ctx.phys.setVelocity(b, vel.x, vel.y, vel.z);
+}
+function removePier(ctx, x) {
+  const p = ctx.pieces.find(o => o.part === 'pier' && Math.abs(o.x - x) < 1e-9);
+  ctx.phys.stopColliding(p.body); ctx.phys.setGravityFactor(p.body, 0); ctx.phys.setPosition(p.body, p.home.x, -50, p.home.z);
+  for (const o of ctx.pieces) ctx.phys.wake(o.body);
+}
+
+async function checkStable() {
+  const ctx = await fresh();
+  for (const p of ctx.pieces) ctx.phys.wake(p.body);
+  step(ctx, 10);
+  const worst = ctx.pieces.reduce((w, p) => (moved(p) > moved(w) ? p : w));
+  row(moved(worst) < 0.02 && snappedCount(ctx) === 0, 'stable', `max displacement after 10 s (all woken): ${moved(worst).toFixed(4)} (< 0.02, worst ${worst.part}), snapped ${snappedCount(ctx)} (0), peak hanger force ${ctx.maxForce.toFixed(0)} N`);
+  ctx.phys.destroy();
+}
+async function checkHang() {
+  const ctx = await fresh();
+  removePier(ctx, GOLDEN_GATE.deckLength);          // the pier at x 1.3 goes: segments at 0.65 and 1.95 keep one pier and their hangers
+  step(ctx, 10);
+  const decks = ctx.pieces.filter(p => p.part === 'deck' && Math.abs(p.x - GOLDEN_GATE.deckLength) < GOLDEN_GATE.deckLength);
+  const low = Math.min(...decks.map(d => d.body.position.y));
+  row(low > 2.0 && snappedCount(ctx) === 0, 'hang', `pier at x 1.3 removed: lowest segment y ${low.toFixed(2)} (> 2.0; pier tops 2.8), snapped ${snappedCount(ctx)} (0), peak hanger force ${ctx.maxForce.toFixed(0)} N`);
+  ctx.phys.destroy();
+}
+// one cannonball from the camera side into the deck edge of the segment at x; did it tear loose?
+async function shootDeck(x, speed) {
+  const ctx = await fresh();
+  const seg = ctx.pieces.find(p => p.part === 'deck' && Math.abs(p.x - x) < 1e-9);
+  cannonball(ctx, { x: seg.home.x, y: seg.home.y, z: (ZC + 3) * S }, { x: 0, y: 0, z: -speed });
+  step(ctx, 10);
+  const r = { mine: ctx.ropes.filter(h => h.segment === seg.segment && h.snapped).length, y: seg.body.position.y, all: snappedCount(ctx), peak: ctx.maxForce };
+  ctx.phys.destroy();
+  return r;
+}
+const tore = (s) => s.mine >= 1 && s.y < 0.5;
+const shotText = (s) => `x ${s.x} @ ${s.v}: ${s.mine}/2 snapped, y ${s.y.toFixed(2)}, peak ${s.peak.toFixed(0)} N`;
+// the plan's shot (35 m/s at x −0.65), then a fan over the segments of one half (main span, next to the
+// tower, side span) at full power (45 m/s) and at the slowest cannonball (30 m/s, information: a long
+// hanger near the tower may only swing). The segment between the legs (x −3.25) is shielded by the tower.
+async function checkSnap() {
+  const one = { x: -0.65, v: 35, ...(await shootDeck(-0.65, 35)) };
+  row(tore(one), 'snap', `cannonball into the segment at ${shotText(one)} (≥ 1 snapped, y < 0.5), all snapped ${one.all}`);
+  const xs = [-0.65, -1.95, -4.55, -5.85], fan = {};
+  for (const v of [45, 30]) { fan[v] = []; for (const x of xs) fan[v].push({ v, x, ...(await shootDeck(x, v)) }); }
+  row(fan[45].every(tore), 'snap-45', `${fan[45].map(shotText).join('; ')} — ${fan[45].filter(tore).length}/4 torn loose (4)`);
+  row(fan[30].every(tore), 'snap-30', `${fan[30].map(shotText).join('; ')} — ${fan[30].filter(tore).length}/4 torn loose (information)`, false);
+}
+async function shootTower(speed, storey = 2) {
+  const ctx = await fresh();
+  const leg = ctx.pieces.find(p => p.part === 'leg' && p.tower === 0 && p.storey === storey && p.z > 0);
+  const saddleY0 = ctx.saddles[0].body.position.y;
+  cannonball(ctx, { x: leg.home.x, y: leg.home.y, z: (ZC + 0.9 + 3) * S }, { x: 0, y: 0, z: -speed });
+  step(ctx, 15);
+  const r = {
+    speed, storey, drop: saddleY0 - ctx.saddles[0].body.position.y,
+    spans: ctx.spans.filter(sp => sp.span <= 1 && sp.snapped).length,
+    fallen: ctx.pieces.filter(p => p.part === 'deck' && p.body.position.y < 2.0).length, snapped: snappedCount(ctx),
+  };
+  ctx.phys.destroy();
+  return r;
+}
+const towerText = (s) => `storey ${s.storey}, ${s.speed} m/s: saddle dropped ${s.drop.toFixed(2)} (> 2), spans snapped there ${s.spans}/4 (4)`;
+const toppled = (s) => s.drop > 2 && s.spans === 4;
+// the storey-2 leg (the plan shot the storey-1 leg; beside the truss deck that leg is braced by it and
+// barely moves, so that shot is kept as the information row tower-low)
+async function checkTower() {
+  const shots = [];
+  for (const v of [40, 45, 30]) shots.push(await shootTower(v));
+  row(toppled(shots[0]), 'tower', `cannonball into the left front leg at ${towerText(shots[0])}`);
+  row(toppled(shots[1]), 'tower-45', towerText(shots[1]));
+  row(toppled(shots[2]), 'tower-30', `${towerText(shots[2])} (information)`, false);
+  const low = await shootTower(40, 1);
+  row(toppled(low), 'tower-low', `${towerText(low)} (information)`, false);
+  row(shots.some(s => s.fallen > 0), 'tower-deck', `deck segments below 2.0 at 40/45/30 m/s: ${shots.map(s => `${s.fallen}/10 (hangers snapped ${s.snapped}/20)`).join(', ')} (information)`, false);
+}
+// Shots as the game fires them (Task 7 finding: the plan's level shots from the front miss what a player
+// does): a 40 m/s cannonball (full power) from the Golden Gate's default camera (theta 0.45, phi 0.24,
+// radius 33 around (0, 5.2, −12), as at 1280×720), aimed so its arc lands on the target point.
+function gameShot(ctx, T, speed = 40) {
+  const th = 0.45, ph = 0.24, r = 33;
+  const P = { x: r * Math.sin(th) * Math.cos(ph), y: 5.2 + r * Math.sin(ph), z: -12 + r * Math.cos(th) * Math.cos(ph) };
+  let lift = 0, d, n;
+  for (let k = 0; k < 8; k++) {   // aim above T by the drop over the flight time
+    d = { x: T.x - P.x, y: T.y + lift - P.y, z: T.z - P.z };
+    n = Math.hypot(d.x, d.y, d.z);
+    const t = Math.hypot(d.x, d.z) / (speed * Math.hypot(d.x, d.z) / n);
+    lift = 0.5 * 9.82 * t * t;
+  }
+  cannonball(ctx, { x: P.x + d.x / n * 1.2, y: P.y + d.y / n * 1.2, z: P.z + d.z / n * 1.2 }, { x: d.x / n * speed, y: d.y / n * speed, z: d.z / n * speed });
+}
+async function gameDeckShot(k) {
+  const ctx = await fresh();
+  const seg = ctx.pieces.find(p => p.part === 'deck' && p.segment === k);
+  gameShot(ctx, { x: seg.home.x, y: seg.home.y, z: seg.home.z + seg.hz * S });   // the side of the truss facing the camera
+  step(ctx, 10);
+  const r = { k, mine: ctx.ropes.filter(h => h.segment === k && h.snapped).length, y: seg.body.position.y };
+  ctx.phys.destroy();
+  return r;
+}
+async function gameLegShot(tower, side) {
+  const ctx = await fresh();
+  const leg = ctx.pieces.find(p => p.part === 'leg' && p.tower === tower && p.storey === 2 && Math.sign(p.z) === side);
+  const y0 = ctx.saddles[tower].body.position.y;
+  gameShot(ctx, leg.home);
+  step(ctx, 10);
+  const r = { tower, side, drop: y0 - ctx.saddles[tower].body.position.y, spans: ctx.spans.filter(sp => sp.snapped).length, snapped: snappedCount(ctx) };
+  ctx.phys.destroy();
+  return r;
+}
+async function checkGameShots() {
+  const decks = [];
+  for (let k = 0; k < GOLDEN_GATE.segments; k++) decks.push(await gameDeckShot(k));
+  const loose = decks.filter(d => d.mine >= 1 && d.y < 2.0);
+  row(loose.length >= 5, 'game-deck', `game camera, 40 m/s into the side of each deck segment: torn loose ${loose.map(d => d.k).join(' ')} — ${loose.length}/10 (≥ 5); the others: ${decks.filter(d => !loose.includes(d)).map(d => `${d.k} (y ${d.y.toFixed(2)}, ${d.mine}/2)`).join(', ')}`);
+  const legs = [];
+  for (const t of [0, 1]) for (const side of [1, -1]) legs.push(await gameLegShot(t, side));
+  const down = legs.filter(l => l.drop > 2 && l.spans >= 2);
+  row(down.length === 4, 'game-tower', `game camera, 40 m/s into each storey-2 leg: ${legs.map(l => `tower ${l.tower} ${l.side > 0 ? 'front' : 'back'}: saddle −${l.drop.toFixed(2)}, spans ${l.spans}/6, hangers ${l.snapped}/20`).join('; ')} — ${down.length}/4 toppled with ≥ 2 spans snapped (4)`);
+}
+async function main() {
+  await checkStable(); await checkHang(); await checkSnap(); await checkTower(); await checkGameShots();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'GOLDENGATE PASS' : 'GOLDENGATE FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'GOLDENGATE FAIL'; });
+</script>
+</body>
+</html>

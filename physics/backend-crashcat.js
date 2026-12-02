@@ -120,6 +120,7 @@ export function createCrashcatBackend(cc) {
 
   function bodies() { return [...handles]; }
   function bodyCount() { return handles.size; }
+  function jointCount() { return joints.size; }   // live joints, so a reset can be checked for leaks (#116)
 
   // crashcat wakes a sleeping body only when something touches it, so a piece whose support
   // is knocked away would hang in the air. Every moving body wakes whatever sleeps within
@@ -258,6 +259,27 @@ export function createCrashcatBackend(cc) {
     joints.add(joint);
     return joint;
   }
+  // A rope between two world points (#116): slack below maxLength, pulls above it. The optional
+  // spring { frequency, damping } softens the limit so a catch is spread over a few substeps
+  // instead of one impulse spike (the bridge hangers break on that force).
+  function addRopeJoint(a, b, pointA, pointB, maxLength, spring) {
+    const j = cc.distanceConstraint.create(world, {
+      bodyIdA: a.raw.id, bodyIdB: b.raw.id,
+      pointA: [pointA.x, pointA.y, pointA.z], pointB: [pointB.x, pointB.y, pointB.z],
+      minDistance: 0, maxDistance: maxLength,
+      space: cc.ConstraintSpace.WORLD,
+      springSettings: spring ? { mode: cc.SpringMode.FREQUENCY_AND_DAMPING, frequencyOrStiffness: spring.frequency, damping: spring.damping } : undefined,
+    });
+    const joint = { raw: j, kind: 'distance' };
+    joints.add(joint);
+    return joint;
+  }
+  // Tension of a distance joint in the last substep, in N: crashcat's total lambda is the impulse
+  // applied over one FIXED step; 0 while the rope is slack.
+  function jointForce(j) {
+    if (!j || j.kind !== 'distance' || !joints.has(j)) return 0;
+    return Math.abs(cc.distanceConstraint.getTotalLambda(j.raw)) / FIXED;
+  }
   function addFixedJoint(a, b) {
     // one shared world point: crashcat stores each point relative to its own body's centre, so
     // a's and b's own positions would pull the two centres together (#78)
@@ -298,6 +320,7 @@ export function createCrashcatBackend(cc) {
     wake, isSleeping, setGravityFactor,
     onCollide, stopColliding,
     addDistanceJoint, addFixedJoint, removeJoint,
+    addRopeJoint, jointForce, jointCount,
     destroy,
   };
 }
