@@ -27,6 +27,11 @@ test('indexHtml_BridgesGroup_TowerBridgeButtonTranslated', () => {
   assert.equal(STRINGS.de['group.bridges'], 'Brücken');
   assert.equal(STRINGS.de['target.towerbridge'], 'Tower Bridge');
 });
+test('indexHtml_BridgesGroup_GoldenGateButtonAfterTowerBridge', () => {
+  assert.match(html, /<button data-mode="towerbridge" data-i18n="target\.towerbridge">Tower Bridge<\/button>\s*<button data-mode="goldengate" data-i18n="target\.goldengate">Golden Gate<\/button>\s*<\/div>/);
+  assert.equal(STRINGS.en['target.goldengate'], 'Golden Gate');
+  assert.equal(STRINGS.de['target.goldengate'], 'Golden Gate');
+});
 test('indexHtml_EveryGroupLabel_Translated', () => {
   const labels = [...html.matchAll(/<div class="glabel"([^>]*)>/g)];
   assert.equal(labels.length, 10);   // + Bridges (#116)

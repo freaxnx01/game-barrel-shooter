@@ -75,6 +75,7 @@ test('counterKey_KnownModes_MatchTheirPieces', () => {
 });
 test('counterKey_Bridges_PiecesDown', () => {
   assert.equal(counterKey('towerbridge'), 'hud.piecesDown');
+  assert.equal(counterKey('goldengate'), 'hud.piecesDown');
   assert.equal(translate('en', 'hud.piecesDown'), 'Pieces down');
   assert.equal(translate('de', 'hud.piecesDown'), 'Teile umgefallen');
 });

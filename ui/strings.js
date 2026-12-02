@@ -70,6 +70,7 @@ const PAIRS = {
   'target.tyres': ['Tyre Wall', 'Reifenmauer'],
   'target.domino': ['Domino', 'Domino'],
   'target.towerbridge': ['Tower Bridge', 'Tower Bridge'],
+  'target.goldengate': ['Golden Gate', 'Golden Gate'],
   'target.fortress': ['Fortress', 'Festung'],
   'target.colosseum': ['Colosseum', 'Kolosseum'],
   'target.pyramid': ['Pyramid', 'Pyramide'],
@@ -201,7 +202,7 @@ export function applyI18n(root, lang) {
 const COUNTER_KEYS = {
   barrels: 'hud.barrelsDown', woodbarrels: 'hud.barrelsDown', cards: 'hud.cardsDown', bowling: 'hud.pinsDown',
   cones: 'hud.conesDown', tyres: 'hud.tyresDown', domino: 'hud.dominoesDown', jenga: 'hud.blocksPulled',
-  towerbridge: 'hud.piecesDown',
+  towerbridge: 'hud.piecesDown', goldengate: 'hud.piecesDown',
 };
 export function counterKey(mode) {
   return COUNTER_KEYS[mode] ?? 'hud.blocksDown';

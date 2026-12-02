@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 | **Fire** | Hold left mouse button to charge power, release to shoot |
 | **Orbit camera** | Right-click + drag, arrow keys, or the pad bottom-right (hold to keep turning); scroll wheel (about 10 % of the distance per notch, so it is quick far out) or the pad's `+`/`−` to zoom. On a Chromebook touchpad, Alt + press and drag works as right-drag |
 | **Switch ammo** | The 💥 button top-left opens the weapon list (🎯 for targets), or keys `1`–`9`, `0`, plus `S` (soccerball), `P` (paintball; `P` again cycles the colour; picking Paintball in the list keeps it open for the colour swatches, and the dot next to 💥 shows the colour and cycles it), `L` (lightning), `U` (hurricane), `M` (magneto), `G` (grenade), `H` (hammer), `T` (tractor tire), `F` (American football), `B` (remote charge), `Y` (cutting charge), `Z` (timed charge), `N` (heavy net) · ⚙ (top left, next to 💥) opens the settings: tick or untick any weapon, or a whole group, to show or hide it in the list; a hidden weapon's key does nothing, at least one weapon always stays, and the choice is remembered in the browser |
-| **Switch target** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel · *Bridges:* Tower Bridge |
+| **Switch target** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel · *Bridges:* Tower Bridge / Golden Gate |
 | **Random mode** | The 🎲 button in the top bar picks a random target and a random weapon. When 80 % of the pieces are down (Jenga: when the tower falls or every block is pulled), "Destroyed!" shows and the next pair comes; the same target or weapon never comes twice in a row. Paintball, Magneto, Harpoon and Heavy net are left out. Picking a target or weapon yourself ends the mode; 🎲 off and on again skips a pair. Works with Auto-Play |
 | **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground |
 | **Pull / Cut** | Hold Space or the 🪝 Pull button to reel a harpoon or net in; `O` or the ✂️ Cut button lets it go. The buttons sit bottom right and show only while a harpoon or net holds something |
@@ -84,6 +84,7 @@ irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 `test/harness/domino.html` checks the domino snake: it stands still when woken, one push on the first tile topples all 58, and a missing tile stops the chain there (title `DOMINO PASS`/`FAIL`).
 `test/harness/demolition.html` checks the demolition tower and the demolition block: each stands still, charges on all ground-floor columns pancake it into its footprint (remote and cutting charge), one charge does not (title `DEMOLITION PASS`/`FAIL`).
 `test/harness/towerbridge.html` checks the Tower Bridge: it stands with its counterweighted bascules, and cannonballs into a tower topple it (title `TOWERBRIDGE PASS`/`FAIL`).
+`test/harness/goldengate.html` checks the Golden Gate: it stands with slack hangers, a segment that loses a pier hangs on them, a cannonball into the deck snaps them and drops it, a toppled tower snaps its cable spans, also for shots fired from the game camera (title `GOLDENGATE PASS`/`FAIL`).
 
 ## Game Content
 
@@ -110,7 +111,12 @@ twelve ground-floor columns go (up to 12 remote charges on this target, 6 elsewh
 Bridge of light stone blocks with two tall, slim towers and pointed turrets, the high walkway
 between the tower tops, two bascule leaves held down only by the tower weight on their ends, and
 short side spans out to the abutments: a cannonball into a tower topples it, often taking its leaf
-into the river.
+into the river; and a Golden Gate in international orange, seen a little from the side: two
+four-storey towers of two legs and cross beams, a deep truss deck on short piers between the legs,
+and the main cables from the anchor blocks over the tower tops with vertical hangers down to the
+deck. The hangers really carry the deck and snap when overloaded: knock a pier out and the deck
+hangs on them, hit the side of the deck and a segment tears loose and falls, topple a tower and its
+cable spans snap and drop their hangers.
 
 **Feedback:** score HUD (targets knocked down / total), shot counter, and synthesized
 Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thunder, wind).

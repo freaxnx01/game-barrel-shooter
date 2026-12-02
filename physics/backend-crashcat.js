@@ -120,6 +120,7 @@ export function createCrashcatBackend(cc) {
 
   function bodies() { return [...handles]; }
   function bodyCount() { return handles.size; }
+  function jointCount() { return joints.size; }   // live joints, so a reset can be checked for leaks (#116)
 
   // crashcat wakes a sleeping body only when something touches it, so a piece whose support
   // is knocked away would hang in the air. Every moving body wakes whatever sleeps within
@@ -319,7 +320,7 @@ export function createCrashcatBackend(cc) {
     wake, isSleeping, setGravityFactor,
     onCollide, stopColliding,
     addDistanceJoint, addFixedJoint, removeJoint,
-    addRopeJoint, jointForce,
+    addRopeJoint, jointForce, jointCount,
     destroy,
   };
 }
