@@ -123,3 +123,32 @@ test('oldLists_NeverOverlapTheAddedTables', () => {
   for (const id of OLD_TARGETS) assert.ok(!(id in TARGETS_ADDED), id);
   for (const id of OLD_WEAPONS) assert.ok(!(id in WEAPONS_ADDED), id);
 });
+
+// ---- wiring in index.html (text checks, like test/strings-markup.test.mjs) ----
+test('indexHtml_Imports_WhatsNewModule', () => {
+  assert.match(html, /import \{[^}]*\bisNew\b[^}]*\} from '\.\/ui\/whats-new\.js';/);
+});
+test('indexHtml_BadgeCss_PseudoElementsNotSpans', () => {
+  assert.ok(html.includes('.target button.is-new::after, .ammo button.is-new::after'));
+  assert.ok(html.includes('content: attr(data-badge)'));
+  assert.ok(html.includes('#mob-target.has-new::after, #mob-weapon.has-new::after'));
+  assert.ok(html.includes('.ammo button span:not(.dot):not(.nm) { display: none; }'), 'phone rule unchanged');
+});
+test('indexHtml_SelectionPaths_RecordThePick', () => {
+  assert.match(html, /function selectTarget\(mode\) \{[\s\S]*?markSeen\('targets', mode\);/);
+  assert.match(html, /function setAmmo\(type\) \{[\s\S]*?markSeen\('weapons', type\);/);
+});
+test('indexHtml_SyncNewBadges_RunsOnRelabelAndWeaponVisibility', () => {
+  assert.match(html, /function relabel\(\) \{[\s\S]*?syncNewBadges\(\);[\s\S]*?\n\}/);
+  assert.match(html, /function commitHidden\(next\) \{[\s\S]*?syncNewBadges\(\);[\s\S]*?\n\}/);
+  assert.match(html, /relabel\(\);\s*applyWeaponVisibility\(\);\s*newBadgesReady = true;\s*syncNewBadges\(\);\s*animate\(\);/);
+});
+test('indexHtml_NewBadgeText_FromTheStringTable', () => {
+  assert.ok(html.includes("tr('badge.new')"));
+});
+test('indexHtml_WeaponDot_IgnoresHiddenWeapons', () => {
+  assert.match(html, /isWeaponVisible\(hiddenWeapons, id\)/);
+});
+test('indexHtml_BadgeIsNeverAChildElement', () => {
+  assert.ok(!/classList\.add\('new'|createElement\('span'\)[^;]*badge/.test(html));
+});
