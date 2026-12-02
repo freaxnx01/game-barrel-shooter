@@ -1570,13 +1570,16 @@ function fitCamera() {
   camera.updateProjectionMatrix();
   updateCamera();
 }
+function selectTarget(mode) {
+  targetMode = mode;
+  for (const b of targetEl.querySelectorAll('button')) b.classList.toggle('sel', b.dataset.mode === targetMode);
+  reset();
+}
 targetEl.addEventListener('click', (e) => {
   if (autoPlay) return;
   const btn = e.target.closest('button');
   if (!btn || btn.dataset.mode === targetMode) return;
-  targetMode = btn.dataset.mode;
-  for (const b of targetEl.querySelectorAll('button')) b.classList.toggle('sel', b.dataset.mode === targetMode);
-  reset();
+  selectTarget(btn.dataset.mode);
 });
 setupBarrels();
 
