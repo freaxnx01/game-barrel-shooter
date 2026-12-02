@@ -82,8 +82,16 @@ test('isDestroyed_AtThreshold_True', () => {
 test('isDestroyed_NoPieces_False', () => {
   assert.equal(isDestroyed({ mode: 'barrels', down: 0, total: 0, towerFell: false }), false);
 });
-test('isDestroyed_JengaAllPulledTowerStanding_False', () => {
-  assert.equal(isDestroyed({ mode: 'jenga', down: 54, total: 54, towerFell: false }), false);
+// review on PR #121: with every block pulled the tower can no longer "fall" (hasFallen() only looks at
+// unpulled blocks), so Auto-Play in random mode hung; all blocks down now counts as destroyed too
+test('isDestroyed_JengaAllPulledTowerStanding_True', () => {
+  assert.equal(isDestroyed({ mode: 'jenga', down: 54, total: 54, towerFell: false }), true);
+});
+test('isDestroyed_JengaMostPulledTowerStanding_False', () => {
+  assert.equal(isDestroyed({ mode: 'jenga', down: 53, total: 54, towerFell: false }), false);
+});
+test('isDestroyed_JengaNoBlocks_False', () => {
+  assert.equal(isDestroyed({ mode: 'jenga', down: 0, total: 0, towerFell: false }), false);
 });
 test('isDestroyed_JengaTowerFell_True', () => {
   assert.equal(isDestroyed({ mode: 'jenga', down: 0, total: 54, towerFell: true }), true);
@@ -94,3 +102,26 @@ test('RANDOM_ExcludedWeapons_AreRealWeaponButtons', () => {
   for (const w of RANDOM.excludedWeapons) assert.match(html, new RegExp(`data-type="${w}"`), w);
 });
 test('RANDOM_Threshold_EightyPercent', () => assert.equal(RANDOM.threshold, 0.8));
+// wiring in index.html (review on PR #121)
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const fnBody = (name) => { const i = html.indexOf(`function ${name}(`); return html.slice(i, html.indexOf('\n}', i)); };
+test('indexHtml_TargetClick_StopsRandomModeBeforeSameTargetReturn', () => {
+  const i = html.indexOf("targetEl.addEventListener('click'");
+  const handler = html.slice(i, html.indexOf('});', i));
+  assert.ok(handler.includes('stopRandomMode()'));
+  assert.ok(handler.indexOf('stopRandomMode()') < handler.indexOf('btn.dataset.mode === targetMode'), 'stop before the same-target return');
+});
+test('indexHtml_WeaponHotkey_StopsRandomModeEvenForCurrentWeapon', () => {
+  assert.match(html, /function pickAmmo\(type\) \{ if \(!isWeaponVisible\(hiddenWeapons, type\)\) return; stopRandomMode\(\); setAmmo\(type\); \}/);
+  assert.ok(!html.includes('ammoType !== ammoBefore'), 'no stop-on-change check left');
+});
+test('indexHtml_StopRandomMode_ClearsAndHidesTheBanner', () => {
+  const body = fnBody('stopRandomMode');
+  assert.ok(body.includes('clearTimeout(randomMsgTimer)'));
+  assert.ok(body.includes('randomMsg.hidden = true'));
+});
+test('indexHtml_RandomButton_HasAccessibleName', () => {
+  const btn = /<button id="mob-random"[^>]*>/.exec(html)[0];
+  assert.match(btn, /aria-label="Random target and weapon"/);
+  assert.match(btn, /data-i18n-aria="random.aria"/);
+});

@@ -325,7 +325,7 @@
   <button id="mob-weapon" aria-controls="ammo">💥 <span id="mob-weapon-name">Basketball</span></button>
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🔫 Shoot</button>
-  <button id="mob-random" type="button" aria-pressed="false" title="Random mode: a random target and weapon, the next pair when 80 % is down" data-i18n-title="random.title">🎲</button>
+  <button id="mob-random" type="button" aria-pressed="false" title="Random mode: a random target and weapon, the next pair when 80 % is down" data-i18n-title="random.title" data-i18n-aria="random.aria" aria-label="Random target and weapon">🎲</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
   <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-title="settings.title" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
   <button id="mob-help" aria-controls="hint" title="Controls" data-i18n-title="mob.help">?</button>
@@ -1585,8 +1585,9 @@ function selectTarget(mode) {
 targetEl.addEventListener('click', (e) => {
   if (autoPlay) return;
   const btn = e.target.closest('button');
-  if (!btn || btn.dataset.mode === targetMode) return;
-  stopRandomMode();   // a manual pick ends random mode (#115)
+  if (!btn) return;
+  stopRandomMode();   // a manual pick ends random mode (#115), also of the target it is showing
+  if (btn.dataset.mode === targetMode) return;
   selectTarget(btn.dataset.mode);
 });
 setupBarrels();
@@ -1710,7 +1711,8 @@ ammoEl.addEventListener('click', (e) => {
 // ---------- Weapon visibility (#114): which weapons the 💥 list shows and the hotkeys reach ----------
 function safeStorage() { try { return localStorage; } catch (e) { return null; } }
 let hiddenWeapons = loadHidden(safeStorage());
-function pickAmmo(type) { if (isWeaponVisible(hiddenWeapons, type)) setAmmo(type); }
+// a weapon key; it ends random mode (#115), also for the weapon random mode is showing
+function pickAmmo(type) { if (!isWeaponVisible(hiddenWeapons, type)) return; stopRandomMode(); setAmmo(type); }
 function applyWeaponVisibility() {
   for (const b of ammoEl.querySelectorAll('button[data-type]')) b.hidden = !isWeaponVisible(hiddenWeapons, b.dataset.type);
   for (const g of ammoEl.querySelectorAll('.ammo-group')) g.hidden = !g.querySelector('button[data-type]:not([hidden])');
@@ -3520,7 +3522,6 @@ document.getElementById('reset').addEventListener('click', reset);
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (autoPlay && k !== 'r') return;
-  const ammoBefore = ammoType;
   if (k === 'r') reset();
   if (k === '1') pickAmmo('basketball');
   if (k === '2') pickAmmo('cannonball');
@@ -3532,7 +3533,7 @@ addEventListener('keydown', (e) => {
   if (k === '8') pickAmmo('catapult');
   if (k === '9') pickAmmo('slingshot');
   if (k === '0') pickAmmo('f16');
-  if (k === 'p') { if (ammoType === 'paintball') setPaintChoice(nextPaintChoice(paintChoice)); else pickAmmo('paintball'); }
+  if (k === 'p') { if (ammoType === 'paintball') { stopRandomMode(); setPaintChoice(nextPaintChoice(paintChoice)); } else pickAmmo('paintball'); }
   if (k === 'l') pickAmmo('lightning');
   if (k === 'u') pickAmmo('hurricane');
   if (k === 'm') pickAmmo('magneto');
@@ -3557,7 +3558,6 @@ addEventListener('keydown', (e) => {
   if (k === 'n') pickAmmo('net');
   if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
   if (e.key === 'Shift' && !quakeActive) { quakeActive = true; quakeStart = performance.now(); }
-  if (ammoType !== ammoBefore) stopRandomMode();   // a weapon key ends random mode (#115)
 });
 addEventListener('keyup', (e) => {
   if (e.key === ' ') pulling = false;
@@ -3803,6 +3803,8 @@ function stopRandomMode() {
   if (!randomMode) return;
   randomMode = randomAdvancing = false;
   clearTimeout(randomTimer);
+  clearTimeout(randomMsgTimer);
+  randomMsg.hidden = true;
   paintRandomButton();
 }
 // every frame, before updateAutoPlay: a destroyed target shows the banner, then the next pair

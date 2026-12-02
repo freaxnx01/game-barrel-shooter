@@ -163,6 +163,7 @@ const PAIRS = {
   'settings.lastOne': ['At least one weapon must stay shown', 'Mindestens eine Waffe muss angezeigt bleiben'],
   // random mode (#115)
   'random.title': ['Random mode: a random target and weapon, the next pair when 80 % is down', 'Zufallsmodus: zufälliges Ziel und zufällige Waffe, das nächste Paar, wenn 80 % unten sind'],
+  'random.aria': ['Random target and weapon', 'Zufälliges Ziel und Waffe'],
   'random.destroyed': ['💥 Destroyed!', '💥 Zerstört!'],
 };
 

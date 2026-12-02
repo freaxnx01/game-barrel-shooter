@@ -34,7 +34,7 @@ Made while enriching. These are recorded as assumptions in the issue:
   it pauses during the banner. The 🎲 button works while Auto-Play runs. Manual picks are blocked
   under Auto-Play anyway, so only 🎲 ends the mode there.
 - **Jenga** is in the pool. Destroyed means the tower fell (`jengaOver`), not 80 % of the blocks
-  pulled. When random mode picks Jenga it switches the Jenga toggle to 🔫 Shoot, so the random
+  pulled; with every block pulled it also counts (the tower can then no longer fall, PR #121 review). When random mode picks Jenga it switches the Jenga toggle to 🔫 Shoot, so the random
   weapon is actually used instead of push mode.
 - **Weapon pool:** every weapon except four that cannot knock a target down just by being fired:
   - **paintball** (only paints)
@@ -78,7 +78,7 @@ desktop (top-left bar) / phone (top bar)
   target first, then for the weapon.
 - `downNeeded(total)` returns `ceil(0.8 · total)`, with an epsilon guard so that 35 pieces need
   28, not 29. Floating point gives 0.8 · 35 = 28.000000000000004.
-- `isDestroyed({ mode, down, total, towerFell })`: for Jenga it returns `towerFell`. Otherwise it
+- `isDestroyed({ mode, down, total, towerFell })`: for Jenga it returns `towerFell || (total > 0 && down ≥ total)`. Otherwise it
   is true when `total > 0` and `down ≥ downNeeded(total)`.
 
 ## Game wiring (`index.html`)

@@ -1,5 +1,5 @@
 // Random mode (#115): the game picks a random target and a random weapon; when the target counts
-// as destroyed (80 % of the pieces down, on Jenga the tower fallen) the next random pair comes.
+// as destroyed (80 % of the pieces down, on Jenga the tower fallen or every block pulled) the next random pair comes.
 // The same target or weapon never comes twice in a row. Pure rules, no DOM, no THREE; index.html
 // reads the pools from the buttons and passes Math.random as rng.
 // Spec: docs/superpowers/specs/2026-12-02-issue-115-random-mode-design.md
@@ -38,8 +38,9 @@ export function downNeeded(total) {
   return Math.ceil(RANDOM.threshold * total - 1e-9);
 }
 
-// Jenga counts pulled blocks as down, so there the round ends when the tower falls
+// Jenga counts pulled blocks as down, so there the round ends when the tower falls, or when every
+// block is pulled (the tower can then no longer fall, and Auto-Play would wait forever)
 export function isDestroyed({ mode, down, total, towerFell }) {
-  if (mode === 'jenga') return Boolean(towerFell);
+  if (mode === 'jenga') return Boolean(towerFell) || (total > 0 && down >= total);
   return total > 0 && down >= downNeeded(total);
 }
