@@ -212,7 +212,7 @@
     /* the two lists are full-width sheets here (the desktop sheet is a centered panel) */
     .ammo.open, .target.open { left: calc(8px + var(--sa-l)); right: calc(8px + var(--sa-r)); transform: none; width: auto; }
     .ammo.open { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-    .ammo button span:not(.dot) { display: none; }
+    .ammo button span:not(.dot):not(.nm) { display: none; }
     .target .glabel { width: 48px; }
   }
   @media (max-width: 480px) {
@@ -232,6 +232,7 @@
 </head>
 <body>
 <script src="./version.js"></script>
+<script src="./i18n.js"></script>
 <canvas id="c"></canvas>
 <div class="hud">
   <div class="label" id="scoreLabel">Barrels down</div>
@@ -251,70 +252,70 @@
 </div>
 <div class="ammo" id="ammo">
   <div class="ammo-group">
-    <div class="glabel">Balls</div>
-    <button data-type="basketball" class="sel"><span class="dot" style="background:#d4712c"></span>Basketball <span style="opacity:0.5">1</span></button>
-    <button data-type="soccerball"><span class="dot" style="background:#f2f2f0;border:2px solid #1a1a1a;box-sizing:border-box"></span>Soccerball <span style="opacity:0.5">S</span></button>
-    <button data-type="tennisball"><span class="dot" style="background:#cde04a"></span>Tennis <span style="opacity:0.5">4</span></button>
-    <button data-type="bowlingball"><span class="dot" style="background:#232a4d"></span>Bowling <span style="opacity:0.5">5</span></button>
-    <button data-type="cannonball"><span class="dot" style="background:#585c63"></span>Cannonball <span style="opacity:0.5">2</span></button>
-    <button data-type="medball"><span class="dot" style="background:#7a2e2e"></span>Medicine ball <span style="opacity:0.5">E</span></button>
-    <button data-type="football"><span class="dot" style="background:#7a4524;width:18px;height:11px;border-radius:50%;border:1px solid #f5efe4;box-sizing:border-box;transform:rotate(-25deg)"></span>Football <span style="opacity:0.5">F</span></button>
+    <div class="glabel" data-i18n="group.balls">Balls</div>
+    <button data-type="basketball" class="sel"><span class="dot" style="background:#d4712c"></span><span class="nm" data-i18n="weapon.basketball">Basketball</span> <span style="opacity:0.5">1</span></button>
+    <button data-type="soccerball"><span class="dot" style="background:#f2f2f0;border:2px solid #1a1a1a;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.soccerball">Soccerball</span> <span style="opacity:0.5">S</span></button>
+    <button data-type="tennisball"><span class="dot" style="background:#cde04a"></span><span class="nm" data-i18n="weapon.tennisball">Tennis</span> <span style="opacity:0.5">4</span></button>
+    <button data-type="bowlingball"><span class="dot" style="background:#232a4d"></span><span class="nm" data-i18n="weapon.bowlingball">Bowling</span> <span style="opacity:0.5">5</span></button>
+    <button data-type="cannonball"><span class="dot" style="background:#585c63"></span><span class="nm" data-i18n="weapon.cannonball">Cannonball</span> <span style="opacity:0.5">2</span></button>
+    <button data-type="medball"><span class="dot" style="background:#7a2e2e"></span><span class="nm" data-i18n="weapon.medball">Medicine ball</span> <span style="opacity:0.5">E</span></button>
+    <button data-type="football"><span class="dot" style="background:#7a4524;width:18px;height:11px;border-radius:50%;border:1px solid #f5efe4;box-sizing:border-box;transform:rotate(-25deg)"></span><span class="nm" data-i18n="weapon.football">Football</span> <span style="opacity:0.5">F</span></button>
   </div>
   <div class="ammo-group">
-    <div class="glabel">Explosives</div>
-    <button data-type="bomb"><span class="dot" style="background:#1c1c20;border:2px solid #e0483a;box-sizing:border-box"></span>Bomb <span style="opacity:0.5">3</span></button>
-    <button data-type="grenade"><span class="dot" style="background:#4a5a34;border-radius:3px"></span>Grenade <span style="opacity:0.5">G</span></button>
-    <button data-type="paintball"><span class="dot" style="background:#e23b3b"></span>Paintball <span style="opacity:0.5">P</span></button>
+    <div class="glabel" data-i18n="group.explosives">Explosives</div>
+    <button data-type="bomb"><span class="dot" style="background:#1c1c20;border:2px solid #e0483a;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.bomb">Bomb</span> <span style="opacity:0.5">3</span></button>
+    <button data-type="grenade"><span class="dot" style="background:#4a5a34;border-radius:3px"></span><span class="nm" data-i18n="weapon.grenade">Grenade</span> <span style="opacity:0.5">G</span></button>
+    <button data-type="paintball"><span class="dot" style="background:#e23b3b"></span><span class="nm" data-i18n="weapon.paintball">Paintball</span> <span style="opacity:0.5">P</span></button>
     <div class="paint-colors" id="paint-colors" hidden></div>
-    <button data-type="dynamite"><span class="dot" style="background:#d23f2a;border-radius:2px"></span>Dynamite <span style="opacity:0.5">D</span></button>
-    <button data-type="remotecharge"><span class="dot" style="background:#5e6338;border:2px solid #3fd16a;box-sizing:border-box;border-radius:2px"></span>Remote charge <span style="opacity:0.5">B</span></button>
-    <button data-type="cutcharge"><span class="dot" style="background:#5e6338;border:2px solid #ff7a3c;box-sizing:border-box;border-radius:2px"></span>Cutting charge <span style="opacity:0.5">Y</span></button>
-    <button data-type="timedcharge"><span class="dot" style="background:#5e6338;border:2px solid #e0483a;box-sizing:border-box;border-radius:2px"></span>Timed charge <span style="opacity:0.5">Z</span></button>
+    <button data-type="dynamite"><span class="dot" style="background:#d23f2a;border-radius:2px"></span><span class="nm" data-i18n="weapon.dynamite">Dynamite</span> <span style="opacity:0.5">D</span></button>
+    <button data-type="remotecharge"><span class="dot" style="background:#5e6338;border:2px solid #3fd16a;box-sizing:border-box;border-radius:2px"></span><span class="nm" data-i18n="weapon.remotecharge">Remote charge</span> <span style="opacity:0.5">B</span></button>
+    <button data-type="cutcharge"><span class="dot" style="background:#5e6338;border:2px solid #ff7a3c;box-sizing:border-box;border-radius:2px"></span><span class="nm" data-i18n="weapon.cutcharge">Cutting charge</span> <span style="opacity:0.5">Y</span></button>
+    <button data-type="timedcharge"><span class="dot" style="background:#5e6338;border:2px solid #e0483a;box-sizing:border-box;border-radius:2px"></span><span class="nm" data-i18n="weapon.timedcharge">Timed charge</span> <span style="opacity:0.5">Z</span></button>
   </div>
   <div class="ammo-group">
-    <div class="glabel">Heavy &amp; melee</div>
-    <button data-type="wrecking"><span class="dot" style="background:#3a3d42;border:2px solid #74787e;box-sizing:border-box"></span>Wrecking ball <span style="opacity:0.5">7</span></button>
-    <button data-type="hammer"><span class="dot" style="background:#4a4e55;border-radius:2px"></span>Hammer <span style="opacity:0.5">H</span></button>
-    <button data-type="spear"><span class="dot" style="background:#8a6a3c;border-radius:2px"></span>Spear <span style="opacity:0.5">6</span></button>
-    <button data-type="tire"><span class="dot" style="background:#1a1a1d;border:2px solid #e8c13c;box-sizing:border-box"></span>Tractor tire <span style="opacity:0.5">T</span></button>
-    <button data-type="anchor"><span class="dot" style="background:#8a8f98;border:2px solid #cfd4da;box-sizing:border-box"></span>Ship anchor <span style="opacity:0.5">A</span></button>
-    <button data-type="crt"><span class="dot" style="background:#3a4650;border-radius:2px"></span>Tube monitor <span style="opacity:0.5">C</span></button>
+    <div class="glabel" data-i18n="group.heavy">Heavy &amp; melee</div>
+    <button data-type="wrecking"><span class="dot" style="background:#3a3d42;border:2px solid #74787e;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.wrecking">Wrecking ball</span> <span style="opacity:0.5">7</span></button>
+    <button data-type="hammer"><span class="dot" style="background:#4a4e55;border-radius:2px"></span><span class="nm" data-i18n="weapon.hammer">Hammer</span> <span style="opacity:0.5">H</span></button>
+    <button data-type="spear"><span class="dot" style="background:#8a6a3c;border-radius:2px"></span><span class="nm" data-i18n="weapon.spear">Spear</span> <span style="opacity:0.5">6</span></button>
+    <button data-type="tire"><span class="dot" style="background:#1a1a1d;border:2px solid #e8c13c;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.tire">Tractor tire</span> <span style="opacity:0.5">T</span></button>
+    <button data-type="anchor"><span class="dot" style="background:#8a8f98;border:2px solid #cfd4da;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.anchor">Ship anchor</span> <span style="opacity:0.5">A</span></button>
+    <button data-type="crt"><span class="dot" style="background:#3a4650;border-radius:2px"></span><span class="nm" data-i18n="weapon.crt">Tube monitor</span> <span style="opacity:0.5">C</span></button>
   </div>
   <div class="ammo-group">
-    <div class="glabel">Launchers</div>
-    <button data-type="catapult"><span class="dot" style="background:#7d7568;border-radius:4px"></span>Catapult <span style="opacity:0.5">8</span></button>
-    <button data-type="slingshot"><span class="dot" style="background:#9a938a;width:9px;height:9px"></span>Slingshot <span style="opacity:0.5">9</span></button>
-    <button data-type="f16"><span class="dot" style="background:#8b939c;border-radius:2px;transform:rotate(45deg)"></span>F-16 <span style="opacity:0.5">0</span></button>
-    <button data-type="harpoon"><span class="dot" style="background:#cfd4da;border-radius:2px"></span>Harpoon <span style="opacity:0.5">J</span></button>
-    <button data-type="net"><span class="dot" style="background:#7a6646;border:2px dashed #b9a77a;box-sizing:border-box"></span>Heavy net <span style="opacity:0.5">N</span></button>
+    <div class="glabel" data-i18n="group.launchers">Launchers</div>
+    <button data-type="catapult"><span class="dot" style="background:#7d7568;border-radius:4px"></span><span class="nm" data-i18n="weapon.catapult">Catapult</span> <span style="opacity:0.5">8</span></button>
+    <button data-type="slingshot"><span class="dot" style="background:#9a938a;width:9px;height:9px"></span><span class="nm" data-i18n="weapon.slingshot">Slingshot</span> <span style="opacity:0.5">9</span></button>
+    <button data-type="f16"><span class="dot" style="background:#8b939c;border-radius:2px;transform:rotate(45deg)"></span><span class="nm" data-i18n="weapon.f16">F-16</span> <span style="opacity:0.5">0</span></button>
+    <button data-type="harpoon"><span class="dot" style="background:#cfd4da;border-radius:2px"></span><span class="nm" data-i18n="weapon.harpoon">Harpoon</span> <span style="opacity:0.5">J</span></button>
+    <button data-type="net"><span class="dot" style="background:#7a6646;border:2px dashed #b9a77a;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.net">Heavy net</span> <span style="opacity:0.5">N</span></button>
   </div>
   <div class="ammo-group">
-    <div class="glabel">Powers</div>
-    <button data-type="lightning"><span class="dot" style="background:#bfe0ff;box-shadow:0 0 6px #bfe0ff"></span>Lightning <span style="opacity:0.5">L</span></button>
-    <button data-type="hurricane"><span class="dot" style="background:#8fa6ad;border:2px solid #c3d4d9;box-sizing:border-box"></span>Hurricane <span style="opacity:0.5">U</span></button>
-    <button data-type="magneto"><span class="dot" style="background:#a0304a;border:2px solid #e0607a;box-sizing:border-box"></span>Magneto <span style="opacity:0.5">M</span></button>
-    <button data-type="laser"><span class="dot" style="background:#ff3b6b;box-shadow:0 0 6px #ff3b6b"></span>Laser <span style="opacity:0.5">X</span></button>
-    <button data-type="disruptor"><span class="dot" style="background:#37d6e0;box-shadow:0 0 6px #37d6e0"></span>Disruptor <span style="opacity:0.5">V</span></button>
-    <button data-type="sniper"><span class="dot" style="background:#ffd76e;border:2px solid #fff;box-sizing:border-box"></span>Sniper lens <span style="opacity:0.5">Q</span></button>
+    <div class="glabel" data-i18n="group.powers">Powers</div>
+    <button data-type="lightning"><span class="dot" style="background:#bfe0ff;box-shadow:0 0 6px #bfe0ff"></span><span class="nm" data-i18n="weapon.lightning">Lightning</span> <span style="opacity:0.5">L</span></button>
+    <button data-type="hurricane"><span class="dot" style="background:#8fa6ad;border:2px solid #c3d4d9;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.hurricane">Hurricane</span> <span style="opacity:0.5">U</span></button>
+    <button data-type="magneto"><span class="dot" style="background:#a0304a;border:2px solid #e0607a;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.magneto">Magneto</span> <span style="opacity:0.5">M</span></button>
+    <button data-type="laser"><span class="dot" style="background:#ff3b6b;box-shadow:0 0 6px #ff3b6b"></span><span class="nm" data-i18n="weapon.laser">Laser</span> <span style="opacity:0.5">X</span></button>
+    <button data-type="disruptor"><span class="dot" style="background:#37d6e0;box-shadow:0 0 6px #37d6e0"></span><span class="nm" data-i18n="weapon.disruptor">Disruptor</span> <span style="opacity:0.5">V</span></button>
+    <button data-type="sniper"><span class="dot" style="background:#ffd76e;border:2px solid #fff;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.sniper">Sniper lens</span> <span style="opacity:0.5">Q</span></button>
   </div>
 </div>
-<div class="hint" id="hint"><span class="hint-desk">Aim with mouse, click to fire · 🎯 and 💥 (top left) pick target and weapon, the keys still work · Right-drag, arrow keys or the pad bottom-right to orbit · Scroll or +/− to zoom · Hold Shift = earthquake · Harpoon and heavy net — hold Space (or Pull) to reel the catch in, O (or Cut) to let it go · Jenga: hold the mouse on a block to push it out · P again changes the paint colour · K (or Boom) detonates remote and cutting charges · R to reset</span><span class="hint-touch">Tap and hold to charge, let go to fire · Two fingers: drag to orbit, pinch to zoom · Hold Quake to shake the ground · Harpoon and net: hold Pull to reel the catch in, Cut lets it go · Boom detonates remote and cutting charges · Jenga: hold a block to push it out</span><span class="hint-ios">Play as an app: Share ⬆ → Add to Home Screen</span><button type="button" class="hint-reload" onclick="location.reload()">⟳ Reload</button></div>
-<div id="ioshint" role="note" hidden><span>Play as an app: Share ⬆ → Add to Home Screen</span><button id="ioshintx" type="button" aria-label="Dismiss the home-screen tip">×</button></div>
+<div class="hint" id="hint"><span class="hint-desk" data-i18n="hint.desk">Aim with mouse, click to fire · 🎯 and 💥 (top left) pick target and weapon, the keys still work · Right-drag, arrow keys or the pad bottom-right to orbit · Scroll or +/− to zoom · Hold Shift = earthquake · Harpoon and heavy net — hold Space (or Pull) to reel the catch in, O (or Cut) to let it go · Jenga: hold the mouse on a block to push it out · P again changes the paint colour · K (or Boom) detonates remote and cutting charges · R to reset</span><span class="hint-touch" data-i18n="hint.touch">Tap and hold to charge, let go to fire · Two fingers: drag to orbit, pinch to zoom · Hold Quake to shake the ground · Harpoon and net: hold Pull to reel the catch in, Cut lets it go · Boom detonates remote and cutting charges · Jenga: hold a block to push it out</span><span class="hint-ios" data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button type="button" class="hint-reload" data-i18n="hint.reload" onclick="location.reload()">⟳ Reload</button></div>
+<div id="ioshint" role="note" hidden><span data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button id="ioshintx" type="button" data-i18n-aria="ios.dismiss" aria-label="Dismiss the home-screen tip">×</button></div>
 <div id="mob-bar">
   <button id="mob-target" aria-controls="target">🎯 <span id="mob-target-name">Barrels</span></button>
   <button id="mob-weapon" aria-controls="ammo">💥 <span id="mob-weapon-name">Basketball</span></button>
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🔫 Shoot</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
-  <button id="mob-help" aria-controls="hint" title="Controls">?</button>
+  <button id="mob-help" aria-controls="hint" title="Controls" data-i18n-title="mob.help">?</button>
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
 <div id="act-bar">
-  <button id="act-quake" title="Hold for an earthquake" hidden>🌋<span>Quake</span></button>
-  <button id="act-pull" title="Hold to reel the harpoon or net in (Space)" hidden>🪝<span>Pull</span></button>
-  <button id="act-cut" title="Cut the rope (O)" hidden>✂️<span>Cut</span></button>
-  <button id="act-boom" title="Detonate all remote and cutting charges (K)" hidden>💥<span>Boom</span></button>
-  <button id="act-boom-more" title="Detonate a single charge" aria-expanded="false" hidden>▸</button>
+  <button id="act-quake" title="Hold for an earthquake" data-i18n-title="act.quakeTitle" hidden>🌋<span data-i18n="act.quake">Quake</span></button>
+  <button id="act-pull" title="Hold to reel the harpoon or net in (Space)" data-i18n-title="act.pullTitle" hidden>🪝<span data-i18n="act.pull">Pull</span></button>
+  <button id="act-cut" title="Cut the rope (O)" data-i18n-title="act.cutTitle" hidden>✂️<span data-i18n="act.cut">Cut</span></button>
+  <button id="act-boom" title="Detonate all remote and cutting charges (K)" data-i18n-title="act.boomTitle" hidden>💥<span>Boom</span></button>
+  <button id="act-boom-more" title="Detonate a single charge" data-i18n-title="act.boomMoreTitle" aria-expanded="false" hidden>▸</button>
   <div id="act-nums" hidden>   <!-- one button per charge number up to CHARGE.maxRemoteDemolition (weapons/charges.js) -->
     <button data-n="1" title="Detonate charge 1">1</button>
     <button data-n="2" title="Detonate charge 2">2</button>
@@ -331,73 +332,73 @@
   </div>
 </div>
 <div id="sheet-backdrop"></div>
-<button id="reset">Reset</button>
-<button id="autoplay">▶ Auto-Play</button>
+<button id="reset" data-i18n="btn.reset">Reset</button>
+<button id="autoplay" data-i18n="btn.autoplay">▶ Auto-Play</button>
 <button id="jenga-shoot" hidden>🔫 Shoot</button>
-<div id="cam-pad" aria-label="Camera">
+<div id="cam-pad" aria-label="Camera" data-i18n-aria="cam.pad">
   <div class="zoom">
-    <button data-cam="in" title="Zoom in">+</button>
-    <button data-cam="out" title="Zoom out">−</button>
+    <button data-cam="in" title="Zoom in" data-i18n-title="cam.zoomIn">+</button>
+    <button data-cam="out" title="Zoom out" data-i18n-title="cam.zoomOut">−</button>
   </div>
   <div class="dpad">
-    <button data-cam="up" title="Camera up (↑)" style="grid-area:1/2">▲</button>
-    <button data-cam="left" title="Turn left (←)" style="grid-area:2/1">◀</button>
-    <button data-cam="right" title="Turn right (→)" style="grid-area:2/3">▶</button>
-    <button data-cam="down" title="Camera down (↓)" style="grid-area:3/2">▼</button>
+    <button data-cam="up" title="Camera up (↑)" data-i18n-title="cam.up" style="grid-area:1/2">▲</button>
+    <button data-cam="left" title="Turn left (←)" data-i18n-title="cam.left" style="grid-area:2/1">◀</button>
+    <button data-cam="right" title="Turn right (→)" data-i18n-title="cam.right" style="grid-area:2/3">▶</button>
+    <button data-cam="down" title="Camera down (↓)" data-i18n-title="cam.down" style="grid-area:3/2">▼</button>
   </div>
 </div>
 <div class="target" id="target">
   <div class="target-group">
-    <div class="glabel">Stacks</div>
+    <div class="glabel" data-i18n="group.stacks">Stacks</div>
     <div class="btns">
-      <button data-mode="barrels" class="sel">Barrels</button>
-      <button data-mode="woodbarrels">Wooden Barrels</button>
-      <button data-mode="cards">Cards</button>
-      <button data-mode="bowling">Bowling</button>
-      <button data-mode="cones">Cones</button>
-      <button data-mode="tyres">Tyre Wall</button>
-      <button data-mode="domino">Domino</button>
+      <button data-mode="barrels" class="sel" data-i18n="target.barrels">Barrels</button>
+      <button data-mode="woodbarrels" data-i18n="target.woodbarrels">Wooden Barrels</button>
+      <button data-mode="cards" data-i18n="target.cards">Cards</button>
+      <button data-mode="bowling" data-i18n="target.bowling">Bowling</button>
+      <button data-mode="cones" data-i18n="target.cones">Cones</button>
+      <button data-mode="tyres" data-i18n="target.tyres">Tyre Wall</button>
+      <button data-mode="domino" data-i18n="target.domino">Domino</button>
     </div>
   </div>
   <div class="target-group">
-    <div class="glabel">Stone</div>
+    <div class="glabel" data-i18n="group.stone">Stone</div>
     <div class="btns">
-      <button data-mode="fortress">Fortress</button>
-      <button data-mode="colosseum">Colosseum</button>
-      <button data-mode="pyramid">Pyramid</button>
-      <button data-mode="gate">Gate</button>
-      <button data-mode="towergate">Tower Gate</button>
-      <button data-mode="archgate">Arch Gate</button>
-      <button data-mode="doublegate">Double Gate</button>
-      <button data-mode="castlegate">Castle Gate</button>
-      <button data-mode="castlegatesmall">Small Castle Gate</button>
+      <button data-mode="fortress" data-i18n="target.fortress">Fortress</button>
+      <button data-mode="colosseum" data-i18n="target.colosseum">Colosseum</button>
+      <button data-mode="pyramid" data-i18n="target.pyramid">Pyramid</button>
+      <button data-mode="gate" data-i18n="target.gate">Gate</button>
+      <button data-mode="towergate" data-i18n="target.towergate">Tower Gate</button>
+      <button data-mode="archgate" data-i18n="target.archgate">Arch Gate</button>
+      <button data-mode="doublegate" data-i18n="target.doublegate">Double Gate</button>
+      <button data-mode="castlegate" data-i18n="target.castlegate">Castle Gate</button>
+      <button data-mode="castlegatesmall" data-i18n="target.castlegatesmall">Small Castle Gate</button>
     </div>
   </div>
   <div class="target-group">
-    <div class="glabel">Towers</div>
+    <div class="glabel" data-i18n="group.towers">Towers</div>
     <div class="btns">
-      <button data-mode="cylinder">Cylinder</button>
-      <button data-mode="octagon">Octagon</button>
-      <button data-mode="poletower">Pole Tower</button>
-      <button data-mode="brickbox">Brick Box</button>
-      <button data-mode="bricktower">Brick Tower</button>
-      <button data-mode="jenga">Jenga</button>
-      <button data-mode="chimney">Chimney</button>
-      <button data-mode="demolition">Demolition Tower</button>
-      <button data-mode="demolitionwide">Demolition Block</button>
+      <button data-mode="cylinder" data-i18n="target.cylinder">Cylinder</button>
+      <button data-mode="octagon" data-i18n="target.octagon">Octagon</button>
+      <button data-mode="poletower" data-i18n="target.poletower">Pole Tower</button>
+      <button data-mode="brickbox" data-i18n="target.brickbox">Brick Box</button>
+      <button data-mode="bricktower" data-i18n="target.bricktower">Brick Tower</button>
+      <button data-mode="jenga" data-i18n="target.jenga">Jenga</button>
+      <button data-mode="chimney" data-i18n="target.chimney">Chimney</button>
+      <button data-mode="demolition" data-i18n="target.demolition">Demolition Tower</button>
+      <button data-mode="demolitionwide" data-i18n="target.demolitionwide">Demolition Block</button>
     </div>
   </div>
   <div class="target-group">
-    <div class="glabel">Frames</div>
+    <div class="glabel" data-i18n="group.frames">Frames</div>
     <div class="btns">
-      <button data-mode="spiral">Spiral Stair</button>
-      <button data-mode="spiraltower">Spiral Tower</button>
-      <button data-mode="frametower">Frame Tower</button>
-      <button data-mode="frameblock">Frame Block</button>
-      <button data-mode="framehigh">Frame High-rise</button>
-      <button data-mode="framehall">Frame Hall</button>
-      <button data-mode="crosses">Crosses</button>
-      <button data-mode="eiffel">Eiffel</button>
+      <button data-mode="spiral" data-i18n="target.spiral">Spiral Stair</button>
+      <button data-mode="spiraltower" data-i18n="target.spiraltower">Spiral Tower</button>
+      <button data-mode="frametower" data-i18n="target.frametower">Frame Tower</button>
+      <button data-mode="frameblock" data-i18n="target.frameblock">Frame Block</button>
+      <button data-mode="framehigh" data-i18n="target.framehigh">Frame High-rise</button>
+      <button data-mode="framehall" data-i18n="target.framehall">Frame Hall</button>
+      <button data-mode="crosses" data-i18n="target.crosses">Crosses</button>
+      <button data-mode="eiffel" data-i18n="target.eiffel">Eiffel</button>
     </div>
   </div>
 </div>
@@ -4014,15 +4015,15 @@ document.getElementById('ioshintx').addEventListener('click', () => {
   try { localStorage.setItem(IOS_HINT_KEY, '1'); } catch (e) { /* storage blocked: gone for this visit only */ }
 });
 </script>
-<nav id="game-nav" aria-label="Game navigation" style="position:fixed;right:calc(10px + var(--sa-r));bottom:calc(8px + var(--sa-b));z-index:2147483647;display:flex;gap:12px;align-items:center;font:600 13px/1.4 system-ui,-apple-system,sans-serif;padding:6px 11px;border-radius:8px;background:rgba(15,17,26,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:.55;transition:opacity .2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.55">
-  <button id="reload-btn" type="button" title="Reload" aria-label="Reload" onclick="location.reload()" style="background:none;border:0;padding:0;margin:0;cursor:pointer;color:#8fd8e8;font:inherit;line-height:1">⟳</button>
-  <span id="version-badge" title="Version" style="color:#5a6072"></span>
+<nav id="game-nav" aria-label="Game navigation" data-i18n-aria="nav.aria" style="position:fixed;right:calc(10px + var(--sa-r));bottom:calc(8px + var(--sa-b));z-index:2147483647;display:flex;gap:12px;align-items:center;font:600 13px/1.4 system-ui,-apple-system,sans-serif;padding:6px 11px;border-radius:8px;background:rgba(15,17,26,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:.55;transition:opacity .2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.55">
+  <button id="reload-btn" type="button" title="Reload" aria-label="Reload" data-i18n-title="nav.reload" data-i18n-aria="nav.reload" onclick="location.reload()" style="background:none;border:0;padding:0;margin:0;cursor:pointer;color:#8fd8e8;font:inherit;line-height:1">⟳</button>
+  <span id="version-badge" title="Version" data-i18n-title="nav.version" style="color:#5a6072"></span>
   <span style="color:#5a6072" aria-hidden="true">·</span>
-  <a href="https://github.freaxnx01.ch/games/" style="color:#8fd8e8;text-decoration:none">More Games…</a>
+  <a href="https://github.freaxnx01.ch/games/" style="color:#8fd8e8;text-decoration:none" data-i18n="nav.more">More Games…</a>
   <span style="color:#5a6072" aria-hidden="true">·</span>
-  <a href="https://github.com/freaxnx01/game-barrel-shooter" target="_blank" rel="noopener" style="color:#8fd8e8;text-decoration:none">Source</a>
+  <a href="https://github.com/freaxnx01/game-barrel-shooter" target="_blank" rel="noopener" style="color:#8fd8e8;text-decoration:none" data-i18n="nav.source">Source</a>
   <span style="color:#5a6072" aria-hidden="true">·</span>
-  <a href="https://github.com/freaxnx01/game-barrel-shooter/issues/new?title=%5BFeedback%5D%20game-barrel-shooter&labels=feedback" target="_blank" rel="noopener" style="color:#8fd8e8;text-decoration:none">Feedback</a>
+  <a href="https://github.com/freaxnx01/game-barrel-shooter/issues/new?title=%5BFeedback%5D%20game-barrel-shooter&labels=feedback" target="_blank" rel="noopener" style="color:#8fd8e8;text-decoration:none" data-i18n="nav.feedback">Feedback</a>
   <span style="color:#5a6072" aria-hidden="true">·</span>
   <a class="github-button" href="https://github.com/freaxnx01/game-barrel-shooter" data-icon="octicon-star" data-size="small" data-show-count="true" aria-label="Star freaxnx01/game-barrel-shooter on GitHub">Star</a>
 </nav>
