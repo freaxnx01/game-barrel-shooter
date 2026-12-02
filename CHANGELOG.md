@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Settings (⚙ top left): show or hide individual weapons, one checkbox per weapon grouped like the 💥 list and one per group; a hidden weapon is gone from the list and its key does nothing, at least one weapon always stays, everything is shown by default and the choice is remembered in the browser (#114)
 - German UI: every label, hint, button, target and weapon name in German or English, switched with the EN/DE button in the footer; the choice is remembered across freax games (#113)
 - Domino target (Stacks group): a rainbow snake of 58 giant dominoes, 1 m tall, that winds away from the camera in three rows; hit the first (red) tile and the whole chain falls one after the other to the violet end (#111)
 - Tyre Wall target (Stacks group): 72 car tyres with a coarse tread lying in two rows of six stacks, six high, like the barrier along a race track; blue and yellow alternate up every stack and from stack to stack; the tyres are open in the middle, so a grenade thrown on top drops down inside a stack, and they hit with their own soft rubber bump
