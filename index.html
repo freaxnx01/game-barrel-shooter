@@ -80,6 +80,7 @@
   .ammo button:hover { background: rgba(245,239,228,0.18); }
   .ammo button.sel { background: rgba(245,239,228,0.22); border-color: rgba(245,239,228,0.7); }
   .ammo .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  .ammo button[hidden], .ammo-group[hidden] { display: none; }   /* #114 */
   .paint-colors { display: flex; flex-wrap: wrap; gap: 5px; padding: 1px 0 3px 3px; max-width: 150px; }
   .paint-colors[hidden] { display: none; }
   .ammo .paint-colors .swatch {
@@ -119,8 +120,8 @@
   /* ---------- Collapsed menus (#61): weapon and target lists open as a sheet, on every screen size ---------- */
   #sheet-backdrop { display: none; }
   #sheet-backdrop.open { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0,0,0,0.45); }
-  .ammo, .target { display: none; }
-  .ammo.open, .target.open {
+  .ammo, .target, .settings { display: none; }
+  .ammo.open, .target.open, .settings.open {
     position: fixed; z-index: 20; top: calc(8px + var(--sa-t)); left: 50%; transform: translateX(-50%); right: auto; bottom: auto;
     width: min(900px, calc(100% - 16px)); max-width: none; max-height: calc(100% - 56px - var(--sa-t) - var(--sa-b));
     overflow-y: auto; box-sizing: border-box; padding: 12px;
@@ -130,6 +131,19 @@
   .ammo.open button { width: 100%; }
   .ammo.open .paint-colors .swatch { width: 28px; height: 28px; }
   .target.open { display: flex; }
+  .settings.open { display: block; }
+  .settings-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; margin-bottom: 4px; }
+  .settings-head button { font: inherit; font-size: 18px; line-height: 1; color: #f5efe4; background: none; border: 0; cursor: pointer; min-width: 44px; min-height: 44px; touch-action: manipulation; }
+  .settings-sub { font-size: 12px; opacity: 0.6; margin-bottom: 10px; }
+  .settings-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+  .settings-group { display: flex; flex-direction: column; gap: 2px; }
+  .settings-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 4px; font-size: 13px; cursor: pointer; border-radius: 6px; }
+  .settings-row:hover { background: rgba(245,239,228,0.1); }
+  .settings-row.head { font-size: 10px; letter-spacing: 1.6px; text-transform: uppercase; opacity: 0.7; min-height: 34px; }
+  .settings-row input { width: 18px; height: 18px; flex: none; accent-color: #f5efe4; }
+  .settings-row input:disabled, .settings-row:has(input:disabled) { cursor: not-allowed; opacity: 0.55; }
+  .settings .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+  @media (pointer: coarse) { .settings-row { min-height: 44px; } }
   #mob-bar { display: flex; gap: 6px; position: fixed; top: calc(116px + var(--sa-t)); left: calc(22px + var(--sa-l)); }
   #mob-bar button {
     font-family: inherit; color: #f5efe4; background: rgba(26,22,17,0.55);
@@ -143,6 +157,7 @@
   #mob-help, #mob-jenga-shoot { display: none; }   /* desktop: the hint is always visible, #jenga-shoot is its own button */
   #mob-bar #mob-rec { min-width: 38px; }
   #mob-bar #mob-rec.rec { color: #ff6a5e; border-color: #ff6a5e; font-variant-numeric: tabular-nums; }
+  #mob-bar #mob-settings { min-width: 38px; }
   #rec-msg { position: fixed; left: 50%; bottom: calc(96px + var(--sa-b)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 18px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 13px; text-align: center; pointer-events: none; z-index: 20; }
   #rec-msg[hidden] { display: none; }
   .hint { top: calc(164px + var(--sa-t)); }
@@ -210,7 +225,7 @@
     #game-nav { font-size: 11px !important; gap: 6px !important; padding: 4px 8px !important; bottom: calc(6px + var(--sa-b)) !important; right: calc(6px + var(--sa-r)) !important; white-space: nowrap; }
 
     /* the two lists are full-width sheets here (the desktop sheet is a centered panel) */
-    .ammo.open, .target.open { left: calc(8px + var(--sa-l)); right: calc(8px + var(--sa-r)); transform: none; width: auto; }
+    .ammo.open, .target.open, .settings.open { left: calc(8px + var(--sa-l)); right: calc(8px + var(--sa-r)); transform: none; width: auto; }
     .ammo.open { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
     .ammo button span:not(.dot):not(.nm) { display: none; }
     .target .glabel { width: 48px; }
@@ -307,6 +322,7 @@
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🔫 Shoot</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
+  <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-title="settings.title" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
   <button id="mob-help" aria-controls="hint" title="Controls" data-i18n-title="mob.help">?</button>
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
@@ -332,6 +348,11 @@
   </div>
 </div>
 <div id="sheet-backdrop"></div>
+<div class="settings" id="settings" role="dialog" aria-label="Settings" data-i18n-aria="settings.aria">
+  <div class="settings-head"><span>⚙ <span data-i18n="settings.title">Settings</span></span><button type="button" id="settings-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
+  <div class="settings-sub" data-i18n="settings.weapons">Weapons shown in the 💥 list</div>
+  <div class="settings-groups" id="settings-groups"></div>
+</div>
 <button id="reset" data-i18n="btn.reset">Reset</button>
 <button id="autoplay" data-i18n="btn.autoplay">▶ Auto-Play</button>
 <button id="jenga-shoot" hidden>🔫 Shoot</button>
@@ -436,6 +457,7 @@ import { FOOTBALL, footballSpeed, footballLaunch, longAxis, flightAngularVelocit
 import { sheetAfter } from './ui/sheet.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
+import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
 applyI18n(document, window.GG_LANG);
@@ -1671,6 +1693,23 @@ ammoEl.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-type]');
   if (btn) setAmmo(btn.dataset.type);
 });
+
+// ---------- Weapon visibility (#114): which weapons the 💥 list shows and the hotkeys reach ----------
+function safeStorage() { try { return localStorage; } catch (e) { return null; } }
+let hiddenWeapons = loadHidden(safeStorage());
+function pickAmmo(type) { if (isWeaponVisible(hiddenWeapons, type)) setAmmo(type); }
+function applyWeaponVisibility() {
+  for (const b of ammoEl.querySelectorAll('button[data-type]')) b.hidden = !isWeaponVisible(hiddenWeapons, b.dataset.type);
+  for (const g of ammoEl.querySelectorAll('.ammo-group')) g.hidden = !g.querySelector('button[data-type]:not([hidden])');
+  const next = selectionAfter(hiddenWeapons, ammoType);
+  if (next !== ammoType) setAmmo(next);
+}
+function commitHidden(next) {
+  hiddenWeapons = next;
+  saveHidden(safeStorage(), hiddenWeapons);
+  applyWeaponVisibility();
+  syncSettings();
+}
 
 function makeBasketballTexture() {
   const c = document.createElement('canvas');
@@ -3469,39 +3508,39 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (autoPlay && k !== 'r') return;
   if (k === 'r') reset();
-  if (k === '1') setAmmo('basketball');
-  if (k === '2') setAmmo('cannonball');
-  if (k === '3') setAmmo('bomb');
-  if (k === '4') setAmmo('tennisball');
-  if (k === '5') setAmmo('bowlingball');
-  if (k === '6') setAmmo('spear');
-  if (k === '7') setAmmo('wrecking');
-  if (k === '8') setAmmo('catapult');
-  if (k === '9') setAmmo('slingshot');
-  if (k === '0') setAmmo('f16');
-  if (k === 'p') { if (ammoType === 'paintball') setPaintChoice(nextPaintChoice(paintChoice)); else setAmmo('paintball'); }
-  if (k === 'l') setAmmo('lightning');
-  if (k === 'u') setAmmo('hurricane');
-  if (k === 'm') setAmmo('magneto');
-  if (k === 'g') setAmmo('grenade');
-  if (k === 's') setAmmo('soccerball');
-  if (k === 'h') setAmmo('hammer');
-  if (k === 'e') setAmmo('medball');
-  if (k === 'd') setAmmo('dynamite');
-  if (k === 'a') setAmmo('anchor');
-  if (k === 'c') setAmmo('crt');
-  if (k === 't') setAmmo('tire');
-  if (k === 'j') setAmmo('harpoon');
-  if (k === 'x') setAmmo('laser');
-  if (k === 'v') setAmmo('disruptor');
-  if (k === 'q') setAmmo('sniper');
-  if (k === 'f') setAmmo('football');
-  if (k === 'b') setAmmo('remotecharge');
-  if (k === 'y') setAmmo('cutcharge');
-  if (k === 'z') setAmmo('timedcharge');
+  if (k === '1') pickAmmo('basketball');
+  if (k === '2') pickAmmo('cannonball');
+  if (k === '3') pickAmmo('bomb');
+  if (k === '4') pickAmmo('tennisball');
+  if (k === '5') pickAmmo('bowlingball');
+  if (k === '6') pickAmmo('spear');
+  if (k === '7') pickAmmo('wrecking');
+  if (k === '8') pickAmmo('catapult');
+  if (k === '9') pickAmmo('slingshot');
+  if (k === '0') pickAmmo('f16');
+  if (k === 'p') { if (ammoType === 'paintball') setPaintChoice(nextPaintChoice(paintChoice)); else pickAmmo('paintball'); }
+  if (k === 'l') pickAmmo('lightning');
+  if (k === 'u') pickAmmo('hurricane');
+  if (k === 'm') pickAmmo('magneto');
+  if (k === 'g') pickAmmo('grenade');
+  if (k === 's') pickAmmo('soccerball');
+  if (k === 'h') pickAmmo('hammer');
+  if (k === 'e') pickAmmo('medball');
+  if (k === 'd') pickAmmo('dynamite');
+  if (k === 'a') pickAmmo('anchor');
+  if (k === 'c') pickAmmo('crt');
+  if (k === 't') pickAmmo('tire');
+  if (k === 'j') pickAmmo('harpoon');
+  if (k === 'x') pickAmmo('laser');
+  if (k === 'v') pickAmmo('disruptor');
+  if (k === 'q') pickAmmo('sniper');
+  if (k === 'f') pickAmmo('football');
+  if (k === 'b') pickAmmo('remotecharge');
+  if (k === 'y') pickAmmo('cutcharge');
+  if (k === 'z') pickAmmo('timedcharge');
   if (k === 'k') detonateRemoteCharges();
   if (k === CUT_KEY) cutTether();
-  if (k === 'n') setAmmo('net');
+  if (k === 'n') pickAmmo('net');
   if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
   if (e.key === 'Shift' && !quakeActive) { quakeActive = true; quakeStart = performance.now(); }
 });
@@ -3519,6 +3558,7 @@ function applySheet(event) {
   sheetOpen = sheetAfter(sheetOpen, event);
   ammoEl.classList.toggle('open', sheetOpen === 'ammo');
   targetEl.classList.toggle('open', sheetOpen === 'target');
+  settingsEl.classList.toggle('open', sheetOpen === 'settings');
   sheetBackdrop.classList.toggle('open', sheetOpen !== null);
 }
 function buttonName(btn) {   // weapon buttons wrap the name in span.nm (#113); target buttons are plain text
@@ -3544,6 +3584,67 @@ for (const el of [ammoEl, targetEl]) {
 mobileQuery.addEventListener('change', () => applySheet('layout-change'));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) applySheet('escape'); });
 syncSheetLabels();
+
+// ---------- Settings panel (#114): a checkbox per weapon, grouped like the 💥 list ----------
+const settingsEl = document.getElementById('settings');
+const settingsGroupsEl = document.getElementById('settings-groups');
+function listButton(id) { return ammoEl.querySelector('button[data-type="' + id + '"]'); }
+function settingsRow(input, text, dot) {
+  const row = document.createElement('label');
+  row.className = 'settings-row';
+  row.append(input);
+  if (dot) row.append(dot);
+  row.append(text);
+  return row;
+}
+function buildSettings() {
+  settingsGroupsEl.textContent = '';
+  for (const group of WEAPON_GROUPS) {
+    const box = document.createElement('div');
+    box.className = 'settings-group';
+    const gInput = document.createElement('input');
+    gInput.type = 'checkbox';
+    gInput.dataset.group = group.id;
+    const label = listButton(group.weapons[0]).closest('.ammo-group').querySelector('.glabel').textContent;
+    const head = settingsRow(gInput, label);
+    head.classList.add('head');
+    box.append(head);
+    for (const id of group.weapons) {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.dataset.weapon = id;
+      const btn = listButton(id);
+      box.append(settingsRow(input, buttonName(btn), btn.querySelector('.dot').cloneNode(true)));
+    }
+    settingsGroupsEl.append(box);
+  }
+  syncSettings();
+}
+function syncSettings() {
+  const lastOneHint = tr('settings.lastOne');
+  for (const input of settingsGroupsEl.querySelectorAll('input[data-weapon]')) {
+    const id = input.dataset.weapon;
+    input.checked = isWeaponVisible(hiddenWeapons, id);
+    input.disabled = isLocked(hiddenWeapons, id);
+    input.parentElement.title = input.disabled ? lastOneHint : '';
+  }
+  for (const input of settingsGroupsEl.querySelectorAll('input[data-group]')) {
+    const id = input.dataset.group;
+    const state = groupState(hiddenWeapons, id);
+    input.checked = state === 'all';
+    input.indeterminate = state === 'some';
+    input.disabled = state === 'all' && !canHideGroup(hiddenWeapons, id);
+    input.parentElement.title = input.disabled ? lastOneHint : '';
+  }
+}
+settingsGroupsEl.addEventListener('change', (e) => {
+  if (autoPlay) { syncSettings(); return; }   // the weapon cannot change during Auto-Play, like the 💥 list and the hotkeys
+  const t = e.target;
+  if (t.dataset.weapon) commitHidden(toggleWeapon(hiddenWeapons, t.dataset.weapon));
+  else if (t.dataset.group) commitHidden(t.checked ? showGroup(hiddenWeapons, t.dataset.group) : hideGroup(hiddenWeapons, t.dataset.group));
+});
+document.getElementById('mob-settings').addEventListener('click', () => { buildSettings(); applySheet('open-settings'); });
+document.getElementById('settings-close').addEventListener('click', () => applySheet('close'));
 
 // Hold-to-act buttons, with pointer capture like #cam-pad: Quake = holding Shift, Pull = holding Space.
 function holdButton(btn, press, release) {
@@ -4023,9 +4124,11 @@ function relabel() {
   labelPaintSwatches();
   syncPaintDot();
   for (const b of numBtns) b.title = tr('act.detonateN', { n: b.dataset.n });
+  if (sheetOpen === 'settings') buildSettings();   // its rows copy the 💥 list's names
 }
 addEventListener('gg-langchange', relabel);
 relabel();
+applyWeaponVisibility();
 animate();
 
 </script>
