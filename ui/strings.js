@@ -161,6 +161,11 @@ const PAIRS = {
   'settings.weapons': ['Weapons shown in the 💥 list', 'Angezeigte Waffen in der 💥-Liste'],
   'settings.close': ['Close', 'Schliessen'],
   'settings.lastOne': ['At least one weapon must stay shown', 'Mindestens eine Waffe muss angezeigt bleiben'],
+  // random mode (#115)
+  'random.title': ['Random mode: a random target and weapon, the next pair when 80 % is down', 'Zufallsmodus: zufälliges Ziel und zufällige Waffe, das nächste Paar, wenn 80 % unten sind'],
+  'random.destroyed': ['💥 Destroyed!', '💥 Zerstört!'],
+  'hint.random.desk': ['🎲 (top left) = random mode: random target and weapon, the next pair when 80 % is down', '🎲 (oben links) = Zufallsmodus: zufälliges Ziel und zufällige Waffe, das nächste Paar bei 80 % unten'],
+  'hint.random.touch': ['🎲 picks a random target and weapon, the next pair comes at 80 % down', '🎲 wählt zufällig Ziel und Waffe, das nächste Paar kommt bei 80 % unten'],
 };
 
 export const LANGS = ['en', 'de'];

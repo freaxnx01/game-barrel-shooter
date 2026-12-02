@@ -157,9 +157,13 @@
   #mob-help, #mob-jenga-shoot { display: none; }   /* desktop: the hint is always visible, #jenga-shoot is its own button */
   #mob-bar #mob-rec { min-width: 38px; }
   #mob-bar #mob-rec.rec { color: #ff6a5e; border-color: #ff6a5e; font-variant-numeric: tabular-nums; }
+  #mob-bar #mob-random { min-width: 38px; }
+  #mob-bar #mob-random[aria-pressed="true"] { background: rgba(245,239,228,0.28); border-color: rgba(245,239,228,0.7); }   /* like #autoplay.active (#115) */
   #mob-bar #mob-settings { min-width: 38px; }
   #rec-msg { position: fixed; left: 50%; bottom: calc(96px + var(--sa-b)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 18px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 13px; text-align: center; pointer-events: none; z-index: 20; }
   #rec-msg[hidden] { display: none; }
+  #random-msg { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); max-width: calc(100% - 32px); padding: 12px 22px; border-radius: 10px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 24px; font-weight: 700; letter-spacing: 1px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 20; }
+  #random-msg[hidden] { display: none; }
   .hint { top: calc(164px + var(--sa-t)); }
 
   /* ---------- Action bar (#63): Pull, Cut, Boom (and Quake on mobile), each shown only while it applies ---------- */
@@ -321,11 +325,13 @@
   <button id="mob-weapon" aria-controls="ammo">💥 <span id="mob-weapon-name">Basketball</span></button>
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🔫 Shoot</button>
+  <button id="mob-random" type="button" aria-pressed="false" title="Random mode: a random target and weapon, the next pair when 80 % is down" data-i18n-title="random.title">🎲</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
   <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-title="settings.title" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
   <button id="mob-help" aria-controls="hint" title="Controls" data-i18n-title="mob.help">?</button>
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
+<div id="random-msg" role="status" aria-live="polite" hidden></div>
 <div id="act-bar">
   <button id="act-quake" title="Hold for an earthquake" data-i18n-title="act.quakeTitle" hidden>🌋<span data-i18n="act.quake">Quake</span></button>
   <button id="act-pull" title="Hold to reel the harpoon or net in (Space)" data-i18n-title="act.pullTitle" hidden>🪝<span data-i18n="act.pull">Pull</span></button>
@@ -457,6 +463,7 @@ import { FOOTBALL, footballSpeed, footballLaunch, longAxis, flightAngularVelocit
 import { sheetAfter } from './ui/sheet.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
+import { RANDOM, nextPair, weaponPool, isDestroyed } from './ui/random-mode.js';
 import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
@@ -1579,6 +1586,7 @@ targetEl.addEventListener('click', (e) => {
   if (autoPlay) return;
   const btn = e.target.closest('button');
   if (!btn || btn.dataset.mode === targetMode) return;
+  stopRandomMode();   // a manual pick ends random mode (#115)
   selectTarget(btn.dataset.mode);
 });
 setupBarrels();
@@ -1694,7 +1702,9 @@ function setAmmo(type) {
 ammoEl.addEventListener('click', (e) => {
   if (autoPlay) return;
   const btn = e.target.closest('button[data-type]');
-  if (btn) setAmmo(btn.dataset.type);
+  if (!btn) return;
+  stopRandomMode();   // a manual pick ends random mode (#115)
+  setAmmo(btn.dataset.type);
 });
 
 // ---------- Weapon visibility (#114): which weapons the 💥 list shows and the hotkeys reach ----------
@@ -3510,6 +3520,7 @@ document.getElementById('reset').addEventListener('click', reset);
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (autoPlay && k !== 'r') return;
+  const ammoBefore = ammoType;
   if (k === 'r') reset();
   if (k === '1') pickAmmo('basketball');
   if (k === '2') pickAmmo('cannonball');
@@ -3546,6 +3557,7 @@ addEventListener('keydown', (e) => {
   if (k === 'n') pickAmmo('net');
   if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
   if (e.key === 'Shift' && !quakeActive) { quakeActive = true; quakeStart = performance.now(); }
+  if (ammoType !== ammoBefore) stopRandomMode();   // a weapon key ends random mode (#115)
 });
 addEventListener('keyup', (e) => {
   if (e.key === ' ') pulling = false;
@@ -3723,7 +3735,8 @@ function stopAutoPlay() {
 
 function updateAutoPlay(now) {
   if (!autoPlay) return;
-  if (barrels.filter(b => b.down).length === barrels.length) { stopAutoPlay(); return; }
+  if (randomAdvancing) return;   // #115: the next random pair is on its way
+  if (!randomMode && barrels.filter(b => b.down).length === barrels.length) { stopAutoPlay(); return; }
   if (autoPlayState === 'settling') {
     const timedOut = now - autoPlayShotAt > AUTOPLAY_SHOT_TIMEOUT_MS;
     if (!autoPlaySceneSettled() && !timedOut) return;
@@ -3746,6 +3759,64 @@ autoPlayEl.addEventListener('click', () => {
   autoPlay = true;
   autoPlayState = 'aiming';
   autoPlayEl.classList.add('active');
+});
+
+// ---------- Random mode (#115): random target + weapon, the next pair when the target is destroyed ----------
+// Rules in ui/random-mode.js. The pools are read from the buttons every round, so new targets join
+// by themselves. A manual pick ends the mode (#target / #ammo handlers, weapon keys); the picks
+// made here go through selectTarget/setAmmo directly and do not.
+let randomMode = false, randomAdvancing = false, randomTimer = 0, randomMsgTimer = 0;
+const randomBtn = document.getElementById('mob-random');
+const randomMsg = document.getElementById('random-msg');
+function randomNotice(text, ms) {
+  randomMsg.textContent = text; randomMsg.hidden = false;
+  clearTimeout(randomMsgTimer);
+  randomMsgTimer = setTimeout(() => { randomMsg.hidden = true; }, ms);
+}
+function shownTargets() {
+  return [...targetEl.querySelectorAll('button[data-mode]')].filter((b) => !b.hidden).map((b) => b.dataset.mode);
+}
+function allWeapons() {
+  return [...ammoEl.querySelectorAll('button[data-type]')].map((b) => b.dataset.type);
+}
+function shownWeapons() {
+  return visibleWeapons(hiddenWeapons);
+}
+function nextRandomPair() {
+  randomAdvancing = false;
+  const last = { target: targetMode, weapon: ammoType };
+  const pair = nextPair({ targets: shownTargets(), weapons: weaponPool(allWeapons(), shownWeapons()), last, rng: Math.random });
+  setAmmo(pair.weapon);
+  selectTarget(pair.target);
+  if (pair.target === 'jenga') { jengaShoot = true; syncJengaToggle(); }   // the random weapon, not push mode
+  randomNotice(`🎲 ${buttonName(targetEl.querySelector('button.sel'))} · ${buttonName(ammoEl.querySelector('button.sel'))}`, RANDOM.pairMs);
+}
+function paintRandomButton() {
+  randomBtn.setAttribute('aria-pressed', String(randomMode));
+}
+function startRandomMode() {
+  randomMode = true;
+  paintRandomButton();
+  nextRandomPair();
+}
+function stopRandomMode() {
+  if (!randomMode) return;
+  randomMode = randomAdvancing = false;
+  clearTimeout(randomTimer);
+  paintRandomButton();
+}
+// every frame, before updateAutoPlay: a destroyed target shows the banner, then the next pair
+function updateRandomMode() {
+  if (!randomMode || randomAdvancing) return;
+  const down = barrels.filter((b) => b.down).length;
+  if (!isDestroyed({ mode: targetMode, down, total: barrels.length, towerFell: jengaOver })) return;
+  randomAdvancing = true;
+  randomNotice(tr('random.destroyed'), RANDOM.bannerMs);
+  randomTimer = setTimeout(nextRandomPair, RANDOM.bannerMs);
+}
+randomBtn.addEventListener('click', () => {
+  if (randomMode) stopRandomMode(); else startRandomMode();
+  randomBtn.blur();   // Space/Enter must not re-trigger it
 });
 
 // ---------- Loop ----------
@@ -3883,6 +3954,7 @@ function animate() {
   if (changed) updateHud();
   updateJengaRules();
   if (camCfg[targetMode].support) barrelSupport.tick(now, barrels);
+  updateRandomMode();
   updateAutoPlay(now);
 
   // Magneto: while held, lift every piece and gather it toward the aim point ("led by thoughts")
