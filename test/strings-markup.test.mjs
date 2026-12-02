@@ -48,6 +48,15 @@ test('indexHtml_ScriptEnglishLiterals_Gone', () => {
     "'Random: every shot", "could not be loaded"]) assert.ok(!html.includes(s), s);
 });
 test('indexHtml_LanguageChange_Relabels', () => {
-  assert.match(html, /addEventListener\('gg-langchange', relabel\);\s*relabel\(\);\s*animate\(\);/);
+  assert.match(html, /addEventListener\('gg-langchange', relabel\);\s*relabel\(\);\s*applyWeaponVisibility\(\);\s*animate\(\);/);
   assert.match(html, /import \{ t as tr, applyI18n, counterKey, paintKey \} from '\.\/ui\/strings\.js';/);
+});
+test('indexHtml_SettingsPanel_TitleAndDialogNameTranslated', () => {
+  assert.match(html, /<button id="mob-settings"[^>]*data-i18n-title="settings\.title"/);
+  assert.match(html, /<div class="settings" id="settings"[^>]*data-i18n-aria="settings\.aria"/);
+});
+test('indexHtml_SettingsPanel_RelabelsAndFollowsAutoPlay', () => {
+  assert.ok(!html.includes("const LAST_ONE_HINT"), 'last-one hint resolved once at load');
+  assert.match(html, /function relabel\(\) \{[\s\S]*?if \(sheetOpen === 'settings'\) buildSettings\(\);[\s\S]*?\n\}/);
+  assert.match(html, /settingsGroupsEl\.addEventListener\('change', \(e\) => \{\s*if \(autoPlay\) \{ syncSettings\(\); return; \}/);
 });
