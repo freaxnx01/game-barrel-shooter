@@ -54,6 +54,8 @@ maskable one for Android launchers). iOS Safari has no install button, so on an 
 a dismissible tip below the top bar shows the route, **Share ⬆ → Add to Home Screen**, and the `?` panel repeats it
 (`pwa/iosinstall.js`). It never shows in the installed app or on other devices.
 
+**Language:** English or German. The game follows the browser language; the EN/DE button in the footer switches it, and the choice is shared with the other freax games. All UI strings live in `ui/strings.js` (one line per string, English and German).
+
 ## Physics engine
 
 Physics runs on [crashcat](https://github.com/isaac-mason/crashcat), a Jolt-style
