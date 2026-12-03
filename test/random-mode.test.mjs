@@ -122,6 +122,6 @@ test('indexHtml_StopRandomMode_ClearsAndHidesTheBanner', () => {
 });
 test('indexHtml_RandomButton_HasAccessibleName', () => {
   const btn = /<button id="mob-random"[^>]*>/.exec(html)[0];
-  assert.match(btn, /aria-label="Random target and weapon"/);
+  assert.match(btn, /aria-label="Random object and tool"/);
   assert.match(btn, /data-i18n-aria="random.aria"/);
 });

@@ -1,7 +1,7 @@
 {
   "name": "Barrel Blast",
   "short_name": "Barrel Blast",
-  "description": "3D physics shooting game: knock down barrel stacks, card houses and stone fortresses.",
+  "description": "3D physics game: throw things to knock down barrel stacks, card houses and stone fortresses.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
