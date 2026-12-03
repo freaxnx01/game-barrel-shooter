@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Settings: an "All weapons" (German "Alle Waffen") row at the top of the ⚙ panel shows or hides every weapon with one click; its box is ticked when all are shown, dashed when some are hidden, and unticking it hides all but the selected tool (at least one always stays); the group boxes work as before (#134)
 - Controls panel: a ? button in the top bar (and the `?` key or F1) opens the controls as a table grouped by Throwing, Camera, Special tools and Modes (with 🎲 random mode and 🏆 contest), in English and German, with touch gestures on a phone; the long hint text in the top left is gone, only a short "Click to throw · ? Controls" line fades out after a few seconds (#129)
 - Vases object (Stacks group): a 4-3-2-1 pyramid of ten large porcelain vases, blue-and-white, turquoise and terracotta, each row on a wooden board; they clink when they knock together; a vase that falls hard, or is hit by the Spyglass, the Laser, the Lightning or the Disruptor, shatters into shards with a clink, a gentle tip-over leaves it whole (#127)
 - Privacy notice (English and German): ⚙ settings → Privacy / Datenschutz opens a sheet that names Umami and the server location (Germany), says no cookies and no personal data are used and only page views are counted, and names the CDNs the code libraries come from (#123)
