@@ -90,6 +90,7 @@ export function createCrashcatBackend(cc) {
       userData: spec.userData,
       shape: spec.shape,             // the shape spec, read by the heavy net cloth for collision proxies (#70)
       frictionOverride: null,
+      collisionMask0: body.collisionMask ?? 0xffffffff,   // restored by resumeColliding (#143)
       _pos: { x: spec.position.x, y: spec.position.y, z: spec.position.z },
       _quat: { x: 0, y: 0, z: 0, w: 1 },
       get position() { syncTransform(this); return this._pos; },
@@ -196,6 +197,8 @@ export function createCrashcatBackend(cc) {
   // A body that collides with nothing (a stuck charge, #78): crashcat filters every pair by
   // (groupsA & maskB) && (groupsB & maskA) on each step, so a zero mask drops all its contacts.
   function stopColliding(h) { h.raw.collisionMask = 0; }
+  // the inverse (#143): the mask the body was created with, then wake it so the contacts return
+  function resumeColliding(h) { h.raw.collisionMask = h.collisionMask0; wake(h); }
 
   // ---- listener: material pairs + queued contact events ----
   // crashcat keeps using the bodies after the listener returns, so the game's
@@ -318,7 +321,7 @@ export function createCrashcatBackend(cc) {
     applyImpulse, applyForce,
     setFriction, restoreFriction,
     wake, isSleeping, setGravityFactor,
-    onCollide, stopColliding,
+    onCollide, stopColliding, resumeColliding,
     addDistanceJoint, addFixedJoint, removeJoint,
     addRopeJoint, jointForce, jointCount,
     destroy,
