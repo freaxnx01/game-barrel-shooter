@@ -18,6 +18,8 @@ const PAIRS = {
   'hud.blocksPulled': ['Blocks pulled', 'Klötze gezogen'],
   'hud.towerFell': ['Tower fell! {n} blocks pulled', 'Turm umgefallen! {n} Klötze gezogen'],
   'hud.shots': ['Shots: {n}', 'Schüsse: {n}'],
+  // badges (#120)
+  'badge.new': ['NEW', 'NEU'],
   // weapon and target groups
   'group.balls': ['Balls', 'Bälle'],
   'group.explosives': ['Explosives', 'Sprengstoff'],
