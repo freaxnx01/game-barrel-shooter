@@ -5,7 +5,7 @@ sees: the UI strings in `ui/strings.js`, hints, README, CHANGELOG, issue and PR 
 Specs and plans use the same words.
 
 **Rule: no martial words.** Barrel Blast is about knocking things over, not about fighting. The
-player **throws** a **tool** at a **target**, not "shoots a weapon". The one exception is the ⚙
+player **throws** a **tool** at an **object**, not "shoots a weapon". The one exception is the ⚙
 settings panel: "Waffen ausblenden / hide weapons" may stay there.
 
 Status: ✅ in use and stays · 🔁 decided, the UI still has to be changed · ❓ proposal, open for decision
@@ -14,15 +14,15 @@ Status: ✅ in use and stays · 🔁 decided, the UI still has to be changed · 
 
 | Concept | English | German | Avoid | Code name (unchanged) | Status |
 |---|---|---|---|---|---|
-| What gets knocked over (Barrels, Domino, Golden Gate …) | target | Ziel | object/Objekt (not used), enemy | `data-mode`, `targetMode`, `target.<id>` | ✅ |
+| What gets knocked over (Barrels, Domino, Golden Gate …) | object | Objekt | target/Ziel, enemy | `data-mode`, `targetMode`, `target.<id>` | 🔁 |
 | What the player uses (Basketball, Hammer, Lightning …) | tool | Werkzeug | weapon/Waffe, ammo/Munition, arsenal | `data-type`, `ammoType`, `#ammo`, `weapon.<id>` | 🔁 |
-| One piece of a target (a barrel, a block, a tile) | piece | Teil | casualty, kill | `barrels[]` | ✅ |
+| One piece of an object (a barrel, a block, a tile) | piece | Teil | casualty, kill | `barrels[]` | ✅ |
 | One use of a tool (counter) | try / tries | Versuch / Versuche | shot/Schuss, round | `shots` | 🔁 |
 | The action of using a tool | throw | werfen | shoot/schiessen, fire/feuern | — | 🔁 |
-| Pointing before the throw | aim | zielen | — | — | ✅ |
-| Target + tool together | pair | Paar | — | `nextPair()` | ✅ |
-| One target + tool in a duel round | combination | Kombination | battle, match-up | `match/rounds.js` | ❓ (or also "pair/Paar") |
-| A target counts as done | down (80 % down) | umgefallen (80 % umgefallen) | destroyed/zerstört, killed | `isDestroyed()` | 🔁 ("Destroyed!" banner) |
+| Pointing before the throw | aim | zielen (the verb stays, only the noun "Ziel" goes) | — | — | ✅ |
+| Object + tool together | pair | Paar | — | `nextPair()` | ✅ |
+| One object + tool in a duel round | combination | Kombination | battle, match-up | `match/rounds.js` | ❓ (or also "pair/Paar") |
+| An object counts as done | down (80 % down) | umgefallen (80 % umgefallen) | destroyed/zerstört, killed | `isDestroyed()` | 🔁 ("Destroyed!" banner) |
 | Two players against each other | duel | Duell | fight, battle, war | `DUEL`, `duel.*` | ❓ (alternative: "Wettkampf / contest") |
 
 ## Groups in the 💥 list
@@ -60,8 +60,8 @@ demolishing buildings is the game's theme.
 |---|---|---|---|
 | HUD counter | Shots: 3 / Schüsse: 3 | Tries: 3 / Versuche: 3 | 🔁 |
 | Jenga toggle | 🔫 Shoot / 🔫 Schiessen | 🎯 Throw / 🎯 Werfen | 🔁 |
-| Hints | "click to fire", "pick target and weapon" / "klicken zum Schiessen", "wählen Ziel und Waffe" | "click to throw", "pick target and tool" / "klicken zum Werfen", "wählen Ziel und Werkzeug" | 🔁 |
-| Random mode | "a random target and weapon" / "zufälliges Ziel und zufällige Waffe" | "a random target and tool" / "zufälliges Ziel und zufälliges Werkzeug" | 🔁 |
+| Hints | "click to fire", "pick target and weapon" / "klicken zum Schiessen", "wählen Ziel und Waffe" | "click to throw", "pick object and tool" / "klicken zum Werfen", "wählen Objekt und Werkzeug" | 🔁 |
+| Random mode | "a random target and weapon" / "zufälliges Ziel und zufällige Waffe" | "a random object and tool" / "zufälliges Objekt und zufälliges Werkzeug" | 🔁 |
 | Paint swatch | "every shot a different colour" / "jeder Schuss eine andere Farbe" | "every throw a different colour" / "jeder Wurf eine andere Farbe" | 🔁 |
 | Random/duel banner | 💥 Destroyed! / Zerstört! | 💥 Down! / Umgefallen! | ❓ |
 | Detonate charges | Detonate / zünden (Boom) | — (demolition) | ✅ |
