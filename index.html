@@ -461,6 +461,7 @@
     <button data-type="sniper"><span class="dot ico"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5" fill="none" stroke="#ffd76e" stroke-width="1.7"/><path d="M8 .8v3.4M8 11.8v3.4M.8 8h3.4M11.8 8h3.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="8" r="1.4" fill="#fff"/></svg></span><span class="nm" data-i18n="weapon.sniper">Spyglass</span> <span style="opacity:0.5">Q</span></button>
     <button data-type="beamer"><span class="dot ico" style="filter:drop-shadow(0 0 3px #bff6ff)"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="4.5" y="0.5" width="7" height="15" rx="3.5" fill="#bff6ff" opacity="0.28"/><path d="M8 1.5l1.3 2.7 2.7 1.3-2.7 1.3L8 9.5 6.7 6.8 4 5.5l2.7-1.3z" fill="#bff6ff"/><path d="M5.5 9.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" fill="#bff6ff"/><path d="M10.8 11l.6 1.3 1.3.6-1.3.6-.6 1.3-.6-1.3-1.3-.6 1.3-.6z" fill="#bff6ff"/></svg></span><span class="nm" data-i18n="weapon.beamer">Beamer</span> <span style="opacity:0.5">,</span></button>
     <button data-type="tractor"><span class="dot ico" style="filter:drop-shadow(0 0 3px #9fe8ff)"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1L2.5 10.5h11z" fill="#9fe8ff" opacity="0.45" stroke="#9fe8ff" stroke-width="1" stroke-linejoin="round"/><rect x="5.3" y="10" width="5.4" height="5" rx="0.6" fill="#c9a66b" stroke="#f5efe4" stroke-width="1"/></svg></span><span class="nm" data-i18n="weapon.tractor">Tractor beam</span> <span style="opacity:0.5">I</span></button>
+    <button data-type="gravity"><span class="dot ico" style="filter:drop-shadow(0 0 3px #8a5cff)"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><ellipse cx="8" cy="8" rx="7" ry="3.2" fill="none" stroke="#c9b8ff" stroke-width="1.2" transform="rotate(-20 8 8)"/><path d="M8 2.2a5.8 5.8 0 0 1 5.8 5.8M8 13.8A5.8 5.8 0 0 1 2.2 8" fill="none" stroke="#8a5cff" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="8" r="3" fill="#1a0f2e" stroke="#8a5cff" stroke-width="1.3"/></svg></span><span class="nm" data-i18n="weapon.gravity">Gravity well</span> <span style="opacity:0.5">.</span></button>
   </div>
 </div>
 <div class="hint" id="hint"><span data-i18n="hint.short">Click to throw · ? Controls</span></div>
@@ -742,6 +743,7 @@ import { CHARGE, chargeLaunch, chargeStickPlan, chargeReach, chargeOutOfRange, f
 import { BEAMER, beamPhase, beamScale, landingPoint, sparkAlpha } from './weapons/beamer.js';
 import { TRACTOR, grabDistance, beamEnd, reelDistance, tractorForce, beamOpacity } from './weapons/tractor.js';
 import { createTractorHum } from './audio/tractor-hum.js';
+import { WELL, wellRamp, wellDone, wellPull, spawnParticle, spiralStep } from './weapons/gravity-well.js';
 import { NET, netLaunch, selectCaught, centroid, pullForce, isReeledIn, strandOffsets, openScale } from './weapons/net.js';
 import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorner } from './weapons/cloth.js';
 import { createBarrelSupport } from './targets/barrel-support.js';
@@ -2167,6 +2169,7 @@ function buildTargets() {
   clearTargets();
   for (const h of hurricanes) scene.remove(h.group);
   hurricanes.length = 0;
+  clearWells();
   const cfg = camCfg[targetMode];
   TSCALE = ['barrels', 'woodbarrels', 'cards', 'fortress', 'colosseum', 'jenga'].includes(targetMode) ? 1 : 2;
   const camScale = TSCALE === 1 ? 1 : 1.5;
@@ -2301,6 +2304,7 @@ const hammerHeadMatl = new THREE.MeshStandardMaterial({ color: '#4a4e55', roughn
 const hammerHandleMatl = new THREE.MeshStandardMaterial({ color: '#8a5a34', roughness: 0.8 });
 const bolts = [];
 const hurricanes = [];
+const wells = [];   // running gravity wells (#145)
 const balls = []; // {body, mesh, born, type, exploded}
 
 let ammoType = 'basketball';
@@ -2675,6 +2679,7 @@ function shootBall(dir, power) {
   if (type === 'laser') { fireLaser(); shots++; updateHud(); return; }
   if (type === 'disruptor') { disruptorBlast(); shots++; updateHud(); return; }
   if (type === 'beamer') { beamPiece(); return; }   // counts a try only on a hit (#143)
+  if (type === 'gravity') { spawnGravityWell(); shots++; updateHud(); return; }   // one try per click, also on a ground point (#145)
   if (type === 'tire') { shootTire(dir, power); return; }
   if (isRemoteType(type) && !canPlaceRemote(armedRemotes(balls).length, maxRemoteFor(targetMode))) return;   // cap: 6 armed, 12 on the demolition block (#99)
   // the sniper tracer starts low-right in view, so its streak is seen from the side (#36)
@@ -3647,6 +3652,84 @@ function spawnHurricane() {
   playWind(6);
 }
 
+// ---------- Gravity well (#145): a vortex above the aim point draws every body in reach together, then lets go ----------
+function aimPoint() {   // the hit on a piece, else where the aim ray meets the ground (as in disruptorBlast)
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hit = raycaster.intersectObjects(barrels.map(b => b.mesh), true)[0];
+  if (hit) return hit.point.clone();
+  const r = raycaster.ray;
+  const t = r.direction.y !== 0 ? -r.origin.y / r.direction.y : 30;
+  return r.origin.clone().add(r.direction.clone().multiplyScalar(Math.max(t, 1)));
+}
+function additive(color, opacity, extra = {}) {
+  return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, ...extra });
+}
+function spawnGravityWell() {
+  const S = TSCALE, p = aimPoint();
+  const centre = { x: p.x, y: p.y + WELL.lift * S, z: p.z };
+  const group = new THREE.Group();
+  group.position.set(centre.x, centre.y, centre.z);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.3 * S, 20, 14), new THREE.MeshBasicMaterial({ color: '#000000' }));
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(0.4 * S, 20, 14), additive('#a27bff', 0, { side: THREE.BackSide }));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.8 * S, 20, 14), additive('#5a2dff', 0, { side: THREE.BackSide }));   // soft violet glow around the core
+  const rings = [1.2, 1.8].map((r, i) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * S, 0.05 * S, 8, 48), additive(i ? '#7a45ff' : '#a27bff', 0));
+    ring.rotation.x = 1.2 + i * 0.5;
+    return ring;
+  });
+  const parts = Array.from({ length: WELL.particles }, () => spawnParticle(Math.random, S));
+  for (const q of parts) q.r = 0.3 * S + Math.random() * (q.r - 0.3 * S);   // spread over the disc, so the first frames already show a spiral, not one ring
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(WELL.particles * 3), 3));
+  const spiral = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#a77dff', size: 0.09 * S, transparent: true, opacity: 0, depthWrite: false }));   // normal blending: additive turns them white over the bright ground
+  spiral.frustumCulled = false;
+  const light = new THREE.PointLight('#8a5cff', 0, 2 * WELL.radius * S);
+  group.add(core, rim, halo, ...rings, spiral, light);
+  scene.add(group);
+  wells.push({ group, rim, halo, rings, spiral, parts, light, centre, age: 0, S });
+  playGravityDrone(WELL.duration);
+}
+function pullIntoWell(w, ramp) {
+  for (const body of phys.bodies()) {
+    if (body.mass <= 0) continue;
+    const f = wellPull(w.centre, body.position, body.mass, w.S, ramp);
+    if (!f) continue;
+    phys.wake(body);
+    phys.applyForce(body, f.x, f.y, f.z);
+    const v = phys.getVelocity(body);
+    phys.setVelocity(body, v.x * WELL.damping, v.y * WELL.damping, v.z * WELL.damping);
+  }
+}
+function drawWell(w, dt, ramp) {
+  w.rim.material.opacity = 0.9 * ramp;
+  w.halo.material.opacity = 0.35 * ramp;
+  w.rings[0].rotation.z += 1.6 * dt; w.rings[1].rotation.z -= 1.1 * dt;
+  for (const r of w.rings) r.material.opacity = 0.8 * ramp;
+  const a = w.spiral.geometry.attributes.position.array;
+  for (let i = 0; i < w.parts.length; i++) {   // in place: no allocation per frame
+    const p = spiralStep(w.parts[i], dt, w.S, Math.random, w.parts[i]);
+    a[i * 3] = Math.cos(p.a) * p.r; a[i * 3 + 1] = p.y; a[i * 3 + 2] = Math.sin(p.a) * p.r;
+  }
+  w.spiral.geometry.attributes.position.needsUpdate = true;
+  w.spiral.material.opacity = 0.9 * ramp;
+  w.light.intensity = 8 * ramp;
+}
+function removeWell(w) {
+  scene.remove(w.group);
+  w.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+}
+function updateWells(dt) {
+  for (let i = wells.length - 1; i >= 0; i--) {
+    const w = wells[i];
+    w.age += dt;
+    if (wellDone(w.age)) { removeWell(w); wells.splice(i, 1); continue; }
+    const ramp = wellRamp(w.age);
+    pullIntoWell(w, ramp);
+    drawWell(w, dt, ramp);
+  }
+}
+function clearWells() { for (const w of wells) removeWell(w); wells.length = 0; }
+
 function playWind(dur) {
   const ac = ctx(), t = ac.currentTime;
   const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
@@ -3664,6 +3747,26 @@ function playWind(dur) {
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(ac.sfxOut);
   src.start(t);
+}
+
+function playGravityDrone(dur) {   // a sinking sine with a swell of filtered noise, in and out with the well's ramps
+  const ac = ctx(), t = ac.currentTime;
+  const o = ac.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(38, t + dur);
+  const og = ac.createGain();
+  og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.5, t + WELL.rampIn);
+  og.gain.setValueAtTime(0.5, t + dur - WELL.rampOut); og.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(og).connect(ac.sfxOut); o.start(t); o.stop(t + dur + 0.05);
+  const buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(140, t + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + WELL.rampIn);
+  g.gain.setValueAtTime(0.25, t + dur - WELL.rampOut); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(ac.sfxOut); src.start(t);
 }
 
 function playThunder() {
@@ -4109,7 +4212,7 @@ addEventListener('keydown', (e) => {
 });
 recBtn.addEventListener('click', () => { recBtn.blur(); toggleRecord(); });   // blur: a later Space (Pull) must not click the button again
 if (devAudio) window.__bsBridge = {   // ?dev=1: Golden Gate checks (#116): counts for the reset leak check, screen point of a piece to aim at
-  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, held: tractorLink ? barrels.indexOf(tractorLink.rec) : null, strain: tractorLink ? tractorLink.strain : null, reach: tractorLink ? tractorLink.dist : null, shards: shards.length, transits: transits.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
+  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, held: tractorLink ? barrels.indexOf(tractorLink.rec) : null, strain: tractorLink ? tractorLink.strain : null, reach: tractorLink ? tractorLink.dist : null, shards: shards.length, wells: wells.length, transits: transits.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
   aim: (i, dy = 0, dz = 0) => { const p = new THREE.Vector3().copy(barrels[i].body.position).add({ x: 0, y: dy, z: dz }).project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; },
 };
 if (devAudio) window.__bsRec = { start: startRecord, stop: stopRecord, state: () => ({ state: REC.state, bytes: REC.chunks.reduce((n, c) => n + c.size, 0) }) };   // ?dev=1: headless checks
@@ -4425,6 +4528,7 @@ function reset() {
   balls.length = 0;
   for (const h of hurricanes) scene.remove(h.group);
   hurricanes.length = 0;
+  clearWells();
   jengaOver = false;
   buildTargets(); // full rebuild — restores frozen state for cards
   shots = 0;
@@ -4475,6 +4579,7 @@ addEventListener('keydown', (e) => {
   if (k === 'n') pickAmmo('net');
   if (k === ',') pickAmmo('beamer');   // #143
   if (k === 'i') pickAmmo('tractor');  // #144
+  if (k === '.') pickAmmo('gravity');  // #145
   if (e.key === ' ' && (harpoonLink || netLink || tractorLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
 });
 addEventListener('keyup', (e) => {
@@ -6083,6 +6188,7 @@ function animate() {
 
   if (transits.length) updateBeamer(dt);
 
+  if (wells.length) updateWells(dt);
   // lightning bolts fade out
   for (let i = bolts.length - 1; i >= 0; i--) {
     const bo = bolts[i];

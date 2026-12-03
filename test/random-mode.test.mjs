@@ -109,6 +109,9 @@ test('RANDOM_ExcludedWeapons_AreRealWeaponButtons', () => {
 test('RANDOM_ExcludedWeapons_TractorBeamNeedsTheButtonHeld', () => {
   assert.deepEqual(RANDOM.excludedWeapons, ['paintball', 'magneto', 'harpoon', 'net', 'tractor']);
 });
+test('weaponPool_GravityWell_StaysInThePool', () => {   // #145: one click brings an object down
+  assert.ok(weaponPool(['lightning', 'tractor', 'gravity']).includes('gravity'));
+});
 test('RANDOM_Threshold_NinetyPercent', () => assert.equal(RANDOM.threshold, 0.9));   // #135 (was 0.8)
 // wiring in index.html (review on PR #121)
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

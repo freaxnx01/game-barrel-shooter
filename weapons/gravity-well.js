@@ -33,11 +33,15 @@ export function wellPull(centre, pos, mass, S, ramp) {
   return { x: dx * a, y: dy * a, z: dz * a };
 }
 
-// particles spiral in: { r, a, y } around the centre (y relative)
-export function spawnParticle(rng, S) {
-  return { r: 0.8 * WELL.radius * S, a: rng() * 2 * Math.PI, y: (rng() * 2 - 1) * S };
+// particles spiral in: { r, a, y } around the centre (y relative). With `out` the result is
+// written into it (it may be `p` itself), so the game loop allocates nothing per frame.
+export function spawnParticle(rng, S, out = {}) {
+  out.r = 0.8 * WELL.radius * S; out.a = rng() * 2 * Math.PI; out.y = (rng() * 2 - 1) * S;
+  return out;
 }
-export function spiralStep(p, dt, S, rng) {
-  if (p.r < 0.3 * S) return spawnParticle(rng, S);
-  return { r: p.r * 0.985, a: p.a + 3 * dt, y: p.y * (1 - 2 * dt) };
+export function spiralStep(p, dt, S, rng, out = {}) {
+  if (p.r < 0.3 * S) return spawnParticle(rng, S, out);
+  const r = p.r * 0.985, a = p.a + 3 * dt, y = p.y * (1 - 2 * dt);
+  out.r = r; out.a = a; out.y = y;
+  return out;
 }

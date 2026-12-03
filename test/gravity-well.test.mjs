@@ -33,3 +33,11 @@ test('spiralStep_ShrinksAndTurns_RespawnsAtTheCore', () => {
   const q = spiralStep({ r: 0.5, a: 1, y: 0 }, 1 / 60, 2, () => 0.5);
   close(q.r, 0.8 * WELL.radius * 2);
 });
+test('spiralStep_WithOut_WritesIntoItAndReturnsIt', () => {   // no per-frame allocation in the game loop
+  const out = { r: 0, a: 0, y: 0 };
+  const p = { r: 4, a: 0, y: 1 };
+  assert.equal(spiralStep(p, 1 / 60, 2, () => 0, p), p);
+  close(p.r, 4 * 0.985); close(p.a, 3 / 60);
+  const q = spiralStep({ r: 0.5, a: 1, y: 0 }, 1 / 60, 2, () => 0.5, out);
+  assert.equal(q, out); close(out.r, 0.8 * WELL.radius * 2); close(out.a, Math.PI);
+});

@@ -31,7 +31,7 @@ test('helpRows_EveryStringKey_InBothLocales', () => {
 });
 test('helpRows_Desk_NamesTheKeys', () => {
   const keys = literalKeys('desk');
-  for (const k of ['K', 'O', 'P', 'R', '§', '?', 'F1', ',']) assert.ok(keys.includes(k), k);
+  for (const k of ['K', 'O', 'P', 'R', '§', '?', 'F1', ',', '.']) assert.ok(keys.includes(k), k);
 });
 test('helpRows_Touch_NoKeyboardKeys', () => {
   const keys = literalKeys('touch');
