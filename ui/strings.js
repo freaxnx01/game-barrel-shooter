@@ -213,6 +213,11 @@ const PAIRS = {
   'duel.cellMiss': ['✗ {pct} %', '✗ {pct} %'],
   'hint.duel.desk': ['🏆 (top bar) = contest: two players, the same object and tool, 5–10 pairs', '🏆 (oben) = Wettkampf: zwei Spieler, gleiches Objekt und gleiches Werkzeug, 5–10 Paare'],
   'hint.duel.touch': ['🏆 starts a contest for two', '🏆 startet einen Wettkampf zu zweit'],
+  // online contest (#122 phase 3): the funny default names, `|`-separated (net/netnames.js parsePool)
+  'net.funnyNames': [
+    'Barrel Barry|Domino Dora|Wobbly Wanda|Tumbling Tim|Rolling Rosa|Bouncy Bella|Clumsy Carl|Tippy Toni|Kaboom Kim|Rumble Ronny|Topple Tess|Dizzy Dan|Crumble Cleo|Wiggly Will',
+    'Fass-Fritz|Domino-Doris|Wackel-Walter|Kipp-Karl|Kugel-Kurt|Rumpel-Rita|Plumps-Paul|Purzel-Peter|Hüpf-Heidi|Kawumm-Klara|Schwups-Susi|Bröckel-Ben|Roll-Rosi|Wirbel-Willi',
+  ],
 };
 
 export const LANGS = ['en', 'de'];
