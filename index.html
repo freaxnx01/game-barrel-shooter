@@ -531,6 +531,7 @@
       <button data-mode="cones" data-i18n="target.cones">Cones</button>
       <button data-mode="tyres" data-i18n="target.tyres">Tyre Wall</button>
       <button data-mode="domino" data-i18n="target.domino">Domino</button>
+      <button data-mode="vases" data-i18n="target.vases">Vases</button>
     </div>
   </div>
   <div class="target-group">
@@ -607,6 +608,7 @@ import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
+import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents } from './targets/vases.js';
 import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
@@ -1595,6 +1597,102 @@ function setupDomino() {
   }
 }
 
+// Porcelain vases on wooden boards (#127): a lathe of VASE.profile per vase, the hull body with the
+// same origin (the centre); three looks in turn. Boards are dynamic boxes outside barrels[], so
+// the counter counts vases only; they are synced in updateVases and removed in clearVases.
+// the drawn lathe follows a smooth spline through VASE.profile (the hull keeps the six stations),
+// spaced by arc length so the texture is not stretched on the belly
+const vaseGeo = (() => {
+  const curve = new THREE.SplineCurve(VASE.profile.map(([r, y]) => new THREE.Vector2(r, y)));
+  const g = new THREE.LatheGeometry(curve.getSpacedPoints(48), 32);
+  g.translate(0, -VASE.height / 2, 0);
+  return g;
+})();
+// blue-and-white (canvas top = lip, bottom = foot): cobalt rim, a scalloped collar on the shoulder,
+// four flowers on vines around the belly, lotus panels above the foot
+function makeMingTexture() {
+  const W = 256, c = document.createElement('canvas');
+  c.width = W; c.height = W;
+  const g = c.getContext('2d');
+  const cobalt = '#1d3a8a', wash = '#4a6fc0';
+  g.fillStyle = '#f6f3ea'; g.fillRect(0, 0, W, W);
+  g.fillStyle = cobalt;
+  for (const [y, h] of [[0, 12], [18, 3], [66, 3], [196, 3], [244, 12]]) g.fillRect(0, y, W, h);
+  g.strokeStyle = cobalt; g.lineWidth = 3;
+  for (let i = 0; i < 8; i++) {   // collar: hanging scallops with a dot each
+    g.beginPath(); g.arc(16 + i * 32, 24, 13, 0, Math.PI); g.stroke();
+    g.beginPath(); g.arc(16 + i * 32, 46, 4, 0, Math.PI * 2); g.fill();
+  }
+  g.lineWidth = 2.5;   // a wavy vine around the belly
+  g.beginPath();
+  for (let x = 0; x <= W; x += 4) { const y = 132 + 26 * Math.sin((x / W) * Math.PI * 8); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  for (let i = 0; i < 4; i++) {   // flowers: washed petals, cobalt outline and heart
+    const cx = 32 + i * 64, cy = 106;
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      g.beginPath(); g.ellipse(cx + 13 * Math.cos(a), cy + 13 * Math.sin(a), 10, 6, a, 0, Math.PI * 2);
+      g.fillStyle = wash; g.fill(); g.strokeStyle = cobalt; g.lineWidth = 1.5; g.stroke();
+    }
+    g.fillStyle = cobalt; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill();
+    for (const [dx, dy] of [[32, 66], [-6, 70]]) {   // leaves on the vine below
+      g.beginPath(); g.ellipse(cx + dx, cy + dy, 9, 4, 0.6, 0, Math.PI * 2); g.fillStyle = wash; g.fill();
+    }
+  }
+  g.fillStyle = cobalt;
+  for (let i = 0; i < 8; i++) {   // lotus panels: pointed arches over the foot band
+    const x = i * 32;
+    g.beginPath(); g.moveTo(x + 3, 242); g.quadraticCurveTo(x + 4, 212, x + 16, 204); g.quadraticCurveTo(x + 28, 212, x + 29, 242); g.closePath();
+    g.lineWidth = 2.5; g.strokeStyle = cobalt; g.stroke();
+    g.beginPath(); g.arc(x + 16, 228, 4, 0, Math.PI * 2); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+// glossy glaze: a clear coat over the colour gives the porcelain its highlights without an environment map;
+// double-sided so the open lip shows the inside, back faces cast the shadow (no acne on the belly)
+const glaze = { roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide, shadowSide: THREE.BackSide };
+const vaseMatls = {
+  ming: new THREE.MeshPhysicalMaterial({ map: makeMingTexture(), ...glaze }),
+  turquoise: new THREE.MeshPhysicalMaterial({ color: '#2aa7a0', ...glaze }),
+  terracotta: new THREE.MeshPhysicalMaterial({ color: '#b5593a', ...glaze, roughness: 0.4 }),
+};
+const boardMatl = new THREE.MeshStandardMaterial({ color: '#8a5a2b', roughness: 0.85 });
+const vases = [], vaseBoards = [];
+function setupVases() {
+  const S = TSCALE;
+  const hull = { kind: 'hull', points: vaseHullPoints().map(v => v * S), halfExtents: vaseHalfExtents().map(v => v * S) };
+  for (const v of vaseLayout()) {
+    const mesh = new THREE.Mesh(vaseGeo, vaseMatls[v.look]);
+    mesh.scale.setScalar(S);
+    addTargetBody(hull, mesh, VASE.mass, [v.x * S, v.y * S, v.z * S], null, 'porcelain', 'porcelain');
+    const rec = barrels[barrels.length - 1];
+    rec.look = v.look;
+    vases.push(rec);
+  }
+  for (const b of boardLayout()) {
+    const body = phys.addBody({
+      shape: { kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] }, mass: BOARD.mass, material: 'stone', startAsleep: true,
+      position: { x: b.x * S, y: b.y * S, z: b.z * S }, linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+    });
+    addImpactSound(body, 'wood');
+    const mesh = new THREE.Mesh(unitBoxGeo, boardMatl);
+    mesh.scale.set(2 * b.hx * S, 2 * b.hy * S, 2 * b.hz * S);
+    mesh.position.copy(body.position);
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    vaseBoards.push({ body, mesh });
+  }
+}
+function updateVases() {
+  for (const b of vaseBoards) { b.mesh.position.copy(b.body.position); b.mesh.quaternion.copy(b.body.quaternion); }
+}
+function clearVases() {
+  for (const b of vaseBoards) { phys.removeBody(b.body); scene.remove(b.mesh); }
+  vaseBoards.length = vases.length = 0;   // the vase bodies themselves go with barrels[] in clearTargets
+}
+
 // Tower Bridge (#116): light Portland stone, blue steel leaves and walkways; turret and roof spikes are
 // mesh-only pyramids on box bodies
 const bridgeStoneMatls = ['#cfc5b2', '#c3b9a5', '#d8cfbd'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
@@ -1792,6 +1890,7 @@ let targetMode = 'barrels';
 const targetEl = document.getElementById('target');
 function clearTargets() {
   clearBridge();   // rope joints before the bodies they tie (#116)
+  clearVases();
   for (const b of barrels) { phys.removeBody(b.body); scene.remove(b.mesh); }
   barrels.length = 0;
   impactThrottle.reset();
@@ -1815,6 +1914,7 @@ const camCfg = {
   cones:     { r: 7.5,  ty: 1.0, tz: -6.3, plat: false, build: setupCones },
   tyres:     { r: 9,    ty: 0.8, tz: -5.7, plat: false, build: setupTyres },
   domino:    { r: 12,   ty: 0.6, tz: -5.9, plat: false, build: setupDomino },
+  vases:     { r: 6,    ty: 1.0, tz: -6, plat: false, build: setupVases },
   cylinder:  { r: 22,   ty: 3.5, tz: -6, plat: false, build: setupCylinder },
   spiraltower:     { r: 26, ty: 6,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.spiralTower(), -6) },
   frametower:      { r: 22, ty: 4,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.frameTower(), -6) },
@@ -3419,6 +3519,21 @@ function playPinClack(out) {
   }
   noiseHit(ac, out, t, 0.02, 'bandpass', 3000, 1.2, 0.8);
 }
+function playPorcelainClink(out) {
+  const ac = ctx(), t = ac.currentTime;
+  // thin porcelain: a short, high ring of three inharmonic partials and a tiny tick
+  const base = 2200 + Math.random() * 500;
+  for (const [ratio, amp, dec] of [[1, 0.5, 0.18], [1.62, 0.3, 0.12], [2.9, 0.2, 0.07]]) {
+    const o = ac.createOscillator();
+    o.type = 'sine'; o.frequency.value = base * ratio;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(amp, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dec);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + dec + 0.03);
+  }
+  noiseHit(ac, out, t, 0.015, 'bandpass', 5000, 1.5, 0.5);
+}
 function playCardRustle(out) {
   const ac = ctx(), t = ac.currentTime;
   // soft flick: two or three quick, airy noise brushes
@@ -3441,6 +3556,7 @@ const IMPACT_VOICES = {
   pin: playPinClack,
   card: playCardRustle,
   rubber: playRubberThud,
+  porcelain: playPorcelainClink,
 };
 const impactGains = new Map();   // voice id → its gain node, so the throttle can cut it
 const devAudio = new URLSearchParams(location.search).get('dev') === '1' ? (window.__bsAudio = { impacts: [], hum: [] }) : null;
@@ -4626,6 +4742,7 @@ function animate() {
   if (isDemolitionMode(targetMode)) updateDemolition();
   if (isBridgeMode(targetMode)) updateBridges();
   if (debris.length || dusts.length) updateDebris(dt);
+  if (vaseBoards.length) updateVases(dt);
 
   // sync barrels + detect knocked-over
   let changed = false;
