@@ -286,3 +286,15 @@ test('newOnly_NoOrThrowingStore_OffAndNoThrow', () => {
   assert.doesNotThrow(() => saveNewOnly(bad, true));
   assert.doesNotThrow(() => saveNewOnly(null, true));
 });
+// Next pair: skips the current pair under the same rules, keeps the mode, also during the settle wait
+test('indexHtml_RandomMenu_NextPairButtonHiddenWhenOff', () => {
+  const menu = /<div id="random-menu"[\s\S]*?<\/div>/.exec(html)[0];
+  assert.match(menu, /<button id="random-next" type="button" role="menuitem" data-i18n="random\.next" hidden>Next pair<\/button>/);
+  assert.match(fnBody('paintRandomButton'), /document\.getElementById\('random-next'\)\.hidden = !randomMode;/);
+});
+test('indexHtml_RandomNext_CancelsTheWaitAndDrawsANewPair', () => {
+  const body = fnBody('skipRandomPair');
+  assert.match(body, /if \(!randomMode\) return;/);
+  assert.ok(body.indexOf('cancelRandomRound()') < body.indexOf('nextRandomPair()'), 'cancel the settle or banner, then draw');
+  assert.ok(!body.includes('stopRandomMode'), 'stays in the mode');
+});

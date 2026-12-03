@@ -112,3 +112,9 @@ test('STRINGS_RandomMenu_DeAndEn', () => {
     assert.ok(STRINGS.en[key] && STRINGS.de[key], key);
   }
 });
+test('STRINGS_RandomNext_DeAndEn', () => {
+  assert.equal(STRINGS.en['random.next'], 'Next pair');
+  assert.equal(STRINGS.de['random.next'], 'Nächstes Paar');
+  assert.match(STRINGS.en['help.tx.random'], /Next pair/);
+  assert.match(STRINGS.de['help.tx.random'], /Nächstes Paar/);
+});

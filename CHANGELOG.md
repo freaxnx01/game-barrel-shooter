@@ -7,7 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
-- Random mode menu: 🎲 opens a small menu with Both random, Random tool (the object stays), Random object (the tool stays) and Off; picking the fixed side yourself changes it and the mode keeps running, the 🎲 button shows which side is random (#136)
+- Random mode menu: 🎲 opens a small menu with Both random, Random tool (the object stays), Random object (the tool stays) and Off; picking the fixed side yourself changes it and the mode keeps running, the 🎲 button shows which side is random; Next pair skips a pair that is too hard, also while "Down!" is still waiting (#136)
 - New objects only: a switch in the 🎲 menu limits the random objects to those added in the last 30 days, tried or not; without new objects it is greyed out (#137)
 - Controls panel: a ? button in the top bar (and the `?` key or F1) opens the controls as a table grouped by Throwing, Camera, Special tools and Modes (with 🎲 random mode and 🏆 contest), in English and German, with touch gestures on a phone; the long hint text in the top left is gone, only a short "Click to throw · ? Controls" line fades out after a few seconds (#129)
 - Vases object (Stacks group): a 4-3-2-1 pyramid of ten large porcelain vases, blue-and-white, turquoise and terracotta, each row on a wooden board; they clink when they knock together; a vase that falls hard, or is hit by the Spyglass, the Laser, the Lightning or the Disruptor, shatters into shards with a clink, a gentle tip-over leaves it whole (#127)

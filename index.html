@@ -198,6 +198,8 @@
   #random-menu[hidden] { display: none; }
   #random-menu button { font: inherit; color: inherit; text-align: left; background: rgba(245,239,228,0.06); border: 1px solid rgba(245,239,228,0.2); border-radius: 6px; padding: 8px 10px; min-height: 40px; cursor: pointer; touch-action: manipulation; }
   #random-menu button:hover { background: rgba(245,239,228,0.18); }
+  #random-menu #random-next { font-weight: 700; margin-bottom: 2px; }
+  #random-menu button[hidden] { display: none; }
   #random-menu button[aria-checked="true"] { background: rgba(245,239,228,0.28); border-color: rgba(245,239,228,0.7); }
   .random-new { display: flex; align-items: center; gap: 8px; padding: 8px 6px 4px; margin-top: 2px; border-top: 1px solid rgba(245,239,228,0.2); cursor: pointer; }
   .random-new input { width: 18px; height: 18px; flex: none; accent-color: #f5efe4; }
@@ -460,6 +462,7 @@
 <div id="random-msg" role="status" aria-live="polite" hidden></div>
 <!-- the 🎲 menu (#136): which side is random, or off; New objects only (#137) -->
 <div id="random-menu" role="menu" aria-label="Random mode" data-i18n-aria="random.menu" hidden>
+  <button id="random-next" type="button" role="menuitem" data-i18n="random.next" hidden>Next pair</button>
   <button type="button" role="menuitemradio" aria-checked="false" data-vary="both" data-i18n="random.both">Both random</button>
   <button type="button" role="menuitemradio" aria-checked="false" data-vary="tool" data-i18n="random.tool">Random tool</button>
   <button type="button" role="menuitemradio" aria-checked="false" data-vary="object" data-i18n="random.object">Random object</button>
@@ -4544,6 +4547,7 @@ function paintRandomButton() {
   randomBtn.title = tr(randomMode ? `random.on.${randomVary}` : 'random.title');
   const current = randomMode ? randomVary : 'off';
   for (const b of randomMenu.querySelectorAll('button[data-vary]')) b.setAttribute('aria-checked', String(b.dataset.vary === current));
+  document.getElementById('random-next').hidden = !randomMode;
 }
 function paintNewOnly() {
   const any = hasNewObjects(shownTargets(), { today: todayIso(), added: TARGETS_ADDED });
@@ -4578,11 +4582,19 @@ function randomManualPick(side) {
   if (manualPickEnds(randomVary, side)) { stopRandomMode(); return; }
   cancelRandomRound();
 }
-// the fastest piece's linear speed; a sleeping body counts as still (#135)
+// Next pair: another pair under the same rules (variant, no repeats, New objects only); a running
+// settle or "Down!" banner of the old pair is dropped
+function skipRandomPair() {
+  if (!randomMode) return;
+  cancelRandomRound();
+  nextRandomPair();
+}
+// the fastest piece's linear speed; a sleeping body counts as still, one that fell off the world
+// (y < -5, as for the harpoon) never comes to rest and does not count either (#135)
 function piecesMaxSpeed() {
   let max = 0;
   for (const b of barrels) {
-    if (phys.isSleeping(b.body)) continue;
+    if (phys.isSleeping(b.body) || b.body.position.y < -5) continue;
     const v = phys.getVelocity(b.body);
     max = Math.max(max, Math.hypot(v.x, v.y, v.z));
   }
@@ -4632,6 +4644,11 @@ randomBtn.addEventListener('click', () => {
   if (randomMenu.hidden) openRandomMenu(); else closeRandomMenu();
   randomBtn.blur();   // Space/Enter must not re-trigger it
 });
+document.getElementById('random-next').addEventListener('click', (e) => {
+  closeRandomMenu();
+  skipRandomPair();
+  e.currentTarget.blur();
+});
 randomMenu.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-vary]');
   if (!btn) return;
@@ -4649,6 +4666,7 @@ addEventListener('pointerdown', (e) => {
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !randomMenu.hidden) closeRandomMenu(); });
 addEventListener('resize', () => { if (!randomMenu.hidden) placeRandomMenu(); });
+if (devAudio) window.__bsRandom = { state: () => ({ on: randomMode, vary: randomVary, settling: Boolean(randomSettle), advancing: randomAdvancing, newOnly: randomNewOnly, target: targetMode, weapon: ammoType, down: barrels.filter((b) => b.down).length, total: barrels.length, maxSpeed: piecesMaxSpeed() }) };   // ?dev=1: headless checks
 
 // ---------- Canvas capture (#122): WebGL pixels are only readable right after the render ----------
 let captureWanted = null;
