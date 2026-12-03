@@ -31,6 +31,7 @@ export const WEAPONS_ADDED = Object.freeze({
   cutcharge: '2026-11-26',
   beamer: '2026-12-03',
   tractor: '2026-12-03',
+  gravity: '2026-12-03',
 });
 
 // 'YYYY-MM-DD' -> whole UTC days since the epoch; NaN for anything else

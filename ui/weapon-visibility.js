@@ -8,7 +8,7 @@ export const WEAPON_GROUPS = Object.freeze([
   { id: 'explosives', weapons: ['bomb', 'grenade', 'paintball', 'dynamite', 'remotecharge', 'cutcharge', 'timedcharge'] },
   { id: 'heavy', weapons: ['wrecking', 'hammer', 'spear', 'tire', 'anchor', 'crt'] },
   { id: 'launchers', weapons: ['catapult', 'slingshot', 'f16', 'harpoon', 'net'] },
-  { id: 'powers', weapons: ['lightning', 'hurricane', 'magneto', 'laser', 'disruptor', 'sniper', 'beamer', 'tractor'] },
+  { id: 'powers', weapons: ['lightning', 'hurricane', 'magneto', 'laser', 'disruptor', 'sniper', 'beamer', 'tractor', 'gravity'] },
 ]);
 export const WEAPON_IDS = Object.freeze(WEAPON_GROUPS.flatMap((g) => g.weapons));
 const KNOWN = new Set(WEAPON_IDS);

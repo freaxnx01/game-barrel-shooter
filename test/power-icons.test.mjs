@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const POWERS = ['lightning', 'hurricane', 'magneto', 'laser', 'disruptor', 'sniper', 'beamer', 'tractor'];
+const POWERS = ['lightning', 'hurricane', 'magneto', 'laser', 'disruptor', 'sniper', 'beamer', 'tractor', 'gravity'];
 const BALLS = ['basketball', 'soccerball', 'tennisball', 'bowlingball', 'cannonball', 'medball', 'football'];
 
 const buttonInner = (type) => {
