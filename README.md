@@ -1,7 +1,7 @@
 # Barrel Blast 🛢️💥
 
-A browser-based **3D physics shooting game**. Aim with the mouse and fire projectiles at
-destructible targets — from a barrel pyramid and a house of cards to stone fortresses,
+A browser-based **3D physics game**. Aim with the mouse and throw tools at
+objects that fall over — from a barrel pyramid and a house of cards to stone fortresses,
 matchstick towers, and bowling pins — with realistic rigid-body physics, structural-collapse
 simulation, synthesized sound effects, and a score counter.
 
@@ -15,21 +15,21 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 
 | Action | Control |
 | --- | --- |
-| **Aim** | Move the mouse — the projectile fires toward the cursor |
-| **Fire** | Hold left mouse button to charge power, release to shoot |
+| **Aim** | Move the mouse — the tool flies toward the cursor |
+| **Throw** | Hold left mouse button to charge power, release to throw |
 | **Orbit camera** | Right-click + drag, arrow keys, or the pad bottom-right (hold to keep turning); scroll wheel (about 10 % of the distance per notch, so it is quick far out) or the pad's `+`/`−` to zoom. On a Chromebook touchpad, Alt + press and drag works as right-drag |
-| **Switch ammo** | The 💥 button top-left opens the weapon list (🎯 for targets), or keys `1`–`9`, `0`, plus `S` (soccerball), `P` (paintball; `P` again cycles the colour; picking Paintball in the list keeps it open for the colour swatches, and the dot next to 💥 shows the colour and cycles it), `L` (lightning), `U` (hurricane), `M` (magneto), `G` (grenade), `H` (hammer), `T` (tractor tire), `F` (American football), `B` (remote charge), `Y` (cutting charge), `Z` (timed charge), `N` (heavy net) · ⚙ (top left, next to 💥) opens the settings: tick or untick any weapon, or a whole group, to show or hide it in the list; a hidden weapon's key does nothing, at least one weapon always stays, and the choice is remembered in the browser |
-| **Switch target** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel · *Bridges:* Tower Bridge / Golden Gate · a gold NEW badge marks a target or weapon added in the last 30 days until you pick it, and a dot on 🎯 / 💥 says a new one is waiting (hidden weapons do not count) |
-| **Random mode** | The 🎲 button in the top bar picks a random target and a random weapon. When 80 % of the pieces are down (Jenga: when the tower falls or every block is pulled), "Destroyed!" shows and the next pair comes; the same target or weapon never comes twice in a row. Paintball, Magneto, Harpoon and Heavy net are left out. Picking a target or weapon yourself ends the mode; 🎲 off and on again skips a pair. Works with Auto-Play |
-| **Duel** | ⚔ in the top bar: two players get the same target and weapon, 5–10 combinations (a template or Random). Scoring: fewest shots (time breaks ties) or against the clock; a combination ends at 80 % down, 15 shots or 2 minutes. *Same device:* players take turns, each in their half of the screen |
+| **Switch tool** | The 💥 button top-left opens the tool list (🎯 for objects), or keys `1`–`9`, `0`, plus `S` (soccerball), `P` (paintball; `P` again cycles the colour; picking Paintball in the list keeps it open for the colour swatches, and the dot next to 💥 shows the colour and cycles it), `L` (lightning), `U` (hurricane), `M` (magneto), `G` (firecracker), `H` (hammer), `T` (tractor tire), `F` (American football), `B` (remote charge), `Y` (cutting charge), `Z` (timed charge), `N` (heavy net) · ⚙ (top left, next to 💥) opens the settings: tick or untick any tool, or a whole group, to show or hide it in the list; a hidden tool's key does nothing, at least one tool always stays, and the choice is remembered in the browser |
+| **Switch object** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel · *Bridges:* Tower Bridge / Golden Gate · a gold NEW badge marks an object or tool added in the last 30 days until you pick it, and a dot on 🎯 / 💥 says a new one is waiting (hidden tools do not count) |
+| **Random mode** | The 🎲 button in the top bar picks a random object and a random tool. When 80 % of the pieces are down (Jenga: when the tower falls or every block is pulled), "Down!" shows and the next pair comes; the same object or tool never comes twice in a row. Paintball, Magneto, Harpoon and Heavy net are left out. Picking an object or tool yourself ends the mode; 🎲 off and on again skips a pair. Works with Auto-Play |
+| **Contest** | 🏆 in the top bar: two players get the same object and tool, 5–10 pairs (a template or Random). Scoring: fewest tries (time breaks ties) or against the clock; a pair ends at 80 % down, 15 tries or 2 minutes. *Same device:* players take turns, each in their half of the screen |
 | **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground |
 | **Pull / Cut** | Hold Space or the 🪝 Pull button to reel a harpoon or net in; `O` or the ✂️ Cut button lets it go. The buttons sit bottom right and show only while a harpoon or net holds something |
 | **Detonate** | `K` or the 💥 Boom button (bottom right, shown while remote and cutting charges are placed, with their count) blows up all placed remote and cutting charges. The small ▸ next to it opens buttons `1`..`6` that blow up just that charge; each placed charge shows its number floating above it |
-| **Jenga: push a block** | On the Jenga target, hold the left mouse button on a block: it slides slowly out along its length, away from where you pressed; let go to stop. Blocks under the whole tower (the bottom layer) stick. The 🔫 Shoot button under Auto-Play switches to the normal weapons and back (✋ Push) |
+| **Jenga: push a block** | On the Jenga object, hold the left mouse button on a block: it slides slowly out along its length, away from where you pressed; let go to stop. Blocks under the whole tower (the bottom layer) stick. The 🎯 Throw button under Auto-Play switches to the normal tools and back (✋ Push) |
 | **Reset** | `R` key or the Reset button |
 | **Record a video** | `§` key (`` ` `` on a US keyboard) or the ⏺ button in the top bar; press again to stop and save an `.mp4` (or `.webm`) with the game sound. Stops by itself after 10 minutes; pauses while the tab is hidden |
 
-The 🎯 and 💥 buttons top-left open the target and weapon lists as a sheet on every screen size; pick an entry, click outside, or press `Escape` to close it.
+The 🎯 and 💥 buttons top-left open the object and tool lists as a sheet on every screen size; pick an entry, click outside, or press `Escape` to close it.
 
 ### On a phone or tablet
 
@@ -38,19 +38,19 @@ a mobile mode; the desktop layout is unchanged.
 
 | Action | Touch control |
 | --- | --- |
-| **Aim / fire** | Tap and hold on the scene to charge, let go to fire |
-| **Orbit / zoom** | Drag with two fingers to orbit, pinch to zoom (a second finger cancels a charge without firing); the smaller pad bottom-right still works |
-| **Switch weapon / target** | The 💥 and 🎯 buttons at the top open the list as a sheet; tap an entry to pick it, tap outside to close |
+| **Aim / throw** | Tap and hold on the scene to charge, let go to throw |
+| **Orbit / zoom** | Drag with two fingers to orbit, pinch to zoom (a second finger cancels a charge without throwing); the smaller pad bottom-right still works |
+| **Switch tool / object** | The 💥 and 🎯 buttons at the top open the list as a sheet; tap an entry to pick it, tap outside to close |
 | **Random mode** | Tap 🎲 in the top bar; tap it again to stop |
-| **Duel** | ⚔ in the top bar; on one phone the halves are top and bottom, pass the phone when it says so |
+| **Contest** | 🏆 in the top bar; on one phone the halves are top and bottom, pass the phone when it says so |
 | **Earthquake** | Hold the 🌋 Quake button bottom-left |
 | **Harpoon / net pull** | Hold the 🪝 Pull button, or tap ✂️ Cut to let the catch go; both show while a harpoon or net holds something |
 | **Detonate** | Tap the 💥 Boom button bottom-left (shown while remote and cutting charges are placed, with their count) to blow up all of them; tap the ▸ next to it, then a number `1`..`6`, to blow up just that charge |
-| **Jenga: push a block** | Tap and hold a block; a second finger cancels the push. The 🔫 Shoot button in the top bar switches to the weapons |
+| **Jenga: push a block** | Tap and hold a block; a second finger cancels the push. The 🎯 Throw button in the top bar switches to the tools |
 | **Record a video** | Tap the ⏺ button in the top bar (it turns red and shows the time); tap again to save the video. On an iPhone or iPad the file is an `.mp4` and goes to Files or the share sheet |
 | **Help** | `?` shows the touch controls |
 
-In portrait the camera starts far enough back for wide targets (Fortress, Colosseum, Pyramid, …) to fit
+In portrait the camera starts far enough back for wide objects (Fortress, Colosseum, Pyramid, …) to fit
 the screen, and turning the phone re-fits the view.
 
 "Add to Home Screen" installs it as a fullscreen app (`manifest.webmanifest`, icons in `icons/`, including a
@@ -82,37 +82,37 @@ audible, does not clip, rises with held pieces and fades out within 0.2 s (title
 irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 `test/harness/chimney.html` checks the brick chimney: it stands still, one dynamite charge at the foot brings it down and a light ball does not (title `CHIMNEY PASS`/`FAIL`).
 `test/harness/cones.html` checks the traffic cones: a cone or a tower of nested cones rests where it was placed, the layout stands still, a slingshot stone tips a single cone and a tennis ball a tower (title `CONES PASS`/`FAIL`).
-`test/harness/tyres.html` checks the tyre wall: it settles by about a centimetre and then rests without creeping, a basketball into the top of a stack knocks tyres off, and a grenade dropped into a stack falls through the open tyres to the ground (title `TYRES PASS`/`FAIL`).
+`test/harness/tyres.html` checks the tyre wall: it settles by about a centimetre and then rests without creeping, a basketball into the top of a stack knocks tyres off, and a firecracker dropped into a stack falls through the open tyres to the ground (title `TYRES PASS`/`FAIL`).
 `test/harness/domino.html` checks the domino snake: it stands still when woken, one push on the first tile topples all 58, and a missing tile stops the chain there (title `DOMINO PASS`/`FAIL`).
 `test/harness/demolition.html` checks the demolition tower and the demolition block: each stands still, charges on all ground-floor columns pancake it into its footprint (remote and cutting charge), one charge does not (title `DEMOLITION PASS`/`FAIL`).
-`test/harness/towerbridge.html` checks the Tower Bridge: it stands with its counterweighted bascules, and cannonballs into a tower topple it (title `TOWERBRIDGE PASS`/`FAIL`).
-`test/harness/goldengate.html` checks the Golden Gate: it stands with slack hangers, a segment that loses a pier hangs on them, a cannonball into the deck snaps them and drops it, a toppled tower snaps its cable spans, also for shots fired from the game camera (title `GOLDENGATE PASS`/`FAIL`).
+`test/harness/towerbridge.html` checks the Tower Bridge: it stands with its counterweighted bascules, and iron balls into a tower topple it (title `TOWERBRIDGE PASS`/`FAIL`).
+`test/harness/goldengate.html` checks the Golden Gate: it stands with slack hangers, a segment that loses a pier hangs on them, an iron ball into the deck snaps them and drops it, a toppled tower snaps its cable spans, also for throws from the game camera (title `GOLDENGATE PASS`/`FAIL`).
 
 ## Game Content
 
-**Ammo (grouped in the bottom-left picker):**
-- *Balls* — basketball, soccerball, tennis ball, bowling ball, cannonball, American football (a light 0.4 kg spiral pass that flies nose-first and hops off unpredictably when it lands; it tips single barrels rather than clearing the pyramid)
-- *Explosives* — bomb (explodes on contact), grenade (timed fuse), paintball (flies straight to the crosshair and colours the piece it hits without moving it; pick a colour or 🎲 random), remote charge (flies straight to the crosshair and lies still until you press K / Boom; up to 6), cutting charge (like the remote charge, numbered, detonated with K / Boom, but a 1.2 m blast with no upward kick that shoves the piece it sits on sideways, for a controlled demolition; shares the 6-charge limit), timed charge (flies straight to the crosshair, explodes 4 s after the throw, LED blinks faster)
-- *Heavy & melee* — wrecking ball (swings on a chain), hammer (tumbles end-over-end), spear (flies point-first), tractor tire (rolls into the target, slows, and tips over)
-- *Launchers* — catapult (high lobbed rock), slingshot (fast pellet), mini F-16 (flies nose-first), sniper lens (key Q: a round scope at the cursor shows the target 5× magnified with a reticle; the tracer starts low-right in view and flies dead straight to its centre, with a small spark where it hits), heavy net (a 4 m rope net that drapes over what it catches like cloth, up to 14 pieces, hold Space / Pull to drag them in, O / Cut to let go)
+**Tools (grouped in the bottom-left picker):**
+- *Balls* — basketball, soccerball, tennis ball, bowling ball, iron ball, American football (a light 0.4 kg spiral pass that flies nose-first and hops off unpredictably when it lands; it tips single barrels rather than clearing the pyramid)
+- *Blasting* — bomb (explodes on contact), firecracker (timed fuse), paintball (flies straight to the crosshair and colours the piece it hits without moving it; pick a colour or 🎲 random), remote charge (flies straight to the crosshair and lies still until you press K / Boom; up to 6), cutting charge (like the remote charge, numbered, detonated with K / Boom, but a 1.2 m blast with no upward kick that shoves the piece it sits on sideways, for a controlled demolition; shares the 6-charge limit), timed charge (flies straight to the crosshair, explodes 4 s after the throw, LED blinks faster)
+- *Heavyweights* — wrecking ball (swings on a chain), hammer (tumbles end-over-end), javelin (flies point-first), tractor tire (rolls into the object, slows, and tips over)
+- *Launchers* — catapult (high lobbed rock), slingshot (fast pellet), mini jet (flies nose-first), spyglass (key Q: a round lens at the cursor shows the object 5× magnified with a reticle; the tracer starts low-right in view and flies dead straight to its centre, with a small spark where it hits), heavy net (a 4 m rope net that drapes over what it catches like cloth, up to 14 pieces, hold Space / Pull to drag them in, O / Cut to let go)
 - *Powers* — lightning (strikes the aim point), hurricane (wandering tornado funnel that lifts debris), magneto (hold left mouse to gather pieces toward the cursor)
 
-**Targets:** barrel pyramid on a platform; 6-level house of cards; stone fortress and ruined
+**Objects:** barrel pyramid on a platform; 6-level house of cards; stone fortress and ruined
 colosseum; step pyramid; tower gate; gate wall; spiral staircase; pole tower; octagon tower;
 stacked crosses; Eiffel-style matchstick truss; bowling pins; traffic cones (single and in nested
-towers); a race-track tyre wall of blue and yellow car tyres with a coarse tread, open in the middle so a grenade drops into a stack; a rainbow snake of 58 giant dominoes that topple in a chain reaction from one hit on the first tile; cylindrical brick tower; arch, double
+towers); a race-track tyre wall of blue and yellow car tyres with a coarse tread, open in the middle so a firecracker drops into a stack; a rainbow snake of 58 giant dominoes that topple in a chain reaction from one hit on the first tile; cylindrical brick tower; arch, double
 and castle gates; hollow brick box and brick tower; four post-and-beam frame buildings; spiral
 tower; Jenga tower of 18 crosswise layers of 3 wooden blocks, where you push blocks out
-instead of shooting (the HUD counts blocks pulled; the round ends when the tower falls);
+instead of throwing (the HUD counts blocks pulled; the round ends when the tower falls);
 tall brick industrial chimney, tapering to a soot-blackened top, that tips over and breaks apart
 when hit at the foot; a six-storey demolition tower of concrete slabs on slim columns that
 pancakes into its own footprint, its columns bursting into rubble and dust, when charges take out
 all four ground-floor columns at once; and a demolition block of the same height, six bays wide
 (three across, two deep, twelve columns per storey), that comes down the same way when all
-twelve ground-floor columns go (up to 12 remote charges on this target, 6 elsewhere); and a Tower
+twelve ground-floor columns go (up to 12 remote charges on this object, 6 elsewhere); and a Tower
 Bridge of light stone blocks with two tall, slim towers and pointed turrets, the high walkway
 between the tower tops, two bascule leaves held down only by the tower weight on their ends, and
-short side spans out to the abutments: a cannonball into a tower topples it, often taking its leaf
+short side spans out to the abutments: an iron ball into a tower topples it, often taking its leaf
 into the river; and a Golden Gate in international orange, seen a little from the side: two
 four-storey towers of two legs and cross beams, a deep truss deck on short piers between the legs,
 and the main cables from the anchor blocks over the tower tops with vertical hangers down to the
@@ -120,7 +120,7 @@ deck. The hangers really carry the deck and snap when overloaded: knock a pier o
 hangs on them, hit the side of the deck and a segment tears loose and falls, topple a tower and its
 cable spans snap and drop their hangers.
 
-**Feedback:** score HUD (targets knocked down / total), shot counter, and synthesized
+**Feedback:** score HUD (pieces knocked down / total), tries counter, and synthesized
 Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thunder, wind).
 
 ## Tech Stack
@@ -134,7 +134,7 @@ Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thund
 
 - Physics runs at a fixed **240 Hz** substep to stop fast projectiles from tunneling through thin bodies.
 - Structures spawn asleep and stay put until something hits them; a moving body wakes whatever sleeps next to it, so pieces whose support is knocked away fall instead of hanging in mid-air.
-- Block-built stone buildings use a lighter, lower-friction `masonry` material, and explosions are tuned for crashcat's stiff stacking, so weapons can break walls whose blocks are pinned by the weight above them (#22).
+- Block-built stone buildings use a lighter, lower-friction `masonry` material, and explosions are tuned for crashcat's stiff stacking, so tools can break walls whose blocks are pinned by the weight above them (#22).
 - Knock-down detection compares each body's quaternion/position against its spawn pose.
 
 ## Running Locally

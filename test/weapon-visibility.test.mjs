@@ -18,7 +18,7 @@ test('WEAPON_GROUPS_AmmoListInIndexHtml_SameIdsAndGroupOrder', () => {
     weapons: [...chunk.matchAll(/data-type="([a-z0-9]+)"/g)].map((m) => m[1]),
   }));
   assert.deepEqual(groups.map((g) => g.weapons), WEAPON_GROUPS.map((g) => g.weapons));
-  assert.deepEqual(groups.map((g) => g.label), ['Balls', 'Explosives', 'Heavy &amp; melee', 'Launchers', 'Powers']);
+  assert.deepEqual(groups.map((g) => g.label), ['Balls', 'Blasting', 'Heavyweights', 'Launchers', 'Powers']);
   assert.equal(new Set(WEAPON_IDS).size, WEAPON_IDS.length);
 });
 

@@ -480,6 +480,8 @@ function updateDuel(now) {
 
 ## Phase 3: Connect (online lobby, behind `?dev=1`)
 
+> **Wording (glossary rewording after phase 2):** player-facing text follows [`docs/glossary.md`](../../glossary.md): the UI calls the mode **Contest** (Wettkampf) with the 🏆 button (not ⚔ Duel), rounds are made of **pairs** (Paare, not combinations), the counter counts **tries** (Versuche, not shots), and players throw a **tool** at an **object**. The spec's "Strings" and "Docs text" sections already use these words; code names (`DUEL`, `duel.*`, `shots`, function names) stay. `test/glossary.test.mjs` fails on the old words.
+
 ### Task 5: Network modules: verbatim copies, Barrel Blast codec, ADR
 
 **Files:**
@@ -655,7 +657,7 @@ test('lobbyMessage_Guest', () => assert.deepEqual(lobbyMessage(two(), GUEST),
   - `netPeerState`: a guest losing the host (`failed` / `closed` / `disconnected` / `timeout`) → `net.lost`, back to the dialog. A host losing peer 1 → `removeGuest`, `net.waiting`, the invite again. `netLeave()`: `bye`, `closeAll()`, close the relay, reset `NET`, hide the panels.
 - [ ] **Step 5:** Run `node --test test/*.test.mjs`. Expected: everything passes.
 - [ ] **Step 6: Browser check.** Port 8784, two pages at `/?dev=1&netice=none`, relay blocked.
-  A: ⚔ → Online → `Ann` → Create → Connect without server. B: `Bob` → Join → Connect without server → paste A's offer → Make my answer. A: paste the answer → Connect. Expect both lobbies within 20 s. A picks Clock + Random 8 → shown disabled on B. B Ready → A's Start enabled. A changes the count → B un-readied. B Leave → `net.waiting` on A. Screenshot both lobbies; stop the server.
+  A: 🏆 → Online → `Ann` → Create a contest → Connect without server. B: `Bob` → Join → Connect without server → paste A's offer → Make my answer. A: paste the answer → Connect. Expect both lobbies within 20 s. A picks Clock + Random 8 → shown disabled on B. B Ready → A's Start enabled. A changes the count → B un-readied. B Leave → `net.waiting` on A. Screenshot both lobbies; stop the server.
 - [ ] **Step 7: Commit**: `git add match/lobby.js test/lobby.test.mjs index.html ui/strings.js && git commit -m "feat(duel): online lobby with room codes and manual codes, dev only (#122)"`
 
 ## Phase 4: Online duel
@@ -713,7 +715,7 @@ export function fallbackResult(last) {
   - Dev hook: `__bsDuel.forceOverdue = () => { DUEL.goAt = -1e9; }`.
 - [ ] **Step 5:** Run `node --test test/*.test.mjs`. Expected: everything passes.
 - [ ] **Step 6: Browser check.** Port 8785, the Task 6 setup.
-  `warmup`, Fewest shots, B Ready, A Start → both on Barrels · Basketball after the countdown. A fires once → B's card shows 💥 1 within 1 s. `endTurn(true)` on A then B → board on both, combination 2 within 5 s. `endTurn(false)` on A, then `forceOverdue()` on A → fallback, both move on. Close B → A's final board says "Opponent left". Screenshots: both pages mid-combination at 1280×720, A at 390×844. Stop the server.
+  `warmup`, Fewest tries, B Ready, A Start → both on Barrels · Basketball after the countdown. A throws once → B's card shows 💥 1 within 1 s. `endTurn(true)` on A then B → board on both, pair 2 within 5 s. `endTurn(false)` on A, then `forceOverdue()` on A → fallback, both move on. Close B → A's final board says "Opponent left". Screenshots: both pages mid-combination at 1280×720, A at 390×844. Stop the server.
 - [ ] **Step 7: Commit**: `git add match/rounds.js test/rounds.test.mjs index.html ui/strings.js && git commit -m "feat(duel): online duel with the opponent's live progress (#122)"`
 
 ### Task 8: Opponent frames, release the online mode, docs
@@ -747,8 +749,8 @@ function onFrame(peerId, buf) {
   - The Online tab is always shown; `DEV` keeps only the `__bs*` hooks.
   - Change `hint.duel.desk` / `hint.duel.touch` (en and de) to add "… on one device or online (room code)" / „… auf einem Gerät oder online (Raumcode)". Keep the `hint.desk` / `hint.touch` texts in step.
 - [ ] **Step 4: Docs.**
-  - README (the Duel row addition and the `## Duel online: how it connects` section) and CHANGELOG: the Phase 4 texts in the spec's "Docs text" section.
+  - README (the Contest row addition and the `## Contest online: how it connects` section) and CHANGELOG: the Phase 4 texts in the spec's "Docs text" section.
 - [ ] **Step 5:** Run `node --test test/*.test.mjs`. Expected: everything passes.
 - [ ] **Step 6: Browser check (screenshot gate).** Port 8786, two pages, relay blocked.
-  Without `dev` the Online tab shows. With `dev=1&netice=none`, mid-combination, A fires → within 2 s B's `#duel-other-img` has a `blob:` `src` with `naturalWidth` ≤ 320. `NET.link.sendPose(1, new Uint8Array([1, 2, 3, 4]).buffer)` from A (expose `NET` under `DEV`) → B ignores it, no console error. Leave → the `img` has no `src`. Screenshots: both pages at 1280×720, B at 390×844 and 844×390, attached to the PR. Stop the server.
+  Without `dev` the Online tab shows. With `dev=1&netice=none`, mid-pair, A throws → within 2 s B's `#duel-other-img` has a `blob:` `src` with `naturalWidth` ≤ 320. `NET.link.sendPose(1, new Uint8Array([1, 2, 3, 4]).buffer)` from A (expose `NET` under `DEV`) → B ignores it, no console error. Leave → the `img` has no `src`. Screenshots: both pages at 1280×720, B at 390×844 and 844×390, attached to the PR. Stop the server.
 - [ ] **Step 7: Commit**: `git add index.html ui/strings.js README.md CHANGELOG.md && git commit -m "feat(duel): live opponent frames and online duel for everyone (#122)"`

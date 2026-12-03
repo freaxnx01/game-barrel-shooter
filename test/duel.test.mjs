@@ -1,4 +1,4 @@
-// Duel wiring in index.html (#122): the ⚔ dialog, the locks while a duel runs, the canvas capture
+// Duel wiring in index.html (#122): the 🏆 contest dialog, the locks while a duel runs, the canvas capture
 // hook and the strings from the spec's "Strings" table. The rules themselves are tested in rounds.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ test('playableTemplates_IndexHtml_BridgesPlayableNow', () => {
   assert.ok(ids.includes('bridges'));
 });
 test('indexHtml_DuelButton_InTopBarBeforeRecord', () => {
-  assert.match(html, /<button id="mob-duel" type="button" aria-controls="duel"[^>]*data-i18n-title="duel\.btn" data-i18n-aria="duel\.btn"[^>]*>⚔<\/button>\s*<button id="mob-rec"/);
+  assert.match(html, /<button id="mob-duel" type="button" aria-controls="duel"[^>]*data-i18n-title="duel\.btn" data-i18n-aria="duel\.btn"[^>]*>🏆<\/button>\s*<button id="mob-rec"/);
 });
 test('indexHtml_DuelMarkup_EveryElementPresent', () => {
   for (const id of ['duel', 'duel-tab-local', 'duel-tab-online', 'duel-local', 'duel-p1', 'duel-p2', 'duel-source', 'duel-count', 'duel-start', 'duel-back',
@@ -118,7 +118,7 @@ test('indexHtml_TypingInTheDialog_NoHotkeys', () => {
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
 const docsText = (phase) => { const i = spec.indexOf(phase, spec.indexOf('## Docs text')); return spec.slice(i, spec.indexOf('Phase 4 (Task 8):', i)); };
-const backticked = (block) => [...block.matchAll(/`(\| \*\*Duel[\s\S]*?\|)`|CHANGELOG: `([^`]+)`/g)].map((m) => m[1] || m[2]);
+const backticked = (block) => [...block.matchAll(/`(\| \*\*Contest[\s\S]*?\|)`|CHANGELOG: `([^`]+)`/g)].map((m) => m[1] || m[2]);
 
 test('STRINGS_DuelKeysFromSpec_BoardToHints_ExactTexts', () => {
   const rows = rowsBetween('duel.board', 'hint.duel.touch');

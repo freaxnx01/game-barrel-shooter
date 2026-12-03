@@ -42,7 +42,7 @@ test('translate_UnknownKey_ReturnsTheKey', () => {
 });
 test('translate_Vars_FillsEveryPlaceholder', () => {
   assert.equal(translate('de', 'hud.towerFell', { n: 7 }), 'Turm umgefallen! 7 Klötze gezogen');
-  assert.equal(translate('en', 'hud.shots', { n: 0 }), 'Shots: 0');
+  assert.equal(translate('en', 'hud.shots', { n: 0 }), 'Tries: 0');
 });
 test('translate_MissingVar_KeepsThePlaceholder', () => {
   assert.equal(translate('en', 'act.detonateN', {}), 'Detonate charge {n}');

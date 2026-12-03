@@ -9,7 +9,11 @@ Screen. Objekt und Waffe sind für beide Spieler vorgegeben. Wertung: je weniger
 besser. Evtl. zusätzlich ein Modus gegen die Zeit. Eine Runde besteht aus etwa 5–10
 Kombinationen. Die Kombinationen kommen vom Host (Templates) oder werden zufällig erzeugt (#115)."
 
-The UI calls the mode **Duel** („Duell"): exactly two players.
+The UI calls the mode **Contest** („Wettkampf"): exactly two players. Player-facing words follow
+[`docs/glossary.md`](../../glossary.md): contest (not duel), pair (not combination), tries (not shots),
+object and tool (not target and weapon), 🏆 (not ⚔). Code names (`DUEL`, `duel.*`, `shots`) stay. The
+prose below still says duel and combination in places; the Strings and Docs text sections are
+the binding wording.
 
 ## Decisions
 
@@ -454,15 +458,15 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 
 | key | en | de |
 |---|---|---|
-| `duel.btn` | Duel: two players, the same target and weapon | Duell: zwei Spieler, gleiches Ziel und gleiche Waffe |
-| `duel.title` | ⚔ Duel | ⚔ Duell |
+| `duel.btn` | Contest: two players, the same object and tool | Wettkampf: zwei Spieler, gleiches Objekt und gleiches Werkzeug |
+| `duel.title` | 🏆 Contest | 🏆 Wettkampf |
 | `duel.local` | Same device | Gleiches Gerät |
 | `duel.online` | Online | Online |
 | `duel.player` | Player {n} | Spieler {n} |
 | `duel.scoring` | Scoring | Wertung |
-| `duel.scoring.shots` | Fewest shots | Wenigste Schüsse |
+| `duel.scoring.shots` | Fewest tries | Wenigste Versuche |
 | `duel.scoring.clock` | Against the clock | Gegen die Zeit |
-| `duel.combos` | Combinations | Kombinationen |
+| `duel.combos` | Pairs | Paare |
 | `duel.count` | Count | Anzahl |
 | `duel.random` | Random | Zufall |
 | `duel.tpl.warmup` | Stacks warm-up | Stapel zum Aufwärmen |
@@ -470,35 +474,35 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `duel.tpl.demolition` | Demolition | Abbruch |
 | `duel.tpl.frames` | Frames and towers | Gerüste und Türme |
 | `duel.tpl.bridges` | Bridges | Brücken |
-| `duel.start` | Start duel | Duell starten |
+| `duel.start` | Start contest | Wettkampf starten |
 | `duel.back` | ‹ Back | ‹ Zurück |
-| `duel.combo` | ⚔ {k}/{n} | ⚔ {k}/{n} |
+| `duel.combo` | 🏆 {k}/{n} | 🏆 {k}/{n} |
 | `duel.yourTurn` | {name}, your turn | {name}, Du bist dran |
 | `duel.next` | {name} is next | {name} ist als Nächstes dran |
 | `duel.go` | Go! | Los! |
 | `duel.hud` | 🎯 {down}/{total} · 💥 {shots} · ⏱ {time} | 🎯 {down}/{total} · 💥 {shots} · ⏱ {time} |
-| `duel.destroyed` | ✔ Destroyed · {shots} shots · {time} s | ✔ Zerstört · {shots} Schüsse · {time} s |
-| `duel.notDestroyed` | ✗ {pct} % down · {shots} shots | ✗ {pct} % unten · {shots} Schüsse |
-| `duel.leave` | Leave the duel? | Duell verlassen? |
+| `duel.destroyed` | ✔ Down · {shots} tries · {time} s | ✔ Umgefallen · {shots} Versuche · {time} s |
+| `duel.notDestroyed` | ✗ {pct} % down · {shots} tries | ✗ {pct} % umgefallen · {shots} Versuche |
+| `duel.leave` | Leave the contest? | Wettkampf verlassen? |
 | `duel.leaveYes` | Leave | Verlassen |
 | `duel.leaveNo` | Stay | Bleiben |
-| `duel.board` | Combination {k} / {n} | Kombination {k} / {n} |
+| `duel.board` | Pair {k} / {n} | Paar {k} / {n} |
 | `duel.points` | Points | Punkte |
 | `duel.nextBtn` | Next | Weiter |
 | `duel.nextIn` | Next in {s} s | Weiter in {s} s |
 | `duel.wins` | 🏆 {name} wins! | 🏆 {name} gewinnt! |
 | `duel.draw` | Draw! | Unentschieden! |
-| `duel.totals` | Shots · time | Schüsse · Zeit |
+| `duel.totals` | Tries · time | Versuche · Zeit |
 | `duel.rematch` | Rematch | Revanche |
 | `duel.cellShots` | ✔ {shots} | ✔ {shots} |
 | `duel.cellTime` | ✔ {time} s | ✔ {time} s |
 | `duel.cellMiss` | ✗ {pct} % | ✗ {pct} % |
-| `hint.duel.desk` | ⚔ (top bar) = duel: two players, the same target and weapon, 5–10 combinations | ⚔ (oben) = Duell: zwei Spieler, gleiches Ziel und gleiche Waffe, 5–10 Kombinationen |
-| `hint.duel.touch` | ⚔ starts a duel for two | ⚔ startet ein Duell zu zweit |
+| `hint.duel.desk` | 🏆 (top bar) = contest: two players, the same object and tool, 5–10 pairs | 🏆 (oben) = Wettkampf: zwei Spieler, gleiches Objekt und gleiches Werkzeug, 5–10 Paare |
+| `hint.duel.touch` | 🏆 starts a contest for two | 🏆 startet einen Wettkampf zu zweit |
 | `net.name` | Your name | Dein Name |
 | `net.dice` | Roll a random name | Zufälligen Namen würfeln |
-| `net.host` | Create a duel | Duell erstellen |
-| `net.join` | Join a duel | Duell beitreten |
+| `net.host` | Create a contest | Wettkampf erstellen |
+| `net.join` | Join a contest | Wettkampf beitreten |
 | `net.roomLabel` | Room code, tell it to your opponent | Raumcode, sag ihn Deinem Gegner |
 | `net.roomField` | Room code | Raumcode |
 | `net.roomJoin` | Join | Beitreten |
@@ -512,15 +516,15 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `net.copyLink` | Copy invite link | Einladungslink kopieren |
 | `net.connecting` | Connecting… | Verbinde… |
 | `net.relayDown` | Relay not reachable, use "Connect without server" | Vermittler nicht erreichbar, nutze „Ohne Server verbinden" |
-| `net.noRoom` | No duel with this code | Kein Duell mit diesem Code |
-| `net.full` | This duel already has two players | Dieses Duell hat schon zwei Spieler |
-| `net.started` | This duel has already started | Dieses Duell läuft schon |
+| `net.noRoom` | No contest with this code | Kein Wettkampf mit diesem Code |
+| `net.full` | This contest already has two players | Dieser Wettkampf hat schon zwei Spieler |
+| `net.started` | This contest has already started | Dieser Wettkampf läuft schon |
 | `net.version` | Your opponent has a different game version, reload both | Dein Gegner hat eine andere Spielversion, beide neu laden |
-| `net.err.format` | That is not a duel code | Das ist kein Duell-Code |
+| `net.err.format` | That is not a contest code | Das ist kein Wettkampf-Code |
 | `net.err.expired` | The code has expired, make a new one | Der Code ist abgelaufen, erzeuge einen neuen |
 | `net.err.role` | That is the wrong code (offer or answer?) | Das ist der falsche Code (Angebot oder Antwort?) |
 | `net.err.size` | The code is too long | Der Code ist zu lang |
-| `net.lobby` | ⚔ Duel lobby | ⚔ Duell-Lobby |
+| `net.lobby` | 🏆 Contest lobby | 🏆 Wettkampf-Lobby |
 | `net.room` | Room {code} | Raum {code} |
 | `net.you` | (you) | (Du) |
 | `net.ready` | Ready | Bereit |
@@ -540,15 +544,16 @@ Plus `net.funnyNames`: a `|`-separated pool of barrel-and-blast names per langua
 
 Phase 2 (Task 4):
 
-- README desktop table, after **Random mode**: `| **Duel** | ⚔ in the top bar: two players get the same target and weapon, 5–10 combinations (a template or Random). Scoring: fewest shots (time breaks ties) or against the clock; a combination ends at 80 % down, 15 shots or 2 minutes. *Same device:* players take turns, each in their half of the screen |`
-- Phone table: `| **Duel** | ⚔ in the top bar; on one phone the halves are top and bottom, pass the phone when it says so |`
+- README desktop table, after **Random mode**: `| **Contest** | 🏆 in the top bar: two players get the same object and tool, 5–10 pairs (a template or Random). Scoring: fewest tries (time breaks ties) or against the clock; a pair ends at 80 % down, 15 tries or 2 minutes. *Same device:* players take turns, each in their half of the screen |`
+- Phone table: `| **Contest** | 🏆 in the top bar; on one phone the halves are top and bottom, pass the phone when it says so |`
 - CHANGELOG: `- Duel for two on one device: ⚔ in the top bar, the same target and weapon for both, 5–10 combinations from a template or at random, scored by fewest shots or against the clock, with a board after each combination and a final scoreboard (#122)`
+- The CHANGELOG line above stays as merged in phase 2 (a changelog entry is history); the later rewording to the glossary words has its own Changed entry.
 
 Phase 4 (Task 8):
 
-- README, the Duel row: append ` *Online:* ⚔ → Online → Create a duel gives a room code (BBL-1234) to type on the other device; "Connect without server" swaps codes by hand. Your half is left (top on a phone); the other half shows the opponent's screen live (about 2 frames a second) with their shots, pieces down and time.`
-- Add a section `## Duel online: how it connects`: the relay `relay.freaxnx01.ch` only passes connection codes; game traffic goes directly between the devices (WebRTC, Google STUN); see `docs/adr/0001-signaling-relay.md`.
-- CHANGELOG: `- Online duel: two devices connect with a room code (or codes by hand); each plays the same combination in their half while the other half shows the opponent's screen and progress live (#122)`
+- README, the Contest row: append ` *Online:* 🏆 → Online → Create a contest gives a room code (BBL-1234) to type on the other device; "Connect without server" swaps codes by hand. Your half is left (top on a phone); the other half shows the opponent's screen live (about 2 frames a second) with their tries, pieces down and time.`
+- Add a section `## Contest online: how it connects`: the relay `relay.freaxnx01.ch` only passes connection codes; game traffic goes directly between the devices (WebRTC, Google STUN); see `docs/adr/0001-signaling-relay.md`.
+- CHANGELOG: `- Online contest: two devices connect with a room code (or codes by hand); each plays the same pair in their half while the other half shows the opponent's screen and progress live (#122)`
 
 ## Phases
 
