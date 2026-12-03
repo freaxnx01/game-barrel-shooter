@@ -206,6 +206,7 @@ const PAIRS = {
   'settings.aria': ['Settings', 'Einstellungen'],
   'settings.title': ['Settings', 'Einstellungen'],
   'settings.weapons': ['Weapons shown in the 💥 list', 'Angezeigte Waffen in der 💥-Liste'],
+  'settings.all': ['All weapons', 'Alle Waffen'],
   'settings.close': ['Close', 'Schliessen'],
   'settings.lastOne': ['At least one weapon must stay shown', 'Mindestens eine Waffe muss angezeigt bleiben'],
   // privacy notice (#123)
