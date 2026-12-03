@@ -153,6 +153,7 @@
   .privacy-body p { font-size: 13px; line-height: 1.5; margin: 0 0 10px; max-width: 70ch; }
   @media (pointer: coarse) { .link-btn { min-height: 44px; } }
   .settings-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+  .settings-all { margin-bottom: 8px; }
   .settings-group { display: flex; flex-direction: column; gap: 2px; }
   .settings-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 4px; font-size: 13px; cursor: pointer; border-radius: 6px; }
   .settings-row:hover { background: rgba(245,239,228,0.1); }
@@ -604,6 +605,7 @@
 <div class="settings" id="settings" role="dialog" aria-label="Settings" data-i18n-aria="settings.aria">
   <div class="settings-head"><span>⚙ <span data-i18n="settings.title">Settings</span></span><button type="button" id="settings-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
   <div class="settings-sub" data-i18n="settings.weapons">Weapons shown in the 💥 list</div>
+  <div class="settings-all" id="settings-all"></div>
   <div class="settings-groups" id="settings-groups"></div>
   <div class="settings-foot"><button type="button" id="privacy-open" class="link-btn" data-i18n="privacy.link">Privacy</button></div>
 </div>
@@ -737,7 +739,7 @@ import { SHIFT_IDLE, shiftAfter, quakeShouldStart } from './ui/quake-key.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
 import { RANDOM, nextPair, weaponPool, isDestroyed, manualPickEnds, startSettle, settleStep, objectPool, hasNewObjects, loadNewOnly, saveNewOnly } from './ui/random-mode.js';
-import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
+import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, allState, showAll, hideAllExcept, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { STORAGE_KEYS, TARGETS_ADDED, WEAPONS_ADDED, todayIso, isNew, withSeen, loadSeen, saveSeen } from './ui/whats-new.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
@@ -4313,6 +4315,7 @@ syncSheetLabels();
 // ---------- Settings panel (#114): a checkbox per weapon, grouped like the 💥 list ----------
 const settingsEl = document.getElementById('settings');
 const settingsGroupsEl = document.getElementById('settings-groups');
+const settingsAllEl = document.getElementById('settings-all');
 const privacyEl = document.getElementById('privacy');
 const helpEl = document.getElementById('help');
 
@@ -4350,6 +4353,12 @@ function settingsRow(input, text, dot) {
 }
 function buildSettings() {
   settingsGroupsEl.textContent = '';
+  const allInput = document.createElement('input');   // #134: one switch above the groups
+  allInput.type = 'checkbox';
+  allInput.dataset.all = '1';
+  const allRow = settingsRow(allInput, document.createTextNode(tr('settings.all')));
+  allRow.classList.add('head');
+  settingsAllEl.replaceChildren(allRow);
   for (const group of WEAPON_GROUPS) {
     const box = document.createElement('div');
     box.className = 'settings-group';
@@ -4373,6 +4382,12 @@ function buildSettings() {
 }
 function syncSettings() {
   const lastOneHint = tr('settings.lastOne');
+  const allInput = settingsAllEl.querySelector('input[data-all]');
+  if (allInput) {
+    const state = allState(hiddenWeapons);
+    allInput.checked = state === 'all';
+    allInput.indeterminate = state === 'some';
+  }
   for (const input of settingsGroupsEl.querySelectorAll('input[data-weapon]')) {
     const id = input.dataset.weapon;
     input.checked = isWeaponVisible(hiddenWeapons, id);
@@ -4393,6 +4408,10 @@ settingsGroupsEl.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.weapon) commitHidden(toggleWeapon(hiddenWeapons, t.dataset.weapon));
   else if (t.dataset.group) commitHidden(t.checked ? showGroup(hiddenWeapons, t.dataset.group) : hideGroup(hiddenWeapons, t.dataset.group));
+});
+settingsAllEl.addEventListener('change', () => {
+  if (autoPlay) { syncSettings(); return; }   // like the group boxes: no change during Auto-Play
+  commitHidden(allState(hiddenWeapons) === 'all' ? hideAllExcept(ammoType) : showAll());
 });
 document.getElementById('mob-settings').addEventListener('click', () => { buildSettings(); applySheet('open-settings'); });
 document.getElementById('settings-close').addEventListener('click', () => applySheet('close'));

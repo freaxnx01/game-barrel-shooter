@@ -68,6 +68,23 @@ export function showGroup(hidden, groupId) {
   return next;
 }
 
+// 'all' | 'some' | 'none' of every weapon shown (#134). 'none' cannot happen through the panel (one always stays).
+export function allState(hidden) {
+  const shown = visibleWeapons(hidden).length;
+  if (shown === WEAPON_IDS.length) return 'all';
+  return shown === 0 ? 'none' : 'some';
+}
+
+export function showAll() {
+  return new Set();
+}
+
+// Hides everything but one weapon (the current tool), so at least one stays; an unknown id keeps the first weapon.
+export function hideAllExcept(id) {
+  const keep = KNOWN.has(id) ? id : WEAPON_IDS[0];
+  return new Set(WEAPON_IDS.filter((w) => w !== keep));
+}
+
 // The weapon to select after a change: the current one while visible, else the first visible one.
 export function selectionAfter(hidden, current) {
   if (isWeaponVisible(hidden, current)) return current;
