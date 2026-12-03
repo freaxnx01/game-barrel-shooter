@@ -253,6 +253,22 @@
   #duel-final-table td:nth-child(3), #duel-final-table td:nth-child(4), #duel-final-table th:nth-child(3), #duel-final-table th:nth-child(4) { white-space: nowrap; }
   #duel-final .duel-actions { justify-content: center; }
   #duel-count-down { font-size: 72px; font-weight: 800; text-shadow: 0 3px 12px rgba(0,0,0,0.7); }
+  /* online contest (#122 phase 3): connect dialog and lobby */
+  #duel-local[hidden], #duel-online[hidden], #duel-online [hidden], #duel-lobby [hidden] { display: none; }
+  .duel-net-namerow { display: flex; gap: 6px; min-width: 0; }
+  .duel-net-namerow input { flex: 1; min-width: 0; width: 0; }
+  .duel-net-box { display: flex; flex-direction: column; gap: 6px; }
+  .duel-net-label { opacity: 0.8; }
+  .duel-net-split { display: flex; justify-content: space-between; gap: 8px; }
+  .duel-net-roomrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .duel-net-room { font-size: 28px; font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; user-select: all; }
+  #duel-net-roomfield { width: 9em; text-transform: uppercase; letter-spacing: 1px; }
+  #duel-online textarea { font: 12px/1.3 ui-monospace, monospace; color: #f5efe4; background: rgba(245,239,228,0.08); border: 1px solid rgba(245,239,228,0.3); border-radius: 6px; padding: 6px; width: 100%; box-sizing: border-box; resize: vertical; word-break: break-all; }
+  .duel-net-status { min-height: 1.3em; margin: 2px 0; }
+  .duel-net-status.bad { color: #ffb08a; }
+  #duel-net-ready[aria-pressed="true"] { background: rgba(120,200,120,0.3); border-color: rgba(160,230,160,0.8); }
+  .duel-net-settings { margin-top: 10px; }
+  #duel-net-start:disabled { opacity: 0.45; cursor: default; }
   .hint { top: calc(164px + var(--sa-t)); }
 
   /* ---------- Action bar (#63): Pull, Cut, Boom (and Quake on mobile), each shown only while it applies ---------- */
@@ -443,6 +459,34 @@
       </select></label>
       <div class="duel-actions"><button id="duel-back" type="button" data-i18n="duel.back">‹ Back</button><button id="duel-start" type="button" class="duel-primary" data-i18n="duel.start">Start contest</button></div>
     </div>
+    <!-- Online contest (#122 phase 3, ?dev=1 only): name, create or join by room code, or codes by hand -->
+    <div id="duel-online" class="duel-form" hidden>
+      <label class="duel-field"><span data-i18n="net.name">Your name</span><span class="duel-net-namerow"><input id="duel-net-name" type="text" maxlength="24" autocomplete="nickname"><button id="duel-net-dice" type="button" title="Roll a random name" aria-label="Roll a random name" data-i18n-title="net.dice" data-i18n-aria="net.dice">🎲</button></span></label>
+      <div id="duel-net-roles" class="duel-actions"><button id="duel-net-host" type="button" class="duel-primary" data-i18n="net.host">Create a contest</button><button id="duel-net-join" type="button" data-i18n="net.join">Join a contest</button></div>
+      <div id="duel-net-roombox" class="duel-net-box" hidden>
+        <div id="duel-net-roomlabel" class="duel-net-label"></div>
+        <div class="duel-net-roomrow"><output id="duel-net-roomcode" class="duel-net-room" hidden></output><button id="duel-net-roomcopy" type="button" data-i18n="net.copy" hidden>Copy</button>
+        <input id="duel-net-roomfield" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="BBL-0000" aria-label="Room code" data-i18n-aria="net.roomField" hidden><button id="duel-net-roomjoin" type="button" class="duel-primary" data-i18n="net.roomJoin" hidden>Join</button></div>
+      </div>
+      <button id="duel-net-manual" type="button" data-i18n="net.manual" hidden>Connect without server</button>
+      <div id="duel-net-inbox" class="duel-net-box" hidden>
+        <label class="duel-net-label" for="duel-net-in" data-i18n="net.manualPaste">Paste the code you got:</label>
+        <textarea id="duel-net-in" rows="3" spellcheck="false" autocapitalize="off"></textarea>
+        <div class="duel-actions"><button id="duel-net-make" type="button" class="duel-primary" data-i18n="net.makeAnswer">Make my answer</button></div>
+      </div>
+      <div id="duel-net-outbox" class="duel-net-box" hidden>
+        <div class="duel-net-label duel-net-split"><span id="duel-net-outlabel" data-i18n="net.manualHost">Send this code to the other player:</span><span id="duel-net-clock"></span></div>
+        <textarea id="duel-net-code" rows="3" readonly spellcheck="false"></textarea>
+        <div class="duel-actions"><button id="duel-net-copy" type="button" data-i18n="net.copy">Copy</button><button id="duel-net-copylink" type="button" data-i18n="net.copyLink">Copy invite link</button></div>
+      </div>
+      <div id="duel-net-answerbox" class="duel-net-box" hidden>
+        <label class="duel-net-label" for="duel-net-answerin" data-i18n="net.answerIn">Paste the other player's answer:</label>
+        <textarea id="duel-net-answerin" rows="3" spellcheck="false" autocapitalize="off"></textarea>
+        <div class="duel-actions"><button id="duel-net-accept" type="button" class="duel-primary" data-i18n="net.accept">Connect</button></div>
+      </div>
+      <p id="duel-net-status" class="duel-net-status" role="status" aria-live="polite"></p>
+      <div class="duel-actions"><button id="duel-net-back" type="button" data-i18n="duel.back">‹ Back</button></div>
+    </div>
   </div>
 </div>
 <div id="duel-bar" hidden>
@@ -481,6 +525,27 @@
   <div class="duel-panel duel-small">
     <p data-i18n="duel.leave">Leave the contest?</p>
     <div class="duel-actions"><button id="duel-leave-no" type="button" data-i18n="duel.leaveNo">Stay</button><button id="duel-leave-yes" type="button" class="duel-primary" data-i18n="duel.leaveYes">Leave</button></div>
+  </div>
+</div>
+<!-- Online contest lobby (#122 phase 3, ?dev=1 only): the host sets scoring and pairs, the guest gets ready -->
+<div id="duel-lobby" class="duel-overlay" role="dialog" aria-modal="true" aria-labelledby="duel-lobby-title" hidden>
+  <div class="duel-panel">
+    <div id="duel-lobby-title" class="settings-head"><span data-i18n="net.lobby">🏆 Contest lobby</span></div>
+    <div id="duel-lobby-room" class="duel-sub"></div>
+    <div id="duel-lobby-row0" class="duel-row"><span class="duel-cup"></span><span class="duel-name"></span><span class="duel-res"></span></div>
+    <div id="duel-lobby-row1" class="duel-row"><span class="duel-cup"></span><span class="duel-name"></span><span class="duel-res"></span></div>
+    <div class="duel-form duel-net-settings">
+      <div class="duel-field"><span data-i18n="duel.scoring">Scoring</span><span class="duel-radios">
+        <label><input type="radio" name="duel-net-scoring" value="shots" checked> <span data-i18n="duel.scoring.shots">Fewest tries</span></label>
+        <label><input type="radio" name="duel-net-scoring" value="clock"> <span data-i18n="duel.scoring.clock">Against the clock</span></label>
+      </span></div>
+      <label class="duel-field"><span data-i18n="duel.combos">Pairs</span><select id="duel-net-source"></select></label>
+      <label class="duel-field"><span data-i18n="duel.count">Count</span><select id="duel-net-count">
+        <option value="5">5</option><option value="6">6</option><option value="7" selected>7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+      </select></label>
+    </div>
+    <p id="duel-lobby-status" class="duel-net-status" role="status" aria-live="polite"></p>
+    <div class="duel-actions"><button id="duel-net-leave" type="button" data-i18n="net.leave">Leave</button><button id="duel-net-ready" type="button" aria-pressed="false" data-i18n="net.ready" hidden>Ready</button><button id="duel-net-start" type="button" class="duel-primary" data-i18n="net.start" hidden>Start</button></div>
   </div>
 </div>
 <div id="act-bar">
@@ -639,6 +704,13 @@ import { STORAGE_KEYS, TARGETS_ADDED, WEAPONS_ADDED, todayIso, isNew, withSeen, 
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
 import { MATCH, playableTemplates, buildRound, playEnd, combinationWinner, createDuel, recordResult, nextStep, standings, starterOf, formatSeconds } from './match/rounds.js';
+// online contest (#122 phase 3): relay, WebRTC link, names (verbatim Rhyflitzer copies), our codec and lobby rules
+import { TEMPLATES } from './match/rounds.js';
+import { openRelay, normalizeRoom } from './net/relayclient.js';
+import { createLink, HOST_ID, STUN } from './net/netlink.js';
+import { parsePool, funnyName, rerollName } from './net/netnames.js';
+import { encodeCode, decodeCode, parseMessage, cleanName, joinLinkFor, readJoinHash, CODE_TTL } from './net/netcodec.js';
+import { HOST, GUEST, createLobby, admitHello, removeGuest, setGuestReady, setSettings, canStart, lobbyMessage } from './match/lobby.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
 applyI18n(document, window.GG_LANG);
 
@@ -4729,6 +4801,417 @@ byId('duel-rematch').addEventListener('click', blurAfter(rematchLocal));
 byId('duel-final-leave').addEventListener('click', leaveDuel);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !inDuel() && !duelEl.hidden) duelEl.hidden = true; });
 if (devAudio) window.__bsDuel = { state: () => DUEL, endTurn: (d) => endTurn({ destroyed: d }) };
+
+// ---------- Online contest (#122 phase 3, ?dev=1 only): connect two devices, meet in the lobby ----------
+// Ported from game-rhyflitzer's #mp dialog (index.html @ 2638ec3), simplified: exactly one guest, no region.
+// Room codes go through the shared relay (docs/adr/0001-signaling-relay.md); "Connect without server" swaps the
+// codes by hand. Everything the relay or the other device sends is untrusted: codes go through decodeCode,
+// messages through parseMessage, and peer text reaches the page only as textContent.
+// ONLINE.role: null | 'H' | 'G'. ONLINE.lobby: the host's lobby (match/lobby.js); a guest keeps the last `lobby` message.
+const RELAY_URL = 'wss://relay.freaxnx01.ch/', RELAY_GAME = 'barrel-shooter', RELAY_PREFIX = 'BBL';
+const DEV = new URLSearchParams(location.search).get('dev') === '1';
+const NET_ERR = { size: 'net.err.size', format: 'net.err.format', version: 'net.version', role: 'net.err.role', expired: 'net.err.expired' };
+const HELLO_MS = 1000;   // the guest repeats its hello until the lobby (or a deny) comes back
+let ONLINE = netFresh();
+function netFresh() {
+  return { role: null, link: null, relay: null, room: null, relayPeer: null, manual: false, lobby: null, you: null,
+    lobbyRoom: null, name: '', autoName: '', custom: false, bad: 0, codeAt: 0, codeClock: null, helloTimer: null };
+}
+const duelLobbyEl = byId('duel-lobby'), duelOnlineEl = byId('duel-online'), duelLocalEl = byId('duel-local');
+const netSourceEl = byId('duel-net-source'), netCountEl = byId('duel-net-count');
+const nowSec = () => Math.floor(Date.now() / 1000);
+const netIce = () => (new URLSearchParams(location.search).get('netice') === 'none' ? [] : STUN);   // ?netice=none: loopback, for the browser test
+const namePool = () => parsePool(tr('net.funnyNames'));
+// the ids this build has: a `start` naming another object or tool means another game version
+function netCtx() {
+  return {
+    targets: new Set([...targetEl.querySelectorAll('button[data-mode]')].map((b) => b.dataset.mode)),
+    weapons: new Set([...ammoEl.querySelectorAll('button[data-type]')].map((b) => b.dataset.type)),
+    sources: new Set([...TEMPLATES.map((tpl) => tpl.id), 'random']),
+  };
+}
+function netLog(...args) { if (DEV) console.info('[net]', ...args); }
+function netSay(key) { const p = byId('duel-net-status'); p.textContent = key ? tr(key) : ''; p.classList.remove('bad'); }
+function netWarn(key) { const p = byId('duel-net-status'); p.textContent = tr(key); p.classList.add('bad'); }
+function netShow(ids, on) { for (const id of ids) byId(id).hidden = !on; }
+function onlineLink() {
+  if (!ONLINE.link) ONLINE.link = createLink({ iceServers: netIce(), onMessage: netMessage, onPeerState: netPeerState });
+  return ONLINE.link;
+}
+
+// ---- the tabs and the connect dialog ----
+function showDuelTab(online) {
+  byId('duel-tab-local').setAttribute('aria-pressed', String(!online));
+  byId('duel-tab-online').setAttribute('aria-pressed', String(online));
+  duelLocalEl.hidden = online;
+  duelOnlineEl.hidden = !online;
+  if (online && !ONLINE.role) openOnline();
+}
+function openOnline() {
+  netSay('');
+  ONLINE.autoName = funnyName(namePool());
+  byId('duel-net-name').value = ONLINE.autoName;
+  byId('duel-net-name').disabled = byId('duel-net-dice').disabled = false;
+  byId('duel-net-roles').hidden = false;
+  netShow(['duel-net-roombox', 'duel-net-manual', 'duel-net-inbox', 'duel-net-outbox', 'duel-net-answerbox'], false);
+  for (const id of ['duel-net-in', 'duel-net-answerin', 'duel-net-code', 'duel-net-roomfield']) byId(id).value = '';
+  stopCodeClock();
+}
+function netTakeName() {
+  const typed = cleanName(byId('duel-net-name').value);
+  ONLINE.custom = typed !== null && typed !== ONLINE.autoName;
+  ONLINE.name = typed || funnyName(namePool());
+  byId('duel-net-name').value = ONLINE.name;
+  byId('duel-net-name').disabled = byId('duel-net-dice').disabled = true;
+  byId('duel-net-roles').hidden = true;
+}
+// the code's ten minutes, counted down next to it
+function stopCodeClock() { clearInterval(ONLINE.codeClock); ONLINE.codeClock = null; ONLINE.codeAt = 0; byId('duel-net-clock').textContent = ''; }
+function tickCodeClock() {
+  const left = Math.max(0, CODE_TTL - (nowSec() - ONLINE.codeAt));
+  byId('duel-net-clock').textContent = `⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  if (left === 0) { stopCodeClock(); netWarn('net.err.expired'); }
+}
+function startCodeClock(madeAt) { stopCodeClock(); ONLINE.codeAt = madeAt; ONLINE.codeClock = setInterval(tickCodeClock, 1000); tickCodeClock(); }
+
+// ---- the relay: it only carries the codes, and it is closed once the data channel is open ----
+function netRelayStop() {
+  if (ONLINE.relay) ONLINE.relay.close();
+  Object.assign(ONLINE, { relay: null, room: null, relayPeer: null });
+}
+function netRoomEnd(key) { netRelayStop(); byId('duel-net-roombox').hidden = true; netWarn(key); }
+function netRelayOpen(onEvent) {
+  netRelayStop();
+  ONLINE.relay = openRelay({ url: RELAY_URL, game: RELAY_GAME, prefix: RELAY_PREFIX, onEvent });
+  return ONLINE.relay;
+}
+function netShowRoomCode(code) {
+  ONLINE.room = code;
+  byId('duel-net-roomlabel').textContent = tr('net.roomLabel');
+  byId('duel-net-roomcode').textContent = code;
+  netShow(['duel-net-roomcode', 'duel-net-roomcopy', 'duel-net-roombox'], true);
+  netShow(['duel-net-roomfield', 'duel-net-roomjoin'], false);
+}
+function netShowRoomField() {
+  byId('duel-net-roomlabel').textContent = tr('net.roomField');
+  netShow(['duel-net-roomcode', 'duel-net-roomcopy'], false);
+  netShow(['duel-net-roomfield', 'duel-net-roomjoin', 'duel-net-roombox'], true);
+}
+
+// ---- host: one room (create(1)), one guest, one offer at a time ----
+function netHostStart() {
+  netTakeName();
+  ONLINE.role = 'H'; ONLINE.you = HOST;
+  ONLINE.lobby = createLobby(ONLINE.name, { scoring: 'shots', source: playableTemplates(shownTargets())[0]?.id ?? 'random', count: MATCH.defaultCount });
+  netHostInvite();
+}
+// the invite: a room code from the relay, or (after "Connect without server") a code by hand
+function netHostInvite() {
+  byId('duel-net-manual').hidden = ONLINE.manual;
+  if (ONLINE.manual) { netHostCode(); return; }
+  netSay('net.connecting');
+  netRelayOpen(netHostRelay).create(1);
+}
+function netHostRelay(ev) {
+  if (ev.t === 'created') { netShowRoomCode(ev.room); netSay('net.waiting'); return; }
+  if (ev.t === 'guest') { netRelayOffer(ev.peer); return; }
+  if (ev.t === 'signal') { netRelayAnswer(ev.from, ev.data); return; }
+  if (ev.t === 'left') { if (ev.peer === ONLINE.relayPeer) ONLINE.relayPeer = null; return; }
+  netRoomEnd('net.relayDown');
+}
+async function netRelayOffer(peer) {
+  const relay = ONLINE.relay;
+  onlineLink().closeAll();                                 // an older offer nobody answered: the guest is always slot 1
+  const offer = await onlineLink().hostOffer();
+  if (ONLINE.relay !== relay || !offer) return;            // the room ended while ICE was being gathered
+  const text = await encodeCode('H', offer.sdp, nowSec());
+  if (!text) { netWarn('net.lost'); return; }
+  if (ONLINE.relay !== relay) return;
+  ONLINE.relayPeer = peer;
+  relay.signal(peer, text);
+  netSay('net.connecting');
+}
+async function netRelayAnswer(peer, data) {
+  if (peer !== ONLINE.relayPeer) return;                   // a signal from someone this host never offered to
+  const code = await decodeCode(data, 'G', nowSec());
+  if (!code.ok) { ONLINE.bad++; return; }
+  await onlineLink().hostAccept(1, code.sdp);
+}
+async function netHostCode() {
+  netSay('net.connecting');
+  onlineLink().closeAll();
+  const offer = await onlineLink().hostOffer();
+  if (!offer || ONLINE.role !== 'H') return;
+  const made = nowSec();
+  const text = await encodeCode('H', offer.sdp, made);
+  if (!text) { netWarn('net.lost'); return; }
+  byId('duel-net-outlabel').textContent = tr('net.manualHost');
+  byId('duel-net-code').value = text;
+  byId('duel-net-answerin').value = '';
+  netShow(['duel-net-outbox', 'duel-net-answerbox', 'duel-net-copylink'], true);
+  startCodeClock(made);
+  netSay('net.waiting');
+}
+async function netHostAccept() {
+  const code = await decodeCode(byId('duel-net-answerin').value.trim(), 'G', nowSec());
+  if (!code.ok) { netWarn(NET_ERR[code.error]); return; }
+  const taken = await onlineLink().hostAccept(1, code.sdp);
+  if (!taken) { netWarn('net.err.expired'); return; }
+  stopCodeClock();
+  netShow(['duel-net-outbox', 'duel-net-answerbox'], false);
+  netSay('net.connecting');
+}
+
+// ---- guest ----
+function netGuestRoom() {
+  netTakeName();
+  ONLINE.role = 'G';
+  netShowRoomField();
+  byId('duel-net-manual').hidden = false;
+  netSay('');
+}
+function netGuestManual() {
+  ONLINE.role = 'G';
+  byId('duel-net-roles').hidden = true;
+  netShow(['duel-net-roombox', 'duel-net-manual'], false);
+  byId('duel-net-inbox').hidden = false;
+}
+function netGuestJoin() {
+  const room = normalizeRoom(byId('duel-net-roomfield').value, RELAY_PREFIX);
+  if (!room) { netWarn('net.err.format'); return; }
+  netRelayOpen(netGuestRelay).join(room);
+  ONLINE.room = room;
+  netSay('net.connecting');
+}
+function netGuestRelay(ev) {
+  if (ev.t === 'joined') return;                       // in the room; the host's offer follows on its own
+  if (ev.t === 'signal') { if (ev.from === HOST_ID) netGuestOffer(ev.data); return; }
+  if (ev.t === 'error') { netRoomEnd(ev.code === 'full' ? 'net.full' : ev.code === 'no-room' ? 'net.noRoom' : 'net.relayDown'); return; }
+  if (ev.t === 'closed' || ev.t === 'expired') { netRoomEnd('net.noRoom'); return; }
+  netRoomEnd('net.relayDown');                         // unreachable / lost
+}
+// the host's offer, judged exactly like a pasted code: nothing is answered until decodeCode says ok
+async function netGuestOffer(data) {
+  const relay = ONLINE.relay;
+  const code = await decodeCode(data, 'H', nowSec());
+  if (!code.ok) { ONLINE.bad++; netWarn(NET_ERR[code.error]); return; }
+  if (ONLINE.relay !== relay) return;
+  const answer = await onlineLink().guestAnswer(code.sdp);
+  const text = await encodeCode('G', answer, nowSec());
+  if (!text) { netWarn('net.lost'); return; }
+  if (ONLINE.relay !== relay) return;
+  relay.signal(HOST_ID, text);
+  byId('duel-net-roombox').hidden = true;
+  netSay('net.connecting');
+}
+async function netGuestAnswer() {
+  if (!byId('duel-net-name').disabled) netTakeName();
+  const code = await decodeCode(byId('duel-net-in').value.trim(), 'H', nowSec());
+  if (!code.ok) { netWarn(NET_ERR[code.error]); return; }
+  netSay('net.connecting');
+  const answer = await onlineLink().guestAnswer(code.sdp);
+  const made = nowSec();
+  const text = await encodeCode('G', answer, made);
+  if (!text) { netWarn('net.lost'); return; }
+  byId('duel-net-outlabel').textContent = tr('net.manualHost');
+  byId('duel-net-code').value = text;
+  byId('duel-net-inbox').hidden = true;
+  netShow(['duel-net-outbox'], true);
+  byId('duel-net-copylink').hidden = true;
+  startCodeClock(made);
+  netSay('net.waiting');
+}
+
+// ---- messages: the host takes them only from peer 1, the guest only from the host ----
+function netMessage(peerId, raw) {
+  if (!ONLINE.role) return;                             // a last message on a link this device already left
+  const msg = parseMessage(raw, netCtx());
+  if (!msg) { ONLINE.bad++; return; }
+  if (ONLINE.role === 'H' && peerId === GUEST) netHostMessage(msg);
+  else if (ONLINE.role === 'G' && peerId === HOST_ID) netGuestMessage(msg);
+  else ONLINE.bad++;
+}
+function netHostMessage(msg) {
+  if (msg.type === 'hello') { netHostHello(msg); return; }
+  if (ONLINE.lobby.players.length < 2) return;            // nothing counts before the hello
+  if (msg.type === 'ready') { ONLINE.lobby = setGuestReady(ONLINE.lobby, msg.on); netSendLobby(); return; }
+  if (msg.type === 'bye') { netGuestGone('net.left'); return; }
+  if (msg.type === 'prog' || msg.type === 'done') netLog('until phase 4:', msg);
+}
+function netHostHello(msg) {
+  if (ONLINE.lobby.players.length === 2) { netSendLobby(); return; }   // a repeated hello gets the lobby again
+  const added = admitHello(ONLINE.lobby, msg.name, DUEL.active, { custom: msg.custom, pool: namePool() });
+  if (added.deny) { ONLINE.link.send(GUEST, { type: 'deny', reason: added.deny }); ONLINE.link.close(GUEST); return; }
+  ONLINE.lobby = added.lobby;
+  openLobby();
+  netSendLobby();
+}
+function netSendLobby() {
+  ONLINE.link.send(GUEST, lobbyMessage(ONLINE.lobby, GUEST));
+  renderLobby();
+}
+// the guest is gone: the lobby keeps the host and the settings, and the invite opens again
+function netGuestGone(key) {
+  ONLINE.link.close(GUEST);
+  ONLINE.lobby = removeGuest(ONLINE.lobby);
+  duelLobbyEl.hidden = true;
+  duelEl.hidden = false;
+  showDuelTab(true);
+  netHostInvite();
+  byId('duel-lobby-status').textContent = '';
+  netWarn(key);
+}
+function netGuestMessage(msg) {
+  if (msg.type === 'lobby') { stopHello(); ONLINE.lobby = msg; ONLINE.you = msg.you; openLobby(); return; }
+  if (msg.type === 'deny') { stopHello(); netBackToDialog(msg.reason === 'full' ? 'net.full' : 'net.started'); return; }
+  if (msg.type === 'bye') { netBackToDialog('net.left'); return; }
+  if (['start', 'go', 'prog', 'done', 'back'].includes(msg.type)) netLog('until phase 4:', msg);
+}
+function netHello() { ONLINE.link?.send(HOST_ID, { type: 'hello', name: ONLINE.name, custom: ONLINE.custom }); }
+function stopHello() { clearInterval(ONLINE.helloTimer); ONLINE.helloTimer = null; }
+function netPeerState(peerId, state) {
+  netLog('peer', peerId, state);
+  if (state === 'open') {
+    ONLINE.lobbyRoom = ONLINE.room;                           // the lobby still names the room the players met in
+    netRelayStop();
+    stopCodeClock();
+    if (ONLINE.role === 'G') { netHello(); stopHello(); ONLINE.helloTimer = setInterval(netHello, HELLO_MS); }
+    return;
+  }
+  if (!['failed', 'closed', 'disconnected', 'timeout'].includes(state)) return;
+  if (ONLINE.role === 'G') netBackToDialog('net.lost');
+  else if (ONLINE.role === 'H' && peerId === GUEST) netGuestGone(ONLINE.lobby.players.length === 2 ? 'net.left' : 'net.lost');
+}
+// a guest whose host is gone (or who was turned away) goes back to the start of the Online tab
+function netBackToDialog(key) {
+  netLeave();
+  openDuelDialog();
+  showDuelTab(true);
+  netWarn(key);
+}
+
+// ---- the lobby ----
+function openLobby() {
+  stopCodeClock();
+  duelEl.hidden = true;
+  duelLobbyEl.hidden = false;
+  byId('duel-lobby-status').textContent = '';
+  renderLobby();
+}
+// the host's lobby and a guest's `lobby` message, read the same way
+function lobbyView() {
+  if (ONLINE.role === 'H') return ONLINE.lobby;
+  const { scoring, source, count, players } = ONLINE.lobby;
+  return { settings: { scoring, source, count }, players };
+}
+function fillNetSources(source) {
+  netSourceEl.textContent = '';
+  for (const tpl of playableTemplates(shownTargets())) netSourceEl.append(new Option(tr(`duel.tpl.${tpl.id}`), tpl.id));
+  if (source !== 'random' && ![...netSourceEl.options].some((o) => o.value === source)) netSourceEl.append(new Option(tr(`duel.tpl.${source}`), source));
+  netSourceEl.append(new Option(tr('duel.random'), 'random'));
+  netSourceEl.value = source;
+}
+function renderLobby() {
+  if (!ONLINE.lobby || duelLobbyEl.hidden) return;
+  const { settings, players } = lobbyView();
+  const host = ONLINE.role === 'H';
+  byId('duel-lobby-room').textContent = ONLINE.lobbyRoom ? tr('net.room', { code: ONLINE.lobbyRoom }) : '';
+  for (const id of [HOST, GUEST]) renderLobbyRow(id, players.find((p) => p.id === id));
+  for (const input of duelLobbyEl.querySelectorAll('input[name="duel-net-scoring"]')) { input.checked = input.value === settings.scoring; input.disabled = !host; }
+  fillNetSources(settings.source);
+  netSourceEl.disabled = !host;
+  netCountEl.value = String(settings.count);
+  netCountEl.disabled = !host || settings.source !== 'random';
+  const me = players.find((p) => p.id === ONLINE.you);
+  byId('duel-net-start').hidden = !host;
+  byId('duel-net-start').disabled = !(host && canStart(ONLINE.lobby));
+  byId('duel-net-ready').hidden = host;
+  byId('duel-net-ready').setAttribute('aria-pressed', String(Boolean(me?.ready)));
+}
+function renderLobbyRow(id, player) {
+  const row = byId(`duel-lobby-row${id}`);
+  row.querySelector('.duel-cup').textContent = !player ? '' : id === HOST ? '👑' : player.ready ? '✔' : '';
+  row.querySelector('.duel-name').textContent = player ? `${player.name}${id === ONLINE.you ? ' ' + tr('net.you') : ''}` : tr('net.waiting');
+  row.querySelector('.duel-res').textContent = player && id === GUEST && player.ready ? tr('net.ready') : '';
+}
+function netReadSettings() {
+  return {
+    scoring: duelLobbyEl.querySelector('input[name="duel-net-scoring"]:checked').value,
+    source: netSourceEl.value,
+    count: Number(netCountEl.value),
+  };
+}
+function netSettingsChanged() {
+  if (ONLINE.role !== 'H') return;
+  ONLINE.lobby = setSettings(ONLINE.lobby, netReadSettings());
+  netSendLobby();
+}
+
+function netLeave() {
+  stopHello();
+  stopCodeClock();
+  const link = ONLINE.link;
+  if (link) { link.send(ONLINE.role === 'H' ? GUEST : HOST_ID, { type: 'bye' }); setTimeout(() => link.closeAll(), 200); }   // let the bye leave first
+  netRelayStop();
+  ONLINE = netFresh();
+  duelLobbyEl.hidden = true;
+}
+
+byId('duel-tab-online').hidden = !DEV;
+byId('duel-tab-local').addEventListener('click', () => { if (!ONLINE.role) showDuelTab(false); });
+byId('duel-tab-online').addEventListener('click', () => showDuelTab(true));
+byId('duel-net-dice').addEventListener('click', () => { ONLINE.autoName = rerollName(namePool(), byId('duel-net-name').value); byId('duel-net-name').value = ONLINE.autoName; });
+byId('duel-net-host').addEventListener('click', netHostStart);
+byId('duel-net-join').addEventListener('click', () => { netGuestRoom(); byId('duel-net-roomfield').focus(); });
+byId('duel-net-roomjoin').addEventListener('click', netGuestJoin);
+byId('duel-net-roomfield').addEventListener('keydown', (e) => { if (e.key === 'Enter') netGuestJoin(); });
+// the way without the relay, always one click away: the player chooses, nothing switches by itself
+byId('duel-net-manual').addEventListener('click', () => {
+  netRelayStop();
+  ONLINE.manual = true;
+  netShow(['duel-net-roombox', 'duel-net-manual'], false);
+  netSay('');
+  if (ONLINE.role === 'H') netHostCode(); else { netGuestManual(); byId('duel-net-in').focus(); }
+});
+byId('duel-net-make').addEventListener('click', netGuestAnswer);
+byId('duel-net-accept').addEventListener('click', netHostAccept);
+function netCopy(text, btn) {
+  if (!navigator.clipboard) return;
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✔ ' + tr('net.copy'); }, () => {});
+}
+byId('duel-net-roomcopy').addEventListener('click', (e) => netCopy(ONLINE.room || '', e.currentTarget));
+byId('duel-net-copy').addEventListener('click', (e) => netCopy(byId('duel-net-code').value, e.currentTarget));
+// the link keeps ?dev=1 (and ?netice) while the online contest is dev-only
+byId('duel-net-copylink').addEventListener('click', (e) => netCopy(joinLinkFor(location.origin, location.pathname + location.search, byId('duel-net-code').value), e.currentTarget));
+byId('duel-net-back').addEventListener('click', () => { netLeave(); duelEl.hidden = true; });
+duelLobbyEl.addEventListener('change', (e) => { if (e.target.closest('.duel-net-settings')) netSettingsChanged(); });
+byId('duel-net-ready').addEventListener('click', blurAfter(() => {
+  const me = ONLINE.lobby?.players.find((p) => p.id === ONLINE.you);
+  if (ONLINE.role !== 'G' || !me) return;
+  ONLINE.link.send(HOST_ID, { type: 'ready', on: !me.ready });
+}));
+byId('duel-net-start').addEventListener('click', blurAfter(() => {
+  if (ONLINE.role !== 'H' || !canStart(ONLINE.lobby)) return;
+  netLog('start: the online contest itself comes with phase 4');
+}));
+byId('duel-net-leave').addEventListener('click', blurAfter(() => { netLeave(); duelEl.hidden = true; }));
+// Escape closes the dialog (the contest code above hides it first): a half-made connection goes with it
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && ONLINE.role && duelLobbyEl.hidden) netLeave(); });
+byId('mob-duel').addEventListener('click', () => { if (!ONLINE.role && !duelOnlineEl.hidden) openOnline(); });
+function relabelNet() {
+  if (!byId('duel-net-roombox').hidden) byId('duel-net-roomlabel').textContent = tr(ONLINE.role === 'H' ? 'net.roomLabel' : 'net.roomField');
+  renderLobby();
+}
+addEventListener('gg-langchange', relabelNet);
+// a `#join=<code>` link opens Online → the guest's manual code, filled in; nothing connects before the click
+{
+  const linked = DEV ? readJoinHash(location.hash) : null;
+  if (linked) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* harmless */ }
+    openDuelDialog(); showDuelTab(true); netGuestManual(); byId('duel-net-in').value = linked;
+  }
+}
+if (devAudio) window.__bsNet = { state: () => ({ role: ONLINE.role, lobby: ONLINE.lobby, you: ONLINE.you, room: ONLINE.room, bad: ONLINE.bad, peers: ONLINE.link ? ONLINE.link.peerIds() : [] }) };
 
 // ---------- Loop ----------
 const clock = new THREE.Clock();
