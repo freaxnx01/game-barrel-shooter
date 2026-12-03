@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VASE, BOARD, rowBottom, lipRadius, maxRadius, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents } from '../targets/vases.js';
+import { VASE, BOARD, rowBottom, lipRadius, maxRadius, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, BREAK, shouldShatter, SHARD, shardOpacity, shardsToRetire, vaseShards } from '../targets/vases.js';
 import { overlappingPairs, unsupported } from './layout-geometry.mjs';
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
@@ -69,3 +69,47 @@ test('vaseHullPoints_RingAtEveryStation_CentredOnTheOrigin_InsideTheBounds', () 
 test('profile_FootAtZero_LipAtTheTop', () => {
   close(VASE.profile[0][1], 0); close(VASE.profile[VASE.profile.length - 1][1], VASE.height); close(maxRadius(), 0.15); close(lipRadius(), 0.08);
 });
+test('shouldShatter_SpeedThreshold_AnyTool', () => {
+  assert.equal(BREAK.speed, 4.0);
+  assert.equal(shouldShatter(3.9, undefined), false);
+  assert.equal(shouldShatter(4.0, undefined), true);
+  assert.equal(shouldShatter(-7.9, 'basketball'), true);     // sign-free, like the impact sounds
+  assert.equal(shouldShatter(1.0, 'basketball'), false);
+});
+test('shouldShatter_BeamAndSpyglass_AtAnySpeed', () => {
+  assert.deepEqual(BREAK.tools, ['sniper', 'laser', 'lightning', 'disruptor']);
+  for (const tool of BREAK.tools) assert.equal(shouldShatter(0, tool), true, tool);
+});
+test('shardOpacity_FullThenFadesOverTheLastSecond', () => {
+  close(shardOpacity(0), 1); close(shardOpacity(SHARD.life - SHARD.fade), 1);
+  close(shardOpacity(SHARD.life - SHARD.fade / 2), 0.5); close(shardOpacity(SHARD.life), 0); close(shardOpacity(SHARD.life + 1), 0);
+});
+test('shardsToRetire_OnlyAboveTheCap', () => {
+  assert.equal(SHARD.maxAlive, 30);
+  assert.equal(shardsToRetire(0, 8), 0); assert.equal(shardsToRetire(22, 8), 0);
+  assert.equal(shardsToRetire(24, 8), 2); assert.equal(shardsToRetire(30, 8), 8);
+  assert.equal(shardsToRetire(5, 8, 10), 3);
+});
+test('vaseShards_EightPieces_TwoBandsFourSectors_WholeMass', () => {
+  const sh = vaseShards(1);
+  assert.equal(sh.length, SHARD.perVase);
+  assert.deepEqual(sh.map(s => [s.band, s.sector]), [0, 1].flatMap(b => [0, 1, 2, 3].map(s => [b, s])));
+  close(sh.reduce((m, s) => m + s.mass, 0), VASE.mass);
+});
+test('vaseShards_PointsAndFacesInsideTheVase_AroundTheirCentre', () => {
+  const half = VASE.height / 2, R = maxRadius();
+  for (const s of vaseShards(7)) {
+    assert.ok(Math.abs(s.center.y) <= half && Math.hypot(s.center.x, s.center.z) <= R);
+    let sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i < s.points.length; i += 3) {
+      const x = s.points[i] + s.center.x, y = s.points[i + 1] + s.center.y, z = s.points[i + 2] + s.center.z;
+      assert.ok(Math.abs(y) <= half + 1e-9 && Math.hypot(x, z) <= R + 1e-9, `shard ${s.band}/${s.sector} point outside`);
+      sx += s.points[i]; sy += s.points[i + 1]; sz += s.points[i + 2];
+    }
+    assert.ok(Math.hypot(sx, sy, sz) / (s.points.length / 3) < 0.02, 'points not around the centre');
+    const { positions, normals, uvs } = s.faces;
+    assert.equal(positions.length % 9, 0); assert.equal(normals.length, positions.length); assert.equal(uvs.length / 2, positions.length / 3);
+    uvs.forEach((u, i) => assert.ok(u >= -1e-9 && u <= (i % 2 ? 1 : 2) + 1e-9, `uv ${u}`));   // u up to 2 (RepeatWrapping), v 0..1
+  }
+});
+test('vaseShards_SeedTurnsTheCuts', () => { assert.notDeepEqual(vaseShards(1)[0].center, vaseShards(2)[0].center); });
