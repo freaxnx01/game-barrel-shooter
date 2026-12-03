@@ -230,6 +230,23 @@
   #duel-turn[hidden], #duel-turn > [hidden] { display: none; }
   #duel-turn-text { font-size: 26px; font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
   #duel-go { pointer-events: auto; font: inherit; font-size: 22px; font-weight: 700; color: #1a1611; background: #f5efe4; border: 0; border-radius: 10px; min-width: 140px; min-height: 54px; cursor: pointer; touch-action: manipulation; }
+  .duel-light { background: rgba(0,0,0,0.2); }
+  .duel-title { font-size: 20px; font-weight: 700; margin: 2px 0 4px; }
+  .duel-sub { opacity: 0.75; margin-bottom: 10px; }
+  .duel-sub[hidden] { display: none; }
+  .duel-row { display: grid; grid-template-columns: 26px auto 1fr; gap: 8px; align-items: center; text-align: left; padding: 6px 0; border-top: 1px solid rgba(245,239,228,0.15); }
+  .duel-name { font-weight: 700; }
+  .duel-res { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #duel-board .duel-panel { width: min(420px, 100%); }
+  .duel-points { margin: 10px 0 6px; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .duel-points span:first-child { opacity: 0.75; }
+  .duel-wide { width: min(640px, 100%); max-height: 80vh; text-align: center; }
+  #duel-final-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-variant-numeric: tabular-nums; }
+  #duel-final-table th, #duel-final-table td { padding: 6px 6px; border-top: 1px solid rgba(245,239,228,0.15); text-align: left; }
+  #duel-final-table thead th { border-top: 0; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.7; }
+  #duel-final-table tfoot th, #duel-final-table tfoot td { font-weight: 700; border-top: 1px solid rgba(245,239,228,0.45); }
+  #duel-final-table td:nth-child(3), #duel-final-table td:nth-child(4), #duel-final-table th:nth-child(3), #duel-final-table th:nth-child(4) { white-space: nowrap; }
+  #duel-final .duel-actions { justify-content: center; }
   #duel-count-down { font-size: 72px; font-weight: 800; text-shadow: 0 3px 12px rgba(0,0,0,0.7); }
   .hint { top: calc(164px + var(--sa-t)); }
 
@@ -385,7 +402,7 @@
     <button data-type="sniper"><span class="dot" style="background:#ffd76e;border:2px solid #fff;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.sniper">Sniper lens</span> <span style="opacity:0.5">Q</span></button>
   </div>
 </div>
-<div class="hint" id="hint"><span class="hint-desk" data-i18n="hint.desk">Aim with mouse, click to fire · 🎯 and 💥 (top left) pick target and weapon, the keys still work · 🎲 (top left) = random mode: random target and weapon, the next pair when 80 % is down · Right-drag, arrow keys or the pad bottom-right to orbit · Scroll or +/− to zoom · Hold Shift = earthquake · Harpoon and heavy net — hold Space (or Pull) to reel the catch in, O (or Cut) to let it go · Jenga: hold the mouse on a block to push it out · P again changes the paint colour · K (or Boom) detonates remote and cutting charges · R to reset</span><span class="hint-touch" data-i18n="hint.touch">Tap and hold to charge, let go to fire · Two fingers: drag to orbit, pinch to zoom · 🎲 picks a random target and weapon, the next pair comes at 80 % down · Hold Quake to shake the ground · Harpoon and net: hold Pull to reel the catch in, Cut lets it go · Boom detonates remote and cutting charges · Jenga: hold a block to push it out</span><span class="hint-ios" data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button type="button" class="hint-reload" data-i18n="hint.reload" onclick="location.reload()">⟳ Reload</button></div>
+<div class="hint" id="hint"><span class="hint-desk" data-i18n="hint.desk">Aim with mouse, click to fire · 🎯 and 💥 (top left) pick target and weapon, the keys still work · 🎲 (top left) = random mode: random target and weapon, the next pair when 80 % is down · Right-drag, arrow keys or the pad bottom-right to orbit · Scroll or +/− to zoom · Hold Shift = earthquake · Harpoon and heavy net — hold Space (or Pull) to reel the catch in, O (or Cut) to let it go · Jenga: hold the mouse on a block to push it out · P again changes the paint colour · K (or Boom) detonates remote and cutting charges · R to reset · ⚔ (top bar) = duel: two players, the same target and weapon, 5–10 combinations</span><span class="hint-touch" data-i18n="hint.touch">Tap and hold to charge, let go to fire · Two fingers: drag to orbit, pinch to zoom · 🎲 picks a random target and weapon, the next pair comes at 80 % down · Hold Quake to shake the ground · Harpoon and net: hold Pull to reel the catch in, Cut lets it go · Boom detonates remote and cutting charges · Jenga: hold a block to push it out · ⚔ starts a duel for two</span><span class="hint-ios" data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button type="button" class="hint-reload" data-i18n="hint.reload" onclick="location.reload()">⟳ Reload</button></div>
 <div id="ioshint" role="note" hidden><span data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button id="ioshintx" type="button" data-i18n-aria="ios.dismiss" aria-label="Dismiss the home-screen tip">×</button></div>
 <div id="mob-bar">
   <button id="mob-target" aria-controls="target">🎯 <span id="mob-target-name">Barrels</span></button>
@@ -430,6 +447,31 @@
 </div>
 <div id="duel-other" hidden><img id="duel-other-img" alt="" hidden><div id="duel-other-card"></div><div id="duel-other-result" hidden></div></div>
 <div id="duel-turn" hidden><div id="duel-turn-text"></div><button id="duel-go" type="button" data-i18n="duel.go">Go!</button><div id="duel-count-down" hidden></div></div>
+<div id="duel-board" class="duel-overlay duel-light" role="dialog" aria-modal="true" aria-labelledby="duel-board-title" hidden>
+  <div class="duel-panel duel-small">
+    <div id="duel-board-title" class="duel-title"></div>
+    <div id="duel-board-pair" class="duel-sub"></div>
+    <div id="duel-board-row0" class="duel-row"><span class="duel-cup"></span><span class="duel-name"></span><span class="duel-res"></span></div>
+    <div id="duel-board-row1" class="duel-row"><span class="duel-cup"></span><span class="duel-name"></span><span class="duel-res"></span></div>
+    <div class="duel-points"><span data-i18n="duel.points">Points</span> <span id="duel-board-points"></span></div>
+    <div class="duel-actions"><button id="duel-board-next" type="button" class="duel-primary" data-i18n="duel.nextBtn">Next</button></div>
+  </div>
+</div>
+<div id="duel-final" class="duel-overlay" role="dialog" aria-modal="true" aria-labelledby="duel-final-title" hidden>
+  <div class="duel-panel duel-wide">
+    <div id="duel-final-title" class="duel-title"></div>
+    <div id="duel-final-note" class="duel-sub" hidden></div>
+    <table id="duel-final-table">
+      <thead><tr><th>#</th><th data-i18n="duel.combos">Combinations</th><th id="duel-final-p1"></th><th id="duel-final-p2"></th></tr></thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr><th></th><th data-i18n="duel.points">Points</th><td id="duel-final-pts1"></td><td id="duel-final-pts2"></td></tr>
+        <tr><th></th><th data-i18n="duel.totals">Shots · time</th><td id="duel-final-tot1"></td><td id="duel-final-tot2"></td></tr>
+      </tfoot>
+    </table>
+    <div class="duel-actions"><button id="duel-final-leave" type="button" data-i18n="duel.leaveYes">Leave</button><button id="duel-rematch" type="button" class="duel-primary" data-i18n="duel.rematch">Rematch</button></div>
+  </div>
+</div>
 <div id="duel-confirm" class="duel-overlay" role="alertdialog" aria-modal="true" aria-label="Leave the duel?" data-i18n-aria="duel.leave" hidden>
   <div class="duel-panel duel-small">
     <p data-i18n="duel.leave">Leave the duel?</p>
@@ -580,7 +622,7 @@ import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon,
 import { STORAGE_KEYS, TARGETS_ADDED, WEAPONS_ADDED, todayIso, isNew, withSeen, loadSeen, saveSeen } from './ui/whats-new.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
-import { MATCH, playableTemplates, buildRound, playEnd, createDuel, recordResult, nextStep, starterOf, formatSeconds } from './match/rounds.js';
+import { MATCH, playableTemplates, buildRound, playEnd, combinationWinner, createDuel, recordResult, nextStep, standings, starterOf, formatSeconds } from './match/rounds.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
 applyI18n(document, window.GG_LANG);
 
@@ -4166,14 +4208,14 @@ function runCapture() {
 // the left (portrait: top) half, player 2 in the other; the waiting half shows the other player's end
 // picture, or a card until there is one. One scene and one world, as in single play.
 // phase: idle | turn | countdown | play | board | final; every timer id goes into DUEL.timers.
-let DUEL = { active: false, online: false, phase: 'idle', names: [], scoring: 'shots', duel: null, k: 0, player: 0, pictures: [], turnAt: 0, seenShots: 0, lastShotAt: 0, timers: [] };
+let DUEL = { active: false, online: false, phase: 'idle', names: [], scoring: 'shots', duel: null, k: 0, player: 0, pictures: [], turnAt: 0, seenShots: 0, lastShotAt: 0, timers: [], note: '' };
 let duelHudAt = 0, duelCount = '', duelSettings = null, jengaShootBefore = false;
 const byId = (id) => document.getElementById(id);
 const duelEl = byId('duel'), duelSourceEl = byId('duel-source'), duelCountEl = byId('duel-count');
 const duelBarEl = byId('duel-bar'), duelOtherEl = byId('duel-other'), duelOtherImg = byId('duel-other-img');
 const duelOtherCard = byId('duel-other-card'), duelOtherResult = byId('duel-other-result');
 const duelTurnEl = byId('duel-turn'), duelTurnText = byId('duel-turn-text'), duelGoBtn = byId('duel-go'), duelCountDown = byId('duel-count-down');
-const duelConfirmEl = byId('duel-confirm');
+const duelConfirmEl = byId('duel-confirm'), duelBoardEl = byId('duel-board'), duelFinalEl = byId('duel-final');
 const DUEL_PLACED = [byId('act-bar'), powerEl, byId('cam-pad')];   // moved onto my half by layoutDuel()
 
 function inDuel() { return DUEL.active; }
@@ -4185,6 +4227,12 @@ function playerName(p) { return DUEL.names[p] || tr('duel.player', { n: p + 1 })
 function duelPair() { return DUEL.duel.pairs[DUEL.k]; }
 function pairName(pair) {
   return `${buttonName(targetEl.querySelector(`button[data-mode="${pair.target}"]`))} · ${buttonName(listButton(pair.weapon))}`;
+}
+function resultText(r, scoring) {   // a final-table cell
+  if (!r) return '–';
+  if (!r.destroyed) return tr('duel.cellMiss', { pct: Math.round((100 * r.down) / r.total) });
+  if (scoring === 'shots') return tr('duel.cellShots', { shots: r.shots });
+  return tr('duel.cellTime', { time: formatSeconds(r.ms, navigator.language) });
 }
 function resultLine(r) {
   if (r.destroyed) return tr('duel.destroyed', { shots: r.shots, time: formatSeconds(r.ms, navigator.language) });
@@ -4224,7 +4272,7 @@ function startLocalDuel({ names, scoring, source, count }) {
   stopRandomMode(); stopAutoPlay(); cancelCharge();
   const pairs = buildRound({ source, count, targets: shownTargets(), weapons: weaponPool(allWeapons(), visibleWeapons(hiddenWeapons)), rng: Math.random });
   duelSettings = { names, scoring, source, count };
-  jengaShootBefore = jengaShoot;
+  if (!inDuel()) jengaShootBefore = jengaShoot;   // a rematch keeps the value from before the first duel
   DUEL = { ...DUEL, active: true, online: false, phase: 'idle', names, scoring, duel: createDuel({ scoring, pairs }), k: 0, player: 0,
     pictures: pairs.map(() => [null, null]), timers: [] };
   document.body.classList.add('duel');
@@ -4350,20 +4398,70 @@ function afterTurn() {
   if (!DUEL.duel.results[DUEL.k][other]) { beginTurn(other); return; }
   showBoard();
 }
-// stub until the combination board (Task 4): both results on the picture half, then the next one
+// the combination board: both results, 🏆 for the better one, the points so far; Next goes on
 function showBoard() {
   DUEL.phase = 'board';
   paintOtherHalf();
-  duelOtherResult.hidden = false;
-  duelOtherResult.textContent = [0, 1].map((p) => `${playerName(p)}: ${resultLine(DUEL.duel.results[DUEL.k][p])}`).join('\n');
-  duelLater(nextCombination, 2000);
+  paintBoard();
+  duelBoardEl.hidden = false;
+}
+function paintBoard() {
+  const row = DUEL.duel.results[DUEL.k];
+  const winner = combinationWinner(DUEL.scoring, row);
+  byId('duel-board-title').textContent = tr('duel.board', { k: DUEL.k + 1, n: DUEL.duel.pairs.length });
+  byId('duel-board-pair').textContent = pairName(duelPair());
+  for (const p of [0, 1]) {
+    const el = byId(`duel-board-row${p}`);
+    el.querySelector('.duel-cup').textContent = winner === p ? '🏆' : '';
+    el.querySelector('.duel-name').textContent = playerName(p);
+    el.querySelector('.duel-res').textContent = resultLine(row[p]);
+  }
+  byId('duel-board-points').textContent = standings(DUEL.duel).points.join(' : ');
 }
 function nextCombination() {
+  duelBoardEl.hidden = true;
   const step = nextStep(DUEL.duel, DUEL.k);
   if (!step) return;
-  if (step.final) { leaveDuel(); return; }
+  if (step.final) { showFinal(''); return; }
   DUEL.k = step.go;
   beginTurn(starterOf(DUEL.k));
+}
+// the final scoreboard: one row per combination, 🏆 on the better cell, points and totals
+function showFinal(note) {
+  DUEL.timers.forEach(clearTimeout);
+  DUEL.phase = 'final';
+  DUEL.note = note;
+  setViewSide(null);
+  for (const el of [duelBarEl, duelOtherEl, duelTurnEl, duelBoardEl]) el.hidden = true;
+  paintFinal();
+  duelFinalEl.hidden = false;
+}
+function paintFinal() {
+  const st = standings(DUEL.duel);
+  byId('duel-final-title').textContent = st.winner === null ? tr('duel.draw') : tr('duel.wins', { name: playerName(st.winner) });
+  byId('duel-final-note').hidden = !DUEL.note;
+  byId('duel-final-note').textContent = DUEL.note || '';
+  const body = duelFinalEl.querySelector('tbody');
+  body.textContent = '';
+  DUEL.duel.pairs.forEach((pair, k) => body.append(finalRow(k, pair)));
+  for (const p of [0, 1]) {
+    byId(`duel-final-p${p + 1}`).textContent = playerName(p);
+    byId(`duel-final-pts${p + 1}`).textContent = String(st.points[p]);
+    byId(`duel-final-tot${p + 1}`).textContent = `${st.shots[p]} · ${formatSeconds(st.ms[p], navigator.language)} s`;
+  }
+}
+function finalRow(k, pair) {
+  const row = DUEL.duel.results[k];
+  const winner = row.every(Boolean) ? combinationWinner(DUEL.scoring, row) : null;
+  const rowEl = document.createElement('tr');
+  const cells = [String(k + 1), pairName(pair), ...[0, 1].map((p) => resultText(row[p], DUEL.scoring) + (winner === p ? ' 🏆' : ''))];
+  for (const text of cells) { const td = document.createElement('td'); td.textContent = text; rowEl.append(td); }
+  return rowEl;
+}
+function rematchLocal() {
+  duelFinalEl.hidden = true;
+  DUEL.timers.forEach(clearTimeout);
+  startLocalDuel(duelSettings);
 }
 function leaveDuel() {
   DUEL.timers.forEach(clearTimeout);
@@ -4372,7 +4470,7 @@ function leaveDuel() {
   duelCount = '';
   setViewSide(null);
   document.body.classList.remove('duel');
-  for (const el of [duelEl, duelBarEl, duelOtherEl, duelTurnEl, duelConfirmEl]) el.hidden = true;
+  for (const el of [duelEl, duelBarEl, duelOtherEl, duelTurnEl, duelConfirmEl, duelBoardEl, duelFinalEl]) el.hidden = true;
   clearDuelLayout();
   jengaShoot = jengaShootBefore;
   applyWeaponVisibility();   // a weapon hidden in ⚙ during the duel leaves the selection now
@@ -4389,6 +4487,8 @@ function relabelDuel() {
   labelDuelPlayers();
   if (!duelEl.hidden) fillDuelSources();
   paintDuel();
+  if (DUEL.active && DUEL.phase === 'board') paintBoard();
+  if (DUEL.active && DUEL.phase === 'final') paintFinal();
 }
 function blurAfter(fn) { return (e) => { e.currentTarget.blur(); fn(); }; }   // Space must not press it again
 byId('mob-duel').addEventListener('click', blurAfter(openDuelDialog));
@@ -4399,6 +4499,9 @@ duelGoBtn.addEventListener('click', blurAfter(goTurn));
 byId('duel-quit').addEventListener('click', blurAfter(() => { duelConfirmEl.hidden = false; }));
 byId('duel-leave-no').addEventListener('click', () => { duelConfirmEl.hidden = true; });
 byId('duel-leave-yes').addEventListener('click', leaveDuel);
+byId('duel-board-next').addEventListener('click', blurAfter(nextCombination));
+byId('duel-rematch').addEventListener('click', blurAfter(rematchLocal));
+byId('duel-final-leave').addEventListener('click', leaveDuel);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !inDuel() && !duelEl.hidden) duelEl.hidden = true; });
 if (devAudio) window.__bsDuel = { state: () => DUEL, endTurn: (d) => endTurn({ destroyed: d }) };
 

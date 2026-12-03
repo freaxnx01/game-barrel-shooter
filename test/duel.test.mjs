@@ -113,3 +113,64 @@ test('indexHtml_Relabel_RepaintsTheDuel', () => {
 test('indexHtml_TypingInTheDialog_NoHotkeys', () => {
   assert.match(html, /const k = e\.key\.toLowerCase\(\);\s*if \(inDuel\(\)\) \{ duelKey\(e, k\); return; \}\s*if \(isTyping\(e\)\) return;/);
 });
+
+// Task 4: the combination board, the final scoreboard, the hint and the docs
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+const docsText = (phase) => { const i = spec.indexOf(phase, spec.indexOf('## Docs text')); return spec.slice(i, spec.indexOf('Phase 4 (Task 8):', i)); };
+const backticked = (block) => [...block.matchAll(/`(\| \*\*Duel[\s\S]*?\|)`|CHANGELOG: `([^`]+)`/g)].map((m) => m[1] || m[2]);
+
+test('STRINGS_DuelKeysFromSpec_BoardToHints_ExactTexts', () => {
+  const rows = rowsBetween('duel.board', 'hint.duel.touch');
+  assert.equal(rows.length, 13);
+  for (const { key, en, de } of rows) {
+    assert.equal(STRINGS.en[key], en, key);
+    assert.equal(STRINGS.de[key], de, key);
+  }
+});
+test('STRINGS_Hints_EndWithTheDuelLine', () => {
+  for (const lang of ['en', 'de']) {
+    assert.ok(STRINGS[lang]['hint.desk'].endsWith(' · ' + STRINGS[lang]['hint.duel.desk']), lang);
+    assert.ok(STRINGS[lang]['hint.touch'].endsWith(' · ' + STRINGS[lang]['hint.duel.touch']), lang);
+  }
+});
+test('indexHtml_BoardAndFinal_MarkupPresent', () => {
+  for (const id of ['duel-board', 'duel-board-title', 'duel-board-pair', 'duel-board-row0', 'duel-board-row1', 'duel-board-points', 'duel-board-next',
+    'duel-final', 'duel-final-title', 'duel-final-table', 'duel-rematch', 'duel-final-leave', 'duel-final-note']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /<button id="duel-board-next"[^>]*data-i18n="duel\.nextBtn"/);
+  assert.match(html, /<button id="duel-rematch"[^>]*data-i18n="duel\.rematch"/);
+});
+test('indexHtml_ResultText_ShotsTimeOrShare', () => {
+  const body = fnBody('resultText');
+  assert.match(body, /tr\('duel\.cellShots'/);
+  assert.match(body, /tr\('duel\.cellTime'/);
+  assert.match(body, /tr\('duel\.cellMiss'/);
+});
+test('indexHtml_ShowBoard_WinnerAndPointsFromTheRules', () => {
+  const body = fnBody('paintBoard');
+  assert.match(body, /combinationWinner\(DUEL\.scoring, /);
+  assert.match(body, /standings\(DUEL\.duel\)\.points/);
+  assert.match(fnBody('showBoard'), /DUEL\.phase = 'board';/);
+});
+test('indexHtml_NextCombination_FinalShowsTheScoreboard', () => {
+  assert.match(fnBody('nextCombination'), /if \(step\.final\) \{ showFinal\(''\); return; \}/);
+  const body = fnBody('showFinal');
+  assert.match(body, /DUEL\.phase = 'final';/);
+  assert.match(body, /setViewSide\(null\)/);
+  assert.match(fnBody('paintFinal'), /standings\(DUEL\.duel\)/);
+});
+test('indexHtml_Rematch_SameSettingsNewPairs', () => {
+  assert.match(fnBody('rematchLocal'), /startLocalDuel\(duelSettings\)/);
+  assert.match(fnBody('startLocalDuel'), /if \(!inDuel\(\)\) jengaShootBefore = jengaShoot;/);
+});
+test('indexHtml_LeaveDuel_HidesBoardAndFinal', () => {
+  assert.match(fnBody('leaveDuel'), /duelBoardEl, duelFinalEl/);
+});
+test('docs_Phase2_ReadmeRowsAndChangelogFromSpec', () => {
+  const texts = backticked(docsText('Phase 2 (Task 4):'));
+  assert.equal(texts.length, 3);
+  assert.ok(readme.includes(texts[0]), 'README desktop row');
+  assert.ok(readme.includes(texts[1]), 'README phone row');
+  const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
+  assert.ok(unreleased.includes('- ' + texts[2]), 'CHANGELOG Unreleased');
+});
