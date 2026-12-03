@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Beamer tool (Powers group, key ,): the clicked piece dissolves into a column of light sparks, re-forms a few metres above the object and falls; pieces beamed out of the middle of a tower or a bridge bring the rest down; a beamed vase shatters when it lands (#143)
 - Jenga: pull a block toward you as well as push it away: the 👉 Push / 👈 Pull button under 🎯 Throw (phone: in the top bar) or the W key switches the direction; a pulled-out block counts like a pushed one (#140)
 - Online contest: two devices connect with a room code (or codes by hand); each plays the same pair in their half while the other half shows the other player's screen and progress live (#122)
 - Random mode menu: 🎲 opens a small menu with Both random, Random tool (the object stays), Random object (the tool stays) and Off; picking the fixed side yourself changes it and the mode keeps running, the 🎲 button shows which side is random; Next pair skips a pair that is too hard, also while "Down!" is still waiting (#136)

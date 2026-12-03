@@ -456,6 +456,7 @@
     <button data-type="laser"><span class="dot" style="background:#ff3b6b;box-shadow:0 0 6px #ff3b6b"></span><span class="nm" data-i18n="weapon.laser">Laser</span> <span style="opacity:0.5">X</span></button>
     <button data-type="disruptor"><span class="dot" style="background:#37d6e0;box-shadow:0 0 6px #37d6e0"></span><span class="nm" data-i18n="weapon.disruptor">Disruptor</span> <span style="opacity:0.5">V</span></button>
     <button data-type="sniper"><span class="dot" style="background:#ffd76e;border:2px solid #fff;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.sniper">Spyglass</span> <span style="opacity:0.5">Q</span></button>
+    <button data-type="beamer"><span class="dot" style="background:#bff6ff;box-shadow:0 0 6px #bff6ff;border-radius:2px"></span><span class="nm" data-i18n="weapon.beamer">Beamer</span> <span style="opacity:0.5">,</span></button>
   </div>
 </div>
 <div class="hint" id="hint"><span data-i18n="hint.short">Click to throw · ? Controls</span></div>
@@ -735,6 +736,7 @@ import { DEMO, DEMO_GRIDS, isDemolitionMode, demolitionLayout, slabLanded, debri
 import { TIRE, tireLaunch, rollingStep, axleTilt, shouldTip, tipSpin, leanStep, restHeight } from './weapons/tire.js';
 import { PAINT_COLORS, RANDOM_PAINT, nextPaintChoice, paintIndexForShot, paintDotInfo, PAINTBALL, paintballSpeed, paintballOutOfRange } from './weapons/paintball.js';
 import { CHARGE, chargeLaunch, chargeStickPlan, chargeReach, chargeOutOfRange, flushPose, pieceOf, isFuseDone, ledOn, canPlaceRemote, maxRemoteFor, armedRemotes, nextChargeNumber, chargeLabelScale, CUT, BLAST_LIFT, blastImpulse, cutShove, isRemoteType, isChargeType } from './weapons/charges.js';
+import { BEAMER, beamPhase, beamScale, landingPoint, sparkAlpha } from './weapons/beamer.js';
 import { NET, netLaunch, selectCaught, centroid, pullForce, isReeledIn, strandOffsets, openScale } from './weapons/net.js';
 import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorner } from './weapons/cloth.js';
 import { createBarrelSupport } from './targets/barrel-support.js';
@@ -2153,6 +2155,7 @@ function buildTargets() {
   stopPush();        // a held Jenga block is about to be removed
   detachHarpoon();   // a tethered harpoon references a barrel body we're about to remove
   detachNet();       // the net references target bodies we're about to remove
+  clearTransits();   // beamed pieces' sparks and lights (#143)
   barrelSupport.reset();
   clearTargets();
   for (const h of hurricanes) scene.remove(h.group);
@@ -2664,6 +2667,7 @@ function shootBall(dir, power) {
   if (type === 'hurricane') { spawnHurricane(); shots++; updateHud(); return; }
   if (type === 'laser') { fireLaser(); shots++; updateHud(); return; }
   if (type === 'disruptor') { disruptorBlast(); shots++; updateHud(); return; }
+  if (type === 'beamer') { beamPiece(); return; }   // counts a try only on a hit (#143)
   if (type === 'tire') { shootTire(dir, power); return; }
   if (isRemoteType(type) && !canPlaceRemote(armedRemotes(balls).length, maxRemoteFor(targetMode))) return;   // cap: 6 armed, 12 on the demolition block (#99)
   // the sniper tracer starts low-right in view, so its streak is seen from the side (#36)
@@ -3213,6 +3217,113 @@ function disruptorBlast() {
   shake = 0.3;
 }
 
+// ---------- Beamer (#143): the clicked piece dissolves, hops above the object, re-forms and falls ----------
+const transits = [];
+const BEAM_COLOR = '#bff6ff';
+const beamColumnGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 24, 1, true);   // unit column, scaled per piece; shared, never disposed
+let sparkTexCache = null;
+function sparkTexture() {   // a soft round glow: additive points read as light, not as grey squares
+  if (sparkTexCache) return sparkTexCache;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.35, 'rgba(191,246,255,0.7)');
+  grd.addColorStop(1, 'rgba(191,246,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 32, 32);
+  sparkTexCache = new THREE.CanvasTexture(c);
+  return sparkTexCache;
+}
+function beamPiece() {
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hit = raycaster.intersectObjects(barrels.filter(b => !b.beam && b.mesh.visible).map(b => b.mesh), true)[0];   // not shattered or crushed pieces
+  const rec = hit ? pieceOf(hit.object, barrels) : null;
+  if (!rec || rec.beam) return;   // a miss costs nothing
+  startTransit(rec);
+  shots++; updateHud();
+}
+function objectTopY() {
+  let top = -Infinity;
+  for (const b of barrels) if (!b.down && !b.beam) top = Math.max(top, b.body.position.y);
+  return top;
+}
+function startTransit(rec) {
+  const S = TSCALE, p = rec.body.position;
+  const size = new THREE.Box3().setFromObject(rec.mesh).getSize(new THREE.Vector3());
+  phys.stopColliding(rec.body);
+  phys.setGravityFactor(rec.body, 0);
+  phys.setVelocity(rec.body, 0, 0, 0);
+  phys.setAngularVelocity(rec.body, 0, 0, 0);
+  const from = { x: p.x, y: p.y, z: p.z };
+  const to = landingPoint(from, objectTopY(), S, Math.random);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(BEAMER.sparks * 3), 3));
+  const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: BEAM_COLOR, map: sparkTexture(), size: 0.3 * S, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  points.frustumCulled = false;
+  const column = new THREE.Mesh(beamColumnGeo, new THREE.MeshBasicMaterial({ color: BEAM_COLOR, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  const light = new THREE.PointLight(BEAM_COLOR, 6, 12 * S);
+  scene.add(points); scene.add(column); scene.add(light);
+  const seeds = Float32Array.from({ length: BEAMER.sparks * 3 }, () => Math.random());
+  const width = Math.max(size.x, size.z, 0.3 * S), height = Math.max(size.y, 0.2 * S);
+  rec.beam = { rec, age: 0, from, to, hopped: false, scale0: rec.mesh.scale.clone(), points, column, light, seeds, width, height };
+  transits.push(rec.beam);
+  playBeamerOut();
+}
+// the sparks fill a column from the piece's foot up to sparkRise above it: rising out of `at` (dissolve) or sinking into it (re-form)
+function placeSparks(t, at, up) {
+  const a = t.points.geometry.attributes.position.array, s = t.seeds;
+  const foot = at.y - t.height / 2, tall = t.height + BEAMER.sparkRise * TSCALE;
+  for (let i = 0; i < BEAMER.sparks; i++) {
+    const f = (s[i * 3] + (up ? t.age : -t.age) * 2 + 2) % 1;   // each spark loops along the column
+    const spread = t.width * (up ? 0.5 + f : 1.5 - f);           // widening as it rises, narrowing as it sinks in
+    a[i * 3] = at.x + (s[i * 3 + 1] - 0.5) * spread;
+    a[i * 3 + 1] = foot + f * tall;
+    a[i * 3 + 2] = at.z + (s[i * 3 + 2] - 0.5) * spread;
+  }
+  t.points.geometry.attributes.position.needsUpdate = true;
+  const alpha = sparkAlpha(t.age);
+  t.points.material.opacity = alpha;
+  t.column.position.set(at.x, foot + tall / 2, at.z);
+  t.column.scale.set(t.width * 1.1, tall, t.width * 1.1);
+  t.column.material.opacity = 0.35 * alpha;
+  t.light.position.set(at.x, at.y, at.z);
+  t.light.intensity = 6 * alpha;
+}
+function endTransit(t) {
+  t.rec.mesh.scale.copy(t.scale0);
+  t.rec.beam = null;
+  scene.remove(t.points); scene.remove(t.column); scene.remove(t.light);
+  t.points.geometry.dispose(); t.points.material.dispose(); t.column.material.dispose();
+}
+function updateBeamer(dt) {
+  for (let i = transits.length - 1; i >= 0; i--) {
+    const t = transits[i];
+    t.age += dt;
+    const phase = beamPhase(t.age);
+    if (phase === 'reform' && !t.hopped) {
+      t.hopped = true;
+      phys.setPosition(t.rec.body, t.to.x, t.to.y, t.to.z);
+      playBeamerIn();
+    }
+    if (phase === 'done') {
+      phys.resumeColliding(t.rec.body);
+      phys.setGravityFactor(t.rec.body, 1);
+      phys.setAngularVelocity(t.rec.body, (Math.random() - 0.5) * BEAMER.spin, (Math.random() - 0.5) * BEAMER.spin, (Math.random() - 0.5) * BEAMER.spin);
+      phys.wake(t.rec.body);
+      endTransit(t);
+      transits.splice(i, 1);
+      continue;
+    }
+    t.rec.mesh.scale.copy(t.scale0).multiplyScalar(Math.max(beamScale(t.age), 0.001));
+    placeSparks(t, phase === 'dissolve' ? t.from : t.to, phase === 'dissolve');
+  }
+}
+function clearTransits() {   // before the bodies go (buildTargets) and on reset: nothing stays half-beamed
+  for (const t of transits) endTransit(t);
+  transits.length = 0;
+}
+
 // braided hemp-rope texture: two brown strand tones twisting diagonally
 let ropeTexCache = null;
 function makeRopeTexture() {
@@ -3516,6 +3627,17 @@ function playThunder() {
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(ac.sfxOut);
   src.start(t);
+}
+
+function playBeamerOut() { playBeamerGliss(300, 1400); }
+function playBeamerIn() { playBeamerGliss(1400, 300); }
+function playBeamerGliss(f0, f1) {   // a sine sweep over the dissolve/re-form time plus a sparkle of high noise
+  const ac = ctx(), t = ac.currentTime, dur = BEAMER.dissolve;
+  const o = ac.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.05);
+  o.connect(g).connect(ac.sfxOut); o.start(t); o.stop(t + dur + 0.1);
+  noiseHit(ac, ac.sfxOut, t, dur, 'bandpass', 4000, 2, 0.2);
 }
 
 function playExplosion() {
@@ -3933,7 +4055,7 @@ addEventListener('keydown', (e) => {
 });
 recBtn.addEventListener('click', () => { recBtn.blur(); toggleRecord(); });   // blur: a later Space (Pull) must not click the button again
 if (devAudio) window.__bsBridge = {   // ?dev=1: Golden Gate checks (#116): counts for the reset leak check, screen point of a piece to aim at
-  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, shards: shards.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
+  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, shards: shards.length, transits: transits.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
   aim: (i, dy = 0, dz = 0) => { const p = new THREE.Vector3().copy(barrels[i].body.position).add({ x: 0, y: dy, z: dz }).project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; },
 };
 if (devAudio) window.__bsRec = { start: startRecord, stop: stopRecord, state: () => ({ state: REC.state, bytes: REC.chunks.reduce((n, c) => n + c.size, 0) }) };   // ?dev=1: headless checks
@@ -4237,6 +4359,7 @@ function removeProjectile(b) {
 function reset() {
   detachHarpoon();   // drop any tethered harpoon before rebuilding bodies
   detachNet();       // drop any held net before rebuilding bodies
+  clearTransits();   // nothing stays half-beamed (#143)
   for (const b of balls) removeProjectile(b);
   balls.length = 0;
   for (const h of hurricanes) scene.remove(h.group);
@@ -4289,6 +4412,7 @@ addEventListener('keydown', (e) => {
   if (k === CUT_KEY) cutTether();
   if (k === 'w' && inPushMode()) toggleJengaDir();   // #140
   if (k === 'n') pickAmmo('net');
+  if (k === ',') pickAmmo('beamer');   // #143
   if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
 });
 addEventListener('keyup', (e) => {
@@ -5892,6 +6016,8 @@ function animate() {
         (tz * sw - rz * pull) * m * dt);
     }
   }
+
+  if (transits.length) updateBeamer(dt);
 
   // lightning bolts fade out
   for (let i = bolts.length - 1; i >= 0; i--) {

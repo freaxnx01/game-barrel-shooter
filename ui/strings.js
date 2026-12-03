@@ -64,6 +64,7 @@ const PAIRS = {
   'weapon.laser': ['Laser', 'Laser'],
   'weapon.disruptor': ['Disruptor', 'Disruptor'],
   'weapon.sniper': ['Spyglass', 'Fernrohr'],
+  'weapon.beamer': ['Beamer', 'Beamer'],
   // targets: target.<data-mode>
   'target.barrels': ['Barrels', 'Fässer'],
   'target.woodbarrels': ['Wooden Barrels', 'Holzfässer'],
@@ -124,6 +125,7 @@ const PAIRS = {
   'help.in.twoFingers': ['Two fingers: drag', 'Zwei Finger: ziehen'],
   'help.in.pinch': ['Pinch', 'Spreizen'],
   'help.in.holdBlockTouch': ['Hold a block', 'Klotz halten'],
+  'help.in.tapPiece': ['Tap a piece', 'Ein Teil antippen'],
   'help.tx.aim': ['Aim: the tool flies toward the cursor', 'Zielen: das Werkzeug fliegt zum Mauszeiger'],
   'help.tx.charge': ['Charge the power', 'Kraft aufladen'],
   'help.tx.throw': ['Throw', 'Werfen'],
@@ -138,6 +140,7 @@ const PAIRS = {
   'help.tx.paint': ['Paintball: next colour', 'Paintball: nächste Farbe'],
   'help.tx.jenga': ['Jenga: push or pull the block out', 'Jenga: den Klotz hinausschieben oder herausziehen'],
   'help.tx.jengaDir': ['Jenga: switch between push and pull', 'Jenga: zwischen Schieben und Ziehen wechseln'],
+  'help.tx.beamer': ['Beamer: the piece dissolves, re-forms above the object and falls', 'Beamer: das Teil löst sich auf, erscheint über dem Objekt wieder und fällt'],
   'help.tx.random': ['Random mode menu: both random, random tool or random object (option: new objects only), Next pair skips one; the next pair at 90 % down, once everything is still', 'Zufallsmodus-Menü: beides zufällig, nur Werkzeug oder nur Objekt zufällig (Schalter: nur neue Objekte), Nächstes Paar überspringt eines; das nächste Paar bei 90 % umgefallen, sobald alles ruhig ist'],
   'help.tx.contest': ['Contest for two: the same object and tool, 5–10 pairs, on one device or online (room code)', 'Wettkampf zu zweit: gleiches Objekt und gleiches Werkzeug, 5–10 Paare, auf einem Gerät oder online (Raumcode)'],
   'help.tx.auto': ['The game plays by itself', 'Das Spiel spielt selbst'],
