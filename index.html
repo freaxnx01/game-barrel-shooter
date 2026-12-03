@@ -164,6 +164,60 @@
   #rec-msg[hidden] { display: none; }
   #random-msg { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); max-width: calc(100% - 32px); padding: 12px 22px; border-radius: 10px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 24px; font-weight: 700; letter-spacing: 1px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 20; }
   #random-msg[hidden] { display: none; }
+
+  /* ---------- Duel (#122): the canvas renders into my half; these sit on the halves (placed by layoutDuel) ---------- */
+  #mob-bar #mob-duel { min-width: 38px; }
+  body.duel #mob-target, body.duel #mob-weapon, body.duel #mob-paint, body.duel #mob-jenga-shoot, body.duel #jenga-shoot, body.duel #mob-random, body.duel #mob-duel, body.duel #reset, body.duel #autoplay, body.duel #act-quake, body.duel .hud, body.duel #target, body.duel #ammo { display: none !important; }
+  body.duel .hint:not(.show) { display: none; }
+  body.duel #mob-bar { z-index: 4; }
+  .duel-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); padding: 8px; box-sizing: border-box; }
+  .duel-overlay[hidden] { display: none; }
+  .duel-panel {
+    width: min(440px, 100%); max-height: calc(100% - 16px); overflow-y: auto; box-sizing: border-box; padding: 12px 16px 16px;
+    background: rgba(26,22,17,0.96); border: 1px solid rgba(245,239,228,0.25); border-radius: 10px; color: #f5efe4; font-size: 14px;
+  }
+  .duel-panel button, .duel-panel input, .duel-panel select { font: inherit; color: #f5efe4; background: rgba(245,239,228,0.08); border: 1px solid rgba(245,239,228,0.3); border-radius: 6px; min-height: 38px; padding: 0 10px; box-sizing: border-box; }
+  .duel-panel button { cursor: pointer; touch-action: manipulation; }
+  .duel-panel button:hover { background: rgba(245,239,228,0.2); }
+  .duel-panel select:disabled { opacity: 0.45; }
+  .duel-panel option { background: #1a1611; }
+  .duel-panel .duel-primary { background: rgba(245,239,228,0.24); border-color: rgba(245,239,228,0.7); font-weight: 700; }
+  .duel-small { width: min(320px, 100%); text-align: center; }
+  .duel-small p { font-size: 17px; margin: 6px 0 14px; }
+  .duel-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+  .duel-tabs button[aria-pressed="true"] { background: rgba(245,239,228,0.24); border-color: rgba(245,239,228,0.7); }
+  .duel-tabs button[hidden] { display: none; }
+  .duel-form { display: flex; flex-direction: column; gap: 10px; }
+  .duel-field { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; }
+  .duel-field > span:first-child { opacity: 0.75; }
+  .duel-radios { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .duel-radios label { display: flex; align-items: center; gap: 6px; min-height: 34px; cursor: pointer; }
+  .duel-radios input { min-height: 0; width: 18px; height: 18px; accent-color: #f5efe4; }
+  .duel-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .duel-small .duel-actions { justify-content: center; }
+  #duel-bar {
+    position: fixed; z-index: 3; box-sizing: border-box; padding: 8px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center;
+    color: #f5efe4; background: linear-gradient(rgba(26,22,17,0.8), rgba(26,22,17,0)); pointer-events: none; user-select: none;
+  }
+  #duel-bar[hidden] { display: none; }
+  #duel-combo { font-weight: 700; font-size: 16px; }
+  #duel-pair { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #duel-hud { grid-column: 1 / -1; font-size: 15px; font-variant-numeric: tabular-nums; opacity: 0.9; }
+  #duel-quit { pointer-events: auto; font: inherit; font-size: 18px; line-height: 1; color: #f5efe4; background: rgba(26,22,17,0.55); border: 1px solid rgba(245,239,228,0.3); border-radius: 6px; min-width: 40px; min-height: 40px; cursor: pointer; touch-action: manipulation; }
+  #duel-other { position: fixed; z-index: 2; box-sizing: border-box; background: #14110d; outline: 2px solid rgba(245,239,228,0.55); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  #duel-other[hidden] { display: none; }
+  #duel-other-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #duel-other-img[hidden], #duel-other-card[hidden], #duel-other-result[hidden] { display: none; }
+  #duel-other-card { color: #f5efe4; opacity: 0.55; font-size: 22px; font-weight: 700; text-align: center; padding: 16px; }
+  #duel-other-result {
+    position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); max-width: calc(100% - 24px); box-sizing: border-box; padding: 10px 16px; border-radius: 10px;
+    background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.35); color: #f5efe4; font-size: 17px; font-weight: 700; text-align: center; white-space: pre-line;
+  }
+  #duel-turn { position: fixed; z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(26,22,17,0.45); color: #f5efe4; pointer-events: none; text-align: center; padding: 16px; }
+  #duel-turn[hidden], #duel-turn > [hidden] { display: none; }
+  #duel-turn-text { font-size: 26px; font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+  #duel-go { pointer-events: auto; font: inherit; font-size: 22px; font-weight: 700; color: #1a1611; background: #f5efe4; border: 0; border-radius: 10px; min-width: 140px; min-height: 54px; cursor: pointer; touch-action: manipulation; }
+  #duel-count-down { font-size: 72px; font-weight: 800; text-shadow: 0 3px 12px rgba(0,0,0,0.7); }
   .hint { top: calc(164px + var(--sa-t)); }
 
   /* ---------- Action bar (#63): Pull, Cut, Boom (and Quake on mobile), each shown only while it applies ---------- */
@@ -326,12 +380,49 @@
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🔫 Shoot</button>
   <button id="mob-random" type="button" aria-pressed="false" title="Random mode: a random target and weapon, the next pair when 80 % is down" data-i18n-title="random.title" data-i18n-aria="random.aria" aria-label="Random target and weapon">🎲</button>
+  <button id="mob-duel" type="button" aria-controls="duel" title="Duel: two players, the same target and weapon" data-i18n-title="duel.btn" data-i18n-aria="duel.btn" aria-label="Duel: two players, the same target and weapon">⚔</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
   <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-title="settings.title" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
   <button id="mob-help" aria-controls="hint" title="Controls" data-i18n-title="mob.help">?</button>
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
 <div id="random-msg" role="status" aria-live="polite" hidden></div>
+<!-- Duel (#122): the ⚔ dialog, the bar over my half, the other half, the turn overlay, the leave question -->
+<div id="duel" class="duel-overlay" role="dialog" aria-modal="true" aria-label="⚔ Duel" data-i18n-aria="duel.title" hidden>
+  <div class="duel-panel">
+    <div class="settings-head"><span data-i18n="duel.title">⚔ Duel</span></div>
+    <div class="duel-tabs">
+      <button id="duel-tab-local" type="button" aria-pressed="true" data-i18n="duel.local">Same device</button>
+      <button id="duel-tab-online" type="button" aria-pressed="false" data-i18n="duel.online" hidden>Online</button>
+    </div>
+    <div id="duel-local" class="duel-form">
+      <label class="duel-field"><span id="duel-p1-label">Player 1</span><input id="duel-p1" type="text" maxlength="24" autocomplete="off" placeholder="Player 1"></label>
+      <label class="duel-field"><span id="duel-p2-label">Player 2</span><input id="duel-p2" type="text" maxlength="24" autocomplete="off" placeholder="Player 2"></label>
+      <div class="duel-field"><span data-i18n="duel.scoring">Scoring</span><span class="duel-radios">
+        <label><input type="radio" name="duel-scoring" value="shots" checked> <span data-i18n="duel.scoring.shots">Fewest shots</span></label>
+        <label><input type="radio" name="duel-scoring" value="clock"> <span data-i18n="duel.scoring.clock">Against the clock</span></label>
+      </span></div>
+      <label class="duel-field"><span data-i18n="duel.combos">Combinations</span><select id="duel-source"></select></label>
+      <label class="duel-field"><span data-i18n="duel.count">Count</span><select id="duel-count" disabled>
+        <option value="5">5</option><option value="6">6</option><option value="7" selected>7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+      </select></label>
+      <div class="duel-actions"><button id="duel-back" type="button" data-i18n="duel.back">‹ Back</button><button id="duel-start" type="button" class="duel-primary" data-i18n="duel.start">Start duel</button></div>
+    </div>
+  </div>
+</div>
+<div id="duel-bar" hidden>
+  <span id="duel-combo"></span><span id="duel-pair"></span>
+  <button id="duel-quit" type="button" title="Leave the duel?" aria-label="Leave the duel?" data-i18n-title="duel.leave" data-i18n-aria="duel.leave">✕</button>
+  <span id="duel-hud"></span>
+</div>
+<div id="duel-other" hidden><img id="duel-other-img" alt="" hidden><div id="duel-other-card"></div><div id="duel-other-result" hidden></div></div>
+<div id="duel-turn" hidden><div id="duel-turn-text"></div><button id="duel-go" type="button" data-i18n="duel.go">Go!</button><div id="duel-count-down" hidden></div></div>
+<div id="duel-confirm" class="duel-overlay" role="alertdialog" aria-modal="true" aria-label="Leave the duel?" data-i18n-aria="duel.leave" hidden>
+  <div class="duel-panel duel-small">
+    <p data-i18n="duel.leave">Leave the duel?</p>
+    <div class="duel-actions"><button id="duel-leave-no" type="button" data-i18n="duel.leaveNo">Stay</button><button id="duel-leave-yes" type="button" class="duel-primary" data-i18n="duel.leaveYes">Leave</button></div>
+  </div>
+</div>
 <div id="act-bar">
   <button id="act-quake" title="Hold for an earthquake" data-i18n-title="act.quakeTitle" hidden>🌋<span data-i18n="act.quake">Quake</span></button>
   <button id="act-pull" title="Hold to reel the harpoon or net in (Space)" data-i18n-title="act.pullTitle" hidden>🪝<span data-i18n="act.pull">Pull</span></button>
@@ -474,7 +565,8 @@ import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/acti
 import { RANDOM, nextPair, weaponPool, isDestroyed } from './ui/random-mode.js';
 import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
-import { fullRect, halfRect, toNdc } from './ui/split-layout.js';
+import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
+import { MATCH, playableTemplates, buildRound, playEnd, createDuel, recordResult, nextStep, starterOf, formatSeconds } from './match/rounds.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
 applyI18n(document, window.GG_LANG);
 
@@ -1741,6 +1833,7 @@ function selectTarget(mode) {
   reset();
 }
 targetEl.addEventListener('click', (e) => {
+  if (inDuel()) return;
   if (autoPlay) return;
   const btn = e.target.closest('button');
   if (!btn) return;
@@ -1859,6 +1952,7 @@ function setAmmo(type) {
   scopeEl.hidden = type !== 'sniper';   // the sniper lens shows a magnified scope circle around the aim point (#91)
 }
 ammoEl.addEventListener('click', (e) => {
+  if (inDuel()) return;
   if (autoPlay) return;
   const btn = e.target.closest('button[data-type]');
   if (!btn) return;
@@ -1875,7 +1969,7 @@ function applyWeaponVisibility() {
   for (const b of ammoEl.querySelectorAll('button[data-type]')) b.hidden = !isWeaponVisible(hiddenWeapons, b.dataset.type);
   for (const g of ammoEl.querySelectorAll('.ammo-group')) g.hidden = !g.querySelector('button[data-type]:not([hidden])');
   const next = selectionAfter(hiddenWeapons, ammoType);
-  if (next !== ammoType) setAmmo(next);
+  if (next !== ammoType && !inDuel()) setAmmo(next);   // a duel keeps its weapon; leaveDuel() re-applies
 }
 function commitHidden(next) {
   hiddenWeapons = next;
@@ -3597,6 +3691,7 @@ canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
     return;
   }
+  if (inDuel() && !duelCanShoot()) return;   // a duel shoots only in a running turn, and not past the shot limit (#122)
   if (autoPlay) return;
   if (e.button !== 0) return;
   if (targetMode === 'jenga' && !jengaShoot) { if (inPushMode()) startPush(); return; }
@@ -3698,9 +3793,11 @@ function reset() {
   scoreEl.style.color = '';
   updateHud();
 }
-document.getElementById('reset').addEventListener('click', reset);
+document.getElementById('reset').addEventListener('click', () => { if (!inDuel()) reset(); });
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  if (inDuel()) { duelKey(e, k); return; }
+  if (isTyping(e)) return;
   if (autoPlay && k !== 'r') return;
   if (k === 'r') reset();
   if (k === '1') pickAmmo('basketball');
@@ -3849,7 +3946,7 @@ function holdButton(btn, press, release) {
   }
 }
 holdButton(document.getElementById('act-quake'), () => {
-  if (autoPlay || quakeActive) return;
+  if (inDuel() || autoPlay || quakeActive) return;
   quakeActive = true;
   quakeStart = performance.now();
 }, () => { quakeActive = false; });
@@ -3934,6 +4031,7 @@ function updateAutoPlay(now) {
 }
 
 autoPlayEl.addEventListener('click', () => {
+  if (inDuel()) return;
   if (autoPlay) { stopAutoPlay(); return; }
   stopPush();
   autoPlay = true;
@@ -3997,9 +4095,265 @@ function updateRandomMode() {
   randomTimer = setTimeout(nextRandomPair, RANDOM.bannerMs);
 }
 randomBtn.addEventListener('click', () => {
+  if (inDuel()) return;
   if (randomMode) stopRandomMode(); else startRandomMode();
   randomBtn.blur();   // Space/Enter must not re-trigger it
 });
+
+// ---------- Canvas capture (#122): WebGL pixels are only readable right after the render ----------
+let captureWanted = null;
+const captureEl = document.createElement('canvas');
+function captureCanvas(maxW, cb) { captureWanted = { maxW, cb }; }
+function runCapture() {
+  if (!captureWanted) return;
+  const { maxW, cb } = captureWanted;
+  captureWanted = null;
+  const size = frameSize(canvas.width, canvas.height, maxW);
+  captureEl.width = size.w; captureEl.height = size.h;
+  captureEl.getContext('2d').drawImage(canvas, 0, 0, size.w, size.h);
+  cb(captureEl);
+}
+
+// ---------- Duel (#122): two players, the same target and weapon, 5–10 combinations ----------
+// Rules in match/rounds.js, halves in ui/split-layout.js. Local mode: the players take turns, player 1 in
+// the left (portrait: top) half, player 2 in the other; the waiting half shows the other player's end
+// picture, or a card until there is one. One scene and one world, as in single play.
+// phase: idle | turn | countdown | play | board | final; every timer id goes into DUEL.timers.
+let DUEL = { active: false, online: false, phase: 'idle', names: [], scoring: 'shots', duel: null, k: 0, player: 0, pictures: [], turnAt: 0, seenShots: 0, lastShotAt: 0, timers: [] };
+let duelHudAt = 0, duelCount = '', duelSettings = null, jengaShootBefore = false;
+const byId = (id) => document.getElementById(id);
+const duelEl = byId('duel'), duelSourceEl = byId('duel-source'), duelCountEl = byId('duel-count');
+const duelBarEl = byId('duel-bar'), duelOtherEl = byId('duel-other'), duelOtherImg = byId('duel-other-img');
+const duelOtherCard = byId('duel-other-card'), duelOtherResult = byId('duel-other-result');
+const duelTurnEl = byId('duel-turn'), duelTurnText = byId('duel-turn-text'), duelGoBtn = byId('duel-go'), duelCountDown = byId('duel-count-down');
+const duelConfirmEl = byId('duel-confirm');
+const DUEL_PLACED = [byId('act-bar'), powerEl, byId('cam-pad')];   // moved onto my half by layoutDuel()
+
+function inDuel() { return DUEL.active; }
+function duelPlaying() { return DUEL.active && DUEL.phase === 'play'; }
+function duelCanShoot() { return duelPlaying() && !(DUEL.scoring === 'shots' && shots >= MATCH.shotLimit); }
+function duelLater(fn, ms) { DUEL.timers.push(setTimeout(fn, ms)); }
+function isTyping(e) { return Boolean(e.target.closest && e.target.closest('input[type="text"], select, textarea')); }
+function playerName(p) { return DUEL.names[p] || tr('duel.player', { n: p + 1 }); }
+function duelPair() { return DUEL.duel.pairs[DUEL.k]; }
+function pairName(pair) {
+  return `${buttonName(targetEl.querySelector(`button[data-mode="${pair.target}"]`))} · ${buttonName(listButton(pair.weapon))}`;
+}
+function resultLine(r) {
+  if (r.destroyed) return tr('duel.destroyed', { shots: r.shots, time: formatSeconds(r.ms, navigator.language) });
+  return tr('duel.notDestroyed', { pct: Math.round((100 * r.down) / r.total), shots: r.shots });
+}
+
+// the ⚔ dialog
+function fillDuelSources() {
+  const keep = duelSourceEl.value;
+  duelSourceEl.textContent = '';
+  for (const tpl of playableTemplates(shownTargets())) duelSourceEl.append(new Option(tr(`duel.tpl.${tpl.id}`), tpl.id));
+  duelSourceEl.append(new Option(tr('duel.random'), 'random'));
+  if ([...duelSourceEl.options].some((o) => o.value === keep)) duelSourceEl.value = keep;
+  duelCountEl.disabled = duelSourceEl.value !== 'random';
+}
+function labelDuelPlayers() {
+  for (const n of [1, 2]) {
+    byId(`duel-p${n}-label`).textContent = byId(`duel-p${n}`).placeholder = tr('duel.player', { n });
+  }
+}
+function openDuelDialog() {
+  if (inDuel()) return;
+  applySheet('close');
+  fillDuelSources();
+  labelDuelPlayers();
+  duelEl.hidden = false;
+}
+function readDuelSettings() {
+  return {
+    names: [byId('duel-p1').value.trim(), byId('duel-p2').value.trim()],
+    scoring: duelEl.querySelector('input[name="duel-scoring"]:checked').value,
+    source: duelSourceEl.value,
+    count: Number(duelCountEl.value),
+  };
+}
+function startLocalDuel({ names, scoring, source, count }) {
+  stopRandomMode(); stopAutoPlay(); cancelCharge();
+  const pairs = buildRound({ source, count, targets: shownTargets(), weapons: weaponPool(allWeapons(), visibleWeapons(hiddenWeapons)), rng: Math.random });
+  duelSettings = { names, scoring, source, count };
+  jengaShootBefore = jengaShoot;
+  DUEL = { ...DUEL, active: true, online: false, phase: 'idle', names, scoring, duel: createDuel({ scoring, pairs }), k: 0, player: 0,
+    pictures: pairs.map(() => [null, null]), timers: [] };
+  document.body.classList.add('duel');
+  applySheet('close');
+  duelEl.hidden = true;
+  duelBarEl.hidden = duelOtherEl.hidden = false;
+  beginTurn(starterOf(0));
+}
+
+// one player's turn: the same start view, weapon and target for both
+function beginTurn(player) {
+  DUEL.player = player;
+  DUEL.phase = 'turn';
+  duelCount = '';
+  setViewSide(player ? 'right' : 'left');
+  orbit.theta = 0; orbit.phi = 0.24;   // the start view; buildTargets sets the distance
+  const pair = duelPair();
+  setAmmo(pair.weapon);
+  selectTarget(pair.target);
+  jengaShoot = true; syncJengaToggle();   // Jenga is shot, not pushed, in a duel
+  layoutDuel();
+  paintDuel();
+}
+const px = (n) => Math.round(n) + 'px';
+function placeEl(el, box) {
+  for (const [prop, value] of Object.entries(box)) if (el.style[prop] !== value) el.style[prop] = value;
+}
+function rectBox(r) { return { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) }; }
+function layoutDuel() {
+  const v = viewRect();
+  const other = halfRect(innerWidth, innerHeight, DUEL.player ? 'left' : 'right');
+  const below = innerHeight - (v.y + v.h);
+  const bottom = (n) => (below ? px(below + n) : `calc(${n}px + var(--sa-b))`);
+  placeEl(duelBarEl, { left: px(v.x), top: px(v.y), width: px(v.w) });
+  placeEl(duelTurnEl, rectBox(v));
+  placeEl(duelOtherEl, rectBox(other));
+  placeEl(DUEL_PLACED[0], { left: px(v.x + 12), right: 'auto', bottom: bottom(46) });
+  placeEl(DUEL_PLACED[1], { left: px(v.x + v.w / 2), bottom: bottom(120) });
+  placeEl(DUEL_PLACED[2], { right: px(innerWidth - v.x - v.w + 12), bottom: bottom(46) });
+}
+function clearDuelLayout() {
+  for (const el of DUEL_PLACED) for (const prop of ['left', 'right', 'bottom']) el.style[prop] = '';
+}
+addEventListener('resize', () => { if (inDuel()) layoutDuel(); });
+
+// every text on the duel screen, from DUEL (also after a language change)
+function paintDuel() {
+  if (!DUEL.active || DUEL.phase === 'final') return;
+  byId('duel-combo').textContent = tr('duel.combo', { k: DUEL.k + 1, n: DUEL.duel.pairs.length });
+  byId('duel-pair').textContent = pairName(duelPair());
+  paintOtherHalf();
+  paintTurnOverlay();
+  paintDuelHud(barrels.filter((b) => b.down).length, performance.now(), true);
+}
+function paintOtherHalf() {
+  const other = 1 - DUEL.player;
+  const pic = DUEL.pictures[DUEL.k][other];
+  const r = DUEL.duel.results[DUEL.k][other];
+  duelOtherImg.hidden = !pic;
+  if (pic && duelOtherImg.src !== pic) duelOtherImg.src = pic;
+  duelOtherCard.hidden = Boolean(pic);
+  duelOtherCard.textContent = tr('duel.next', { name: playerName(other) });
+  duelOtherResult.hidden = !r;
+  duelOtherResult.textContent = r ? `${playerName(other)}\n${resultLine(r)}` : '';
+}
+function paintTurnOverlay() {
+  const waiting = DUEL.phase === 'turn';
+  duelTurnEl.hidden = !waiting && !duelCount;
+  duelTurnText.hidden = !waiting;
+  duelTurnText.textContent = tr('duel.yourTurn', { name: playerName(DUEL.player) });
+  duelGoBtn.hidden = !waiting;
+  duelCountDown.hidden = !duelCount;
+  duelCountDown.textContent = duelCount;
+}
+function paintDuelHud(down, now, force) {
+  if (!force && now - duelHudAt < 100) return;
+  duelHudAt = now;
+  const done = DUEL.duel.results[DUEL.k][DUEL.player];
+  const ms = DUEL.phase === 'play' ? now - DUEL.turnAt : done ? done.ms : 0;
+  byId('duel-hud').textContent = tr('duel.hud', { down, total: barrels.length, shots, time: formatSeconds(ms, navigator.language) });
+}
+
+// Go → 3 · 2 · 1 → Go! → the clock runs
+function showCount(text) { duelCount = text; paintTurnOverlay(); }
+function goTurn() {
+  if (!DUEL.active || DUEL.phase !== 'turn') return;
+  DUEL.phase = 'countdown';
+  const steps = Math.round(MATCH.countdownMs / 1000);
+  for (let i = 0; i < steps; i++) duelLater(() => showCount(String(steps - i)), i * 1000);
+  duelLater(startPlay, MATCH.countdownMs);
+  paintTurnOverlay();
+}
+function startPlay() {
+  DUEL.phase = 'play';
+  DUEL.turnAt = DUEL.lastShotAt = performance.now();
+  DUEL.seenShots = shots;
+  showCount(tr('duel.go'));
+  duelLater(() => showCount(''), 700);
+}
+function updateDuel(now) {
+  if (!duelPlaying()) return;
+  if (shots !== DUEL.seenShots) { DUEL.seenShots = shots; DUEL.lastShotAt = now; }
+  const down = barrels.filter((b) => b.down).length;
+  const end = playEnd({ scoring: DUEL.scoring, mode: targetMode, shots, down, total: barrels.length, towerFell: jengaOver,
+    elapsedMs: now - DUEL.turnAt, sinceShotMs: now - DUEL.lastShotAt });
+  paintDuelHud(down, now);
+  if (end) endTurn(end);
+}
+function endTurn({ destroyed }) {
+  if (!duelPlaying()) return;
+  const now = performance.now();
+  const { k, player } = DUEL;
+  const down = barrels.filter((b) => b.down).length;
+  cancelCharge();
+  DUEL.phase = 'idle';
+  DUEL.duel = recordResult(DUEL.duel, k, player, { destroyed, shots, ms: Math.min(now - DUEL.turnAt, MATCH.timeLimitMs), down, total: barrels.length });
+  paintDuelHud(down, now, true);
+  captureCanvas(960, (c) => { DUEL.pictures[k][player] = c.toDataURL('image/jpeg', 0.8); afterTurn(); });
+}
+function afterTurn() {
+  if (!DUEL.active) return;
+  const other = 1 - DUEL.player;
+  if (!DUEL.duel.results[DUEL.k][other]) { beginTurn(other); return; }
+  showBoard();
+}
+// stub until the combination board (Task 4): both results on the picture half, then the next one
+function showBoard() {
+  DUEL.phase = 'board';
+  paintOtherHalf();
+  duelOtherResult.hidden = false;
+  duelOtherResult.textContent = [0, 1].map((p) => `${playerName(p)}: ${resultLine(DUEL.duel.results[DUEL.k][p])}`).join('\n');
+  duelLater(nextCombination, 2000);
+}
+function nextCombination() {
+  const step = nextStep(DUEL.duel, DUEL.k);
+  if (!step) return;
+  if (step.final) { leaveDuel(); return; }
+  DUEL.k = step.go;
+  beginTurn(starterOf(DUEL.k));
+}
+function leaveDuel() {
+  DUEL.timers.forEach(clearTimeout);
+  captureWanted = null;
+  DUEL = { ...DUEL, active: false, phase: 'idle', timers: [] };
+  duelCount = '';
+  setViewSide(null);
+  document.body.classList.remove('duel');
+  for (const el of [duelEl, duelBarEl, duelOtherEl, duelTurnEl, duelConfirmEl]) el.hidden = true;
+  clearDuelLayout();
+  jengaShoot = jengaShootBefore;
+  applyWeaponVisibility();   // a weapon hidden in ⚙ during the duel leaves the selection now
+  reset();
+}
+function duelKey(e, k) {
+  if (e.key === 'Escape') { if (!sheetOpen) duelConfirmEl.hidden = !duelConfirmEl.hidden; return; }
+  if (!duelPlaying()) return;
+  if (k === 'k') detonateRemoteCharges();
+  if (k === CUT_KEY) cutTether();
+  if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }   // hold Space = reel in
+}
+function relabelDuel() {
+  labelDuelPlayers();
+  if (!duelEl.hidden) fillDuelSources();
+  paintDuel();
+}
+function blurAfter(fn) { return (e) => { e.currentTarget.blur(); fn(); }; }   // Space must not press it again
+byId('mob-duel').addEventListener('click', blurAfter(openDuelDialog));
+byId('duel-back').addEventListener('click', () => { duelEl.hidden = true; });
+duelSourceEl.addEventListener('change', () => { duelCountEl.disabled = duelSourceEl.value !== 'random'; });
+byId('duel-start').addEventListener('click', blurAfter(() => startLocalDuel(readDuelSettings())));
+duelGoBtn.addEventListener('click', blurAfter(goTurn));
+byId('duel-quit').addEventListener('click', blurAfter(() => { duelConfirmEl.hidden = false; }));
+byId('duel-leave-no').addEventListener('click', () => { duelConfirmEl.hidden = true; });
+byId('duel-leave-yes').addEventListener('click', leaveDuel);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !inDuel() && !duelEl.hidden) duelEl.hidden = true; });
+if (devAudio) window.__bsDuel = { state: () => DUEL, endTurn: (d) => endTurn({ destroyed: d }) };
 
 // ---------- Loop ----------
 const clock = new THREE.Clock();
@@ -4141,6 +4495,7 @@ function animate() {
   if (changed) updateHud();
   updateJengaRules();
   if (camCfg[targetMode].support) barrelSupport.tick(now, barrels);
+  updateDuel(now);
   updateRandomMode();
   updateAutoPlay(now);
 
@@ -4371,6 +4726,7 @@ function animate() {
   if (scoped) renderScope();
   renderer.render(scene, camera);
   if (scoped) drawScopeDisc();
+  runCapture();
 }
 // #113: the EN/DE toggle (i18n.js, in #game-nav) fires gg-langchange; redo every label set from script
 function relabel() {
@@ -4387,6 +4743,7 @@ function relabel() {
   syncPaintDot();
   for (const b of numBtns) b.title = tr('act.detonateN', { n: b.dataset.n });
   if (sheetOpen === 'settings') buildSettings();   // its rows copy the 💥 list's names
+  relabelDuel();
 }
 addEventListener('gg-langchange', relabel);
 relabel();
