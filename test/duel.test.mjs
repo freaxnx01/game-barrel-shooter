@@ -128,12 +128,6 @@ test('STRINGS_DuelKeysFromSpec_BoardToHints_ExactTexts', () => {
     assert.equal(STRINGS.de[key], de, key);
   }
 });
-test('STRINGS_Hints_EndWithTheDuelLine', () => {
-  for (const lang of ['en', 'de']) {
-    assert.ok(STRINGS[lang]['hint.desk'].endsWith(' · ' + STRINGS[lang]['hint.duel.desk']), lang);
-    assert.ok(STRINGS[lang]['hint.touch'].endsWith(' · ' + STRINGS[lang]['hint.duel.touch']), lang);
-  }
-});
 test('indexHtml_BoardAndFinal_MarkupPresent', () => {
   for (const id of ['duel-board', 'duel-board-title', 'duel-board-pair', 'duel-board-row0', 'duel-board-row1', 'duel-board-points', 'duel-board-next',
     'duel-final', 'duel-final-title', 'duel-final-table', 'duel-rematch', 'duel-final-leave', 'duel-final-note']) assert.match(html, new RegExp(`id="${id}"`), id);

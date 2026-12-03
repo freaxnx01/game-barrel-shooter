@@ -47,3 +47,14 @@ test('sheetAfter_PrivacyOpenAndCloseEvents_Close', () => {
 test('sheetAfter_PrivacyThenOpenSettings_GoesBackToSettings', () => {
   assert.equal(sheetAfter('privacy', 'open-settings'), 'settings');
 });
+test('sheetAfter_OpenHelp_ShowsHelpFromAnyState', () => {
+  for (const open of [null, 'ammo', 'target', 'settings', 'privacy', 'help']) assert.equal(sheetAfter(open, 'open-help'), 'help', String(open));
+});
+test('sheetAfter_ToggleHelp_OpensThenCloses', () => {
+  assert.equal(sheetAfter(null, 'toggle-help'), 'help');
+  assert.equal(sheetAfter('settings', 'toggle-help'), 'help');
+  assert.equal(sheetAfter('help', 'toggle-help'), null);
+});
+test('sheetAfter_HelpOpen_CloseEventsClose', () => {
+  for (const ev of ['close', 'backdrop', 'escape', 'layout-change']) assert.equal(sheetAfter('help', ev), null, ev);
+});
