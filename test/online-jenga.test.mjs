@@ -81,3 +81,53 @@ test('startAndEnd_RemembersAndRestoresTheObject', () => {
   assert.match(end, /selectTarget\(before\.mode\)/);
   assert.match(fnBody('jgGone'), /netLeave\(\);/);
 });
+
+// ---- Task 5: the lobby's Game choice, the turn bar, the end panel, the strings ----
+import { STRINGS } from '../ui/strings.js';
+const spec = readFileSync(new URL('../docs/superpowers/specs/2026-12-03-issue-141-online-jenga-design.md', import.meta.url), 'utf8');
+
+test('STRINGS_OnlineJengaKeysFromSpec_ExactTexts', () => {
+  const rows = [...spec.matchAll(/^\| `((?:net\.game|jg\.)[\w.]*)`(?: \(aria\))? \| (.*?) \| (.*?) \|$/gm)].map(([, key, en, de]) => ({ key, en, de }));
+  assert.equal(rows.length, 15);
+  for (const { key, en, de } of rows) {
+    assert.equal(STRINGS.en[key], en, key);
+    assert.equal(STRINGS.de[key], de, key);
+  }
+});
+test('indexHtml_LobbyGameChoice_PairsOnlyForTheContest', () => {
+  const settings = /<div class="duel-form duel-net-settings">([\s\S]*?)<p id="duel-lobby-status"/.exec(html)[1];
+  assert.match(settings, /^\s*<div class="duel-field"><span data-i18n="net\.game">Game<\/span>/);
+  assert.deepEqual([...settings.matchAll(/name="duel-net-game" value="(\w+)"/g)].map((m) => m[1]), ['contest', 'jenga']);
+  assert.match(settings, /<input type="radio" name="duel-net-game" value="contest" checked>/);
+  assert.match(settings, /<div id="duel-net-pairs" class="duel-form">[\s\S]*name="duel-net-scoring"[\s\S]*id="duel-net-count"/);
+  assert.match(fnBody('netReadSettings'), /game: duelLobbyEl\.querySelector\('input\[name="duel-net-game"\]:checked'\)\.value/);
+  const render = fnBody('renderLobby');
+  assert.match(render, /input\[name="duel-net-game"\]/);
+  assert.match(render, /byId\('duel-net-pairs'\)\.hidden = settings\.game === 'jenga';/);
+  assert.match(fnBody('lobbyView'), /settings: \{ scoring, source, count, game \}/);
+});
+test('indexHtml_JengaMarkup_BarMessageConfirmEndPanel', () => {
+  for (const id of ['jg-bar', 'jg-turn', 'jg-clock', 'jg-out', 'jg-quit', 'jg-msg', 'jg-confirm', 'jg-leave-no', 'jg-leave-yes', 'jg-over', 'jg-over-why', 'jg-over-result', 'jg-over-leave', 'jg-again'])
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /<div id="jg-bar" role="status" aria-live="polite" hidden>/);
+  assert.match(html, /<button id="jg-quit" type="button" data-i18n-aria="jg\.leaveBtn"/);
+  assert.match(html, /<div id="jg-over" class="duel-overlay" role="dialog" aria-modal="true" hidden>/);
+});
+test('indexHtml_JengaCss_HidesListsKeepsDirectionHelpRecord', () => {
+  const rule = /(body\.jg [^{]+)\{ display: none !important; \}/.exec(html);
+  assert.ok(rule, 'body.jg hide rule');
+  for (const sel of ['#mob-target', '#mob-weapon', '#mob-paint', '#mob-jenga-shoot', '#jenga-shoot', '#mob-random', '#mob-duel', '#reset', '#autoplay', '#act-bar', '.hud', '.hint', '#target', '#ammo'])
+    assert.ok(rule[1].includes(`body.jg ${sel}`), sel);
+  for (const sel of ['#jenga-dir', '#mob-jenga-dir', '#mob-help', '#mob-rec', '#mob-settings']) assert.ok(!rule[1].includes(`body.jg ${sel},`) && !rule[1].includes(`body.jg ${sel} `), sel);
+  assert.match(html, /#jg-clock\.warn \{ color: #ff6a5e; \}/);
+});
+test('paint_TurnBarClockWarnEndPanelTextOnly', () => {
+  const bar = fnBody('paintJgBar');
+  assert.match(bar, /clock\.classList\.toggle\('warn', left < JTURN\.warnMs\)/);
+  assert.match(bar, /clock\.hidden = v\.phase !== 'move';/);
+  const over = fnBody('jgShowOver');
+  assert.doesNotMatch(over, /innerHTML/);
+  assert.match(over, /byId\('jg-again'\)\.hidden = gone \|\| !host;/);
+  assert.match(fnBody('relabel'), /if \(JG\.active\) paintJgBar\(performance\.now\(\)\);/);
+  for (const [id, fn] of [['jg-leave-yes', 'jgEnd'], ['jg-over-leave', 'jgEnd'], ['jg-again', 'jgRematch']]) assert.match(html, new RegExp(`byId\\('${id}'\\)\\.addEventListener\\('click', blurAfter\\([^\\n]*${fn}\\(\\)`), id);
+});

@@ -74,6 +74,7 @@ demolishing buildings is the game's theme.
 | Contest result lines | ✔ Destroyed · 3 shots / ✔ Zerstört · 3 Schüsse; ✗ 40 % down / ✗ 40 % unten | ✔ Down · 3 tries / ✔ Umgefallen · 3 Versuche; ✗ 40 % down / ✗ 40 % umgefallen | ✅ |
 | Contest totals and leave | Shots · time, Leave the duel? / Schüsse · Zeit, Duell verlassen? | Tries · time, Leave the contest? / Versuche · Zeit, Wettkampf verlassen? | ✅ |
 | Online contest (phase 3/4, spec only) | Create a duel, Join a duel, ⚔ Duel lobby / Duell erstellen, Duell beitreten, ⚔ Duell-Lobby | Create a contest, Join a contest, 🏆 Contest lobby / Wettkampf erstellen, Wettkampf beitreten, 🏆 Wettkampf-Lobby | 🔁 (the spec has the words, the UI comes with phase 3/4) |
+| Online Jenga (#141) | — | 🧱 Jenga, Your turn / Du bist dran, Blocks out / Klötze draussen, {name} wins / {name} gewinnt | ✅ |
 | App description (manifest) | 3D physics shooting game | 3D physics game: throw things to knock down … | ✅ |
 | Detonate charges | Detonate / zünden (Boom) | — (demolition) | ✅ |
 | ⚙ settings | Weapons shown in the 💥 list / Angezeigte Waffen in der 💥-Liste | — (allowed exception) | ✅ |

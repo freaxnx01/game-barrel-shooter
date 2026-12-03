@@ -218,6 +218,19 @@
   body.duel #mob-target, body.duel #mob-weapon, body.duel #mob-paint, body.duel #mob-jenga-shoot, body.duel #jenga-shoot, body.duel #mob-jenga-dir, body.duel #jenga-dir, body.duel #mob-random, body.duel #mob-duel, body.duel #reset, body.duel #autoplay, body.duel #act-quake, body.duel .hud, body.duel #target, body.duel #ammo { display: none !important; }
   body.duel .hint { display: none; }
   body.duel #mob-bar { z-index: 4; }
+  /* ---------- Online Jenga (#141): full screen, one tower; the direction toggle, ⏺, ⚙ and ? stay ---------- */
+  body.jg #mob-target, body.jg #mob-weapon, body.jg #mob-paint, body.jg #mob-jenga-shoot, body.jg #jenga-shoot, body.jg #mob-random, body.jg #mob-duel, body.jg #reset, body.jg #autoplay, body.jg #act-bar, body.jg .hud, body.jg .hint, body.jg #target, body.jg #ammo { display: none !important; }
+  #jg-bar { position: fixed; top: calc(12px + var(--sa-t)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    padding: 8px 8px 8px 14px; border-radius: 18px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 15px; z-index: 6; box-sizing: border-box; }
+  #jg-bar[hidden], #jg-clock[hidden], #jg-msg[hidden] { display: none; }
+  #jg-turn { font-weight: 700; }
+  #jg-clock { font-variant-numeric: tabular-nums; }
+  #jg-clock.warn { color: #ff6a5e; }
+  #jg-out { opacity: 0.8; }
+  #jg-quit { min-width: 32px; min-height: 32px; border-radius: 16px; }
+  #jg-bar.pulse { animation: jg-pulse 300ms ease-out; }
+  @keyframes jg-pulse { from { outline: 3px solid rgba(255,196,120,0.9); outline-offset: 0; } to { outline: 3px solid rgba(255,196,120,0); outline-offset: 6px; } }
+  #jg-msg { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); max-width: calc(100% - 32px); padding: 12px 22px; border-radius: 10px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 24px; font-weight: 700; letter-spacing: 1px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 20; }
   .duel-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); padding: 8px; box-sizing: border-box; }
   .duel-overlay[hidden] { display: none; }
   .duel-panel {
@@ -329,6 +342,7 @@
   #act-bar #act-nums button { width: 44px; height: 44px; font-size: 18px; font-weight: bold; }
 
   @media (max-width: 900px), (pointer: coarse) {
+    #jg-bar { top: calc(10px + var(--sa-t)); font-size: 13px; }
     body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     #c { touch-action: none; }
     .hud { top: calc(10px + var(--sa-t)); left: calc(12px + var(--sa-l)); gap: 2px; }
@@ -480,6 +494,13 @@
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
 <div id="random-msg" role="status" aria-live="polite" hidden></div>
+<!-- online Jenga (#141): whose turn, the turn clock, blocks out, leave; the turn banner; the leave confirm; the end panel -->
+<div id="jg-bar" role="status" aria-live="polite" hidden><span id="jg-turn"></span> <span id="jg-clock"></span> <span id="jg-out"></span><button id="jg-quit" type="button" data-i18n-aria="jg.leaveBtn" aria-label="Leave">✕</button></div>
+<div id="jg-msg" role="status" aria-live="polite" hidden></div>
+<div id="jg-confirm" class="duel-overlay" role="dialog" aria-modal="true" hidden><div class="duel-panel duel-small"><p data-i18n="jg.leave">Leave Jenga?</p>
+  <div class="duel-actions"><button id="jg-leave-no" type="button" data-i18n="duel.leaveNo">Stay</button><button id="jg-leave-yes" type="button" class="duel-primary" data-i18n="duel.leaveYes">Leave</button></div></div></div>
+<div id="jg-over" class="duel-overlay" role="dialog" aria-modal="true" hidden><div class="duel-panel duel-small"><p id="jg-over-why" class="duel-title"></p><p id="jg-over-result" class="duel-sub"></p>
+  <div class="duel-actions"><button id="jg-over-leave" type="button" data-i18n="net.leave">Leave</button><button id="jg-again" type="button" class="duel-primary" data-i18n="duel.rematch">Play again</button></div></div></div>
 <!-- the 🎲 menu (#136): which side is random, or off; New objects only (#137) -->
 <div id="random-menu" role="menu" aria-label="Random mode" data-i18n-aria="random.menu" hidden>
   <button id="random-next" type="button" role="menuitem" data-i18n="random.next" hidden>Next pair</button>
@@ -587,6 +608,11 @@
     <div id="duel-lobby-row0" class="duel-row"><span class="duel-cup"></span><span class="duel-name"></span><span class="duel-res"></span></div>
     <div id="duel-lobby-row1" class="duel-row"><span class="duel-cup"></span><span class="duel-name"></span><span class="duel-res"></span></div>
     <div class="duel-form duel-net-settings">
+      <div class="duel-field"><span data-i18n="net.game">Game</span><span class="duel-radios">
+        <label><input type="radio" name="duel-net-game" value="contest" checked> <span data-i18n="net.game.contest">🏆 Contest</span></label>
+        <label><input type="radio" name="duel-net-game" value="jenga"> <span data-i18n="net.game.jenga">🧱 Jenga</span></label>
+      </span></div>
+      <div id="duel-net-pairs" class="duel-form">   <!-- scoring, pairs, count: the contest only (#141) -->
       <div class="duel-field"><span data-i18n="duel.scoring">Scoring</span><span class="duel-radios">
         <label><input type="radio" name="duel-net-scoring" value="shots" checked> <span data-i18n="duel.scoring.shots">Fewest tries</span></label>
         <label><input type="radio" name="duel-net-scoring" value="clock"> <span data-i18n="duel.scoring.clock">Against the clock</span></label>
@@ -595,6 +621,7 @@
       <label class="duel-field"><span data-i18n="duel.count">Count</span><select id="duel-net-count">
         <option value="5">5</option><option value="6">6</option><option value="7" selected>7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
       </select></label>
+      </div>
     </div>
     <p id="duel-lobby-status" class="duel-net-status" role="status" aria-live="polite"></p>
     <div class="duel-actions"><button id="duel-net-leave" type="button" data-i18n="net.leave">Leave</button><button id="duel-net-ready" type="button" aria-pressed="false" data-i18n="net.ready" hidden>Ready</button><button id="duel-net-start" type="button" class="duel-primary" data-i18n="net.start" hidden>Start</button></div>
@@ -5704,8 +5731,8 @@ function openLobby() {
 // the host's lobby and a guest's `lobby` message, read the same way
 function lobbyView() {
   if (ONLINE.role === 'H') return ONLINE.lobby;
-  const { scoring, source, count, players } = ONLINE.lobby;
-  return { settings: { scoring, source, count }, players };
+  const { scoring, source, count, game, players } = ONLINE.lobby;
+  return { settings: { scoring, source, count, game }, players };
 }
 function fillNetSources(source) {
   netSourceEl.textContent = '';
@@ -5720,6 +5747,8 @@ function renderLobby() {
   const host = ONLINE.role === 'H';
   byId('duel-lobby-room').textContent = ONLINE.lobbyRoom ? tr('net.room', { code: ONLINE.lobbyRoom }) : '';
   for (const id of [HOST, GUEST]) renderLobbyRow(id, players.find((p) => p.id === id));
+  for (const input of duelLobbyEl.querySelectorAll('input[name="duel-net-game"]')) { input.checked = input.value === (settings.game || 'contest'); input.disabled = !host; }
+  byId('duel-net-pairs').hidden = settings.game === 'jenga';
   for (const input of duelLobbyEl.querySelectorAll('input[name="duel-net-scoring"]')) { input.checked = input.value === settings.scoring; input.disabled = !host; }
   fillNetSources(settings.source);
   netSourceEl.disabled = !host;
@@ -5742,6 +5771,7 @@ function netReadSettings() {
     scoring: duelLobbyEl.querySelector('input[name="duel-net-scoring"]:checked').value,
     source: netSourceEl.value,
     count: Number(netCountEl.value),
+    game: duelLobbyEl.querySelector('input[name="duel-net-game"]:checked').value,
   };
 }
 function netSettingsChanged() {
@@ -6063,6 +6093,52 @@ function jgRematch() {
   openLobby();
   netSendLobby();
 }
+// ---- the turn bar, the banner and the end panel; names come from JG.names, so they survive netLeave() ----
+const jgName = (p) => JG.names[p] || tr('duel.player', { n: p + 1 });
+function jgTurnStarted() {   // the 1.5 s banner; paintJgBar hides it
+  const msg = byId('jg-msg'), p = JG.view.player;
+  msg.textContent = p === JG.me ? tr('jg.youGo') : tr('jg.them', { name: jgName(p) });
+  msg.hidden = false;
+  JG.msgUntil = performance.now() + 1500;
+}
+function paintJgBar(now) {
+  const v = JG.view, host = JG.role === 'H' && JG.match;
+  byId('jg-bar').hidden = !v;
+  if (!v) return;
+  if (JG.msgUntil && now > JG.msgUntil) { byId('jg-msg').hidden = true; JG.msgUntil = 0; }
+  byId('jg-turn').textContent = v.phase === 'settle' ? tr('jg.settling') : v.player === JG.me ? tr('jg.you') : tr('jg.them', { name: jgName(v.player) });
+  const left = host ? timeLeftMs(JG.match, now) : Math.max(0, v.leftUntil - now), sec = Math.ceil(left / 1000);   // 60 000 ms → 1:00
+  const clock = byId('jg-clock');
+  clock.hidden = v.phase !== 'move';
+  clock.textContent = `· ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} ·`;
+  clock.classList.toggle('warn', left < JTURN.warnMs);
+  byId('jg-out').textContent = tr('jg.out', { n: host ? JG.match.out : v.out });
+}
+function jgFlashBar() {   // a press while the other player is on: a short pulse on the bar
+  const bar = byId('jg-bar');
+  bar.classList.remove('pulse');
+  void bar.offsetWidth;   // reflow, so the animation starts again
+  bar.classList.add('pulse');
+}
+// loser 0/1 with why fell|time; loser null = the other player is gone, why = net.left | net.lost
+function jgShowOver(loser, why) {
+  const gone = loser === null, host = JG.role === 'H';
+  if (!JG.active) return;
+  if (JG.view) JG.view = { ...JG.view, phase: 'over' };
+  if (JG.match && JG.match.phase !== 'over') JG.match = { ...JG.match, phase: 'over' };
+  stopPush(); jgRelease();
+  byId('jg-confirm').hidden = true;
+  byId('jg-over-why').textContent = gone ? tr(why) : tr(`jg.why.${why}`);
+  const result = gone ? '' : 1 - loser === JG.me ? tr('jg.win') : tr('jg.wins', { name: jgName(1 - loser) });
+  byId('jg-over-result').textContent = !gone && !host ? `${result} · ${tr('jg.waitHost', { name: jgName(HOST) })}` : result;
+  byId('jg-again').hidden = gone || !host;
+  byId('jg-over').hidden = false;
+}
+byId('jg-quit').addEventListener('click', blurAfter(() => { if (byId('jg-over').hidden) byId('jg-confirm').hidden = false; }));
+byId('jg-leave-no').addEventListener('click', blurAfter(() => { byId('jg-confirm').hidden = true; }));
+byId('jg-leave-yes').addEventListener('click', blurAfter(() => { netLeave(); jgEnd(); }));
+byId('jg-over-leave').addEventListener('click', blurAfter(() => { netLeave(); jgEnd(); }));
+byId('jg-again').addEventListener('click', blurAfter(() => jgRematch()));
 if (DEV) window.__bsJenga = {
   state: () => ({ role: JG.role, active: JG.active, view: JG.view, phase: JG.match?.phase, snaps: JG.snaps.length, held: JG.held, seq: JG.seq, offset: JG.offset, bad: ONLINE.bad }),
   forceTime: () => { if (JG.match && JG.match.phase === 'move') JG.match = { ...JG.match, turnAt: -1e9 }; },
@@ -6524,6 +6600,7 @@ function animate() {
 // #113: the EN/DE toggle (i18n.js, in #game-nav) fires gg-langchange; redo every label set from script
 function relabel() {
   document.documentElement.lang = window.GG_LANG;
+  if (JG.active) paintJgBar(performance.now());
   applyI18n(document, window.GG_LANG);
   syncScoreLabel();
   updateHud();

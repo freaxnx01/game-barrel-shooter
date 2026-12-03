@@ -337,6 +337,22 @@ const PAIRS = {
   'net.oppPlaying': ['{name} is playing', '{name} spielt'],
   'net.waitOpp': ['Waiting for {name}…', 'Warte auf {name}…'],
   'net.youDone': ['You are done: {result}', 'Du bist fertig: {result}'],
+  'net.game': ['Game', 'Spiel'],
+  'net.game.contest': ['🏆 Contest', '🏆 Wettkampf'],
+  'net.game.jenga': ['🧱 Jenga', '🧱 Jenga'],
+  // online Jenga (#141)
+  'jg.you': ['Your turn', 'Du bist dran'],
+  'jg.them': ["{name}'s turn", '{name} ist dran'],
+  'jg.youGo': ['Your turn!', 'Du bist dran!'],
+  'jg.settling': ['Block out, the tower settles', 'Klotz draussen, der Turm beruhigt sich'],
+  'jg.out': ['Blocks out: {n}', 'Klötze draussen: {n}'],
+  'jg.why.fell': ['The tower fell', 'Der Turm ist umgefallen'],
+  'jg.why.time': ['Time is up', 'Die Zeit ist um'],
+  'jg.win': ['You win!', 'Du gewinnst!'],
+  'jg.wins': ['{name} wins', '{name} gewinnt'],
+  'jg.leave': ['Leave Jenga?', 'Jenga verlassen?'],
+  'jg.leaveBtn': ['Leave', 'Verlassen'],
+  'jg.waitHost': ['{name} can start the next game', '{name} kann das nächste Spiel starten'],
 };
 
 export const LANGS = ['en', 'de'];
