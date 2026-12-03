@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tractor Beam</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Tractor beam harness (#144): one box on the ground on the real crashcat backend, held with the
+     bodies-only part of updateTractor in index.html (tractorForce, applyForce, velocity × damping
+     each frame). Checks that a 2 kg box floats to a beam end 2 m above it (lift), follows the end
+     when it slides 3 m sideways (carry), falls back to the ground when let go (drop), that a 100 kg
+     box under the same end is only strained, not lifted (heavy, strain > 1), and that reeling stops
+     at TRACTOR.minDist (reel). Title becomes TRACTOR PASS/FAIL.
+     Measured 2026-12-03 with the spec values (stiffness 30, maxForce 600, damping 0.85), no tuning
+     needed: lift 0.000 m, carry 0.004 m, drop y 0.300, heavy y 0.300 with strain 11.64, reel 2.500. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { TRACTOR, tractorForce, reelDistance } from '../../weapons/tractor.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60;
+let cc;
+async function fresh(mass) {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const box = phys.addBody({ shape: { kind: 'box', halfExtents: [0.3, 0.3, 0.3] }, mass, material: 'stone', position: { x: 0, y: 0.3, z: 0 }, linearDamping: 0.15, angularDamping: 0.3 });
+  return { phys, box };
+}
+function hold(ctx, end, seconds) {   // updateTractor, bodies only
+  let strain = 0;
+  for (let f = 0; f < seconds / DT; f++) {
+    const force = tractorForce(end, ctx.box.position, ctx.box.mass);
+    strain = force.strain;
+    ctx.phys.wake(ctx.box);
+    ctx.phys.applyForce(ctx.box, force.x, force.y, force.z);
+    const v = ctx.phys.getVelocity(ctx.box);
+    ctx.phys.setVelocity(ctx.box, v.x * TRACTOR.damping, v.y * TRACTOR.damping, v.z * TRACTOR.damping);
+    ctx.phys.step(DT);
+  }
+  return strain;
+}
+const free = (ctx, seconds) => { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); };
+const dist = (p, e) => Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z);
+
+async function checkLightBox() {
+  const ctx = await fresh(2);
+  const up = { x: 0, y: 2.3, z: 0 };
+  hold(ctx, up, 2);
+  row(dist(ctx.box.position, up) < 0.3, 'lift', `2 kg box after 2 s: ${dist(ctx.box.position, up).toFixed(3)} m from the beam end (< 0.3)`);
+  for (let f = 0; f < 60; f++) hold(ctx, { x: 3 * (f + 1) / 60, y: 2.3, z: 0 }, DT);   // the end slides 3 m over 1 s
+  const side = { x: 3, y: 2.3, z: 0 };
+  hold(ctx, side, 1);
+  row(dist(ctx.box.position, side) < 0.5, 'carry', `after the end moved 3 m sideways: ${dist(ctx.box.position, side).toFixed(3)} m from it (< 0.5)`);
+  free(ctx, 2);
+  row(ctx.box.position.y < 0.45, 'drop', `2 s after letting go: y ${ctx.box.position.y.toFixed(3)} (< 0.45, on the ground)`);
+  ctx.phys.destroy();
+}
+async function checkHeavyBox() {
+  const ctx = await fresh(100);
+  const strain = hold(ctx, { x: 0, y: 2.3, z: 0 }, 2);
+  row(ctx.box.position.y < 0.5 && strain > 1, 'heavy', `100 kg box after 2 s under the beam end: y ${ctx.box.position.y.toFixed(3)} (< 0.5), strain ${strain.toFixed(2)} (> 1)`);
+  ctx.phys.destroy();
+}
+function checkReel() {
+  let d = 6;
+  for (let f = 0; f < 120; f++) d = reelDistance(d, DT, true);
+  row(Math.abs(d - TRACTOR.minDist) < 1e-9, 'reel', `6 m reeled for 2 s: ${d.toFixed(3)} (= ${TRACTOR.minDist}, never below)`);
+}
+async function main() {
+  await checkLightBox();
+  await checkHeavyBox();
+  checkReel();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'TRACTOR PASS' : 'TRACTOR FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'TRACTOR FAIL'; });
+</script>
+</body>
+</html>
