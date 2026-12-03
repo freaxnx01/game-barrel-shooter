@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gravity Well</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Gravity well harness (#145): eight 1 kg boxes on a ring 3 m around a well centre WELL.lift × S
+     above the ground, plus one box at 1.2 × the reach, on the real crashcat backend, pulled with the
+     bodies-only part of updateWells in index.html (wellPull, applyForce, velocity × WELL.damping each
+     frame), S = 2. Checks that after 2 s every ring box is within 2 m of the centre (gather), that 2 s
+     after the well ends every box is back on the ground (release), that the box out of reach stays
+     put (reach), and that clearing and rebuilding during a well leaves the body count unchanged
+     (reset). Title becomes GRAVITY PASS/FAIL.
+     Measured 2026-12-03 with the spec values (accel 28, damping 0.9, inner 0.5), no tuning needed:
+     gather 0.96 m, release y 0.25, reach 0.000, reset 10 → 10. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { WELL, wellRamp, wellDone, wellPull } from '../../weapons/gravity-well.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2, RING = 3, N = 8;
+const CENTRE = { x: 0, y: WELL.lift * S, z: 0 };
+let cc;
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  return { phys, boxes: [], far: null };
+}
+function addBox(ctx, x, z) {
+  const home = { x, y: 0.25, z };
+  const body = ctx.phys.addBody({ shape: { kind: 'box', halfExtents: [0.25, 0.25, 0.25] }, mass: 1, material: 'stone', startAsleep: true, position: home, linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5 });
+  return { home, body };
+}
+function build(ctx) {
+  for (let i = 0; i < N; i++) { const a = i / N * 2 * Math.PI; ctx.boxes.push(addBox(ctx, Math.cos(a) * RING, Math.sin(a) * RING)); }
+  ctx.far = addBox(ctx, 1.2 * WELL.radius * S, 0);
+}
+function step(ctx, seconds, well) {   // the game's updateWells, bodies only
+  for (let f = 0; f < seconds / DT; f++) {
+    if (well && !wellDone(well.age)) {
+      const ramp = wellRamp(well.age);
+      for (const body of ctx.phys.bodies()) {
+        if (body.mass <= 0) continue;
+        const force = wellPull(CENTRE, body.position, body.mass, S, ramp);
+        if (!force) continue;
+        ctx.phys.wake(body); ctx.phys.applyForce(body, force.x, force.y, force.z);
+        const v = ctx.phys.getVelocity(body);
+        ctx.phys.setVelocity(body, v.x * WELL.damping, v.y * WELL.damping, v.z * WELL.damping);
+      }
+      well.age += DT;
+    }
+    ctx.phys.step(DT);
+  }
+}
+const dist = (b) => { const p = b.body.position; return Math.hypot(p.x - CENTRE.x, p.y - CENTRE.y, p.z - CENTRE.z); };
+const moved = (b) => { const p = b.body.position; return Math.hypot(p.x - b.home.x, p.y - b.home.y, p.z - b.home.z); };
+
+async function checkWell() {
+  const ctx = await fresh(); build(ctx);
+  const well = { age: 0 };
+  step(ctx, 2, well);
+  const worst = Math.max(...ctx.boxes.map(dist));
+  row(worst < 2, 'gather', `after 2 s the farthest ring box is ${worst.toFixed(2)} m from the centre (< 2, centre ${CENTRE.y.toFixed(1)} m up)`);
+  step(ctx, WELL.duration - 2 + 2, well);
+  const highest = Math.max(...ctx.boxes.map(b => b.body.position.y));
+  row(highest < 0.6, 'release', `2 s after the well ended the highest box is at y ${highest.toFixed(2)} (< 0.6)`);
+  row(moved(ctx.far) < 0.05, 'reach', `the box at 1.2 × radius moved ${moved(ctx.far).toFixed(3)} (< 0.05)`);
+  ctx.phys.destroy();
+}
+async function checkReset() {
+  const ctx = await fresh(); build(ctx);
+  const n0 = ctx.phys.bodyCount();
+  step(ctx, 1, { age: 0 });
+  for (const b of [...ctx.boxes, ctx.far]) ctx.phys.removeBody(b.body);
+  ctx.boxes.length = 0; build(ctx);
+  row(ctx.phys.bodyCount() === n0, 'reset', `bodies ${n0} → ${ctx.phys.bodyCount()} after clear during a well and rebuild`);
+  ctx.phys.destroy();
+}
+async function main() {
+  await checkWell();
+  await checkReset();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'GRAVITY PASS' : 'GRAVITY FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'GRAVITY FAIL'; });
+</script>
+</body>
+</html>
