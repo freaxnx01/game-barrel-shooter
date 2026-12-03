@@ -645,6 +645,7 @@ import { createMagnetoHum } from './audio/magneto-hum.js';
 import { FOOTBALL, footballSpeed, footballLaunch, longAxis, flightAngularVelocity } from './weapons/football.js';
 import { sheetAfter } from './ui/sheet.js';
 import { helpRows, isHelpKey, HINT_FADE_MS } from './ui/help.js';
+import { SHIFT_IDLE, shiftAfter, quakeShouldStart } from './ui/quake-key.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
 import { RANDOM, nextPair, weaponPool, isDestroyed } from './ui/random-mode.js';
@@ -4154,12 +4155,19 @@ addEventListener('keydown', (e) => {
   if (k === CUT_KEY) cutTether();
   if (k === 'n') pickAmmo('net');
   if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
-  if (e.key === 'Shift' && !quakeActive) { quakeActive = true; quakeStart = performance.now(); }
 });
 addEventListener('keyup', (e) => {
   if (e.key === ' ') pulling = false;
   if (e.key === 'Shift') quakeActive = false;
 });
+// Holding Shift = earthquake, but only once Shift was held alone for a moment: Shift+? opens help, no quake (#129).
+// animate() starts the quake when quakeShouldStart() says so.
+let shiftState = SHIFT_IDLE;
+addEventListener('keydown', (e) => {
+  if (e.key === 'Shift' && (inDuel() || isTyping(e) || autoPlay)) return;   // the cases the key handler above skips
+  shiftState = shiftAfter(shiftState, e, performance.now());
+});
+addEventListener('keyup', (e) => { shiftState = shiftAfter(shiftState, e, performance.now()); });
 
 // ---------- Mobile mode (#37): list sheets, the ? help panel (#129), hold buttons ----------
 const mobileQuery = matchMedia('(max-width: 900px), (pointer: coarse)');
@@ -4945,6 +4953,11 @@ function animate() {
   }
   updateMagnetoHum(magnetoHeld);
 
+  if (!quakeActive && quakeShouldStart(shiftState, now)) {   // Shift held alone long enough (#129)
+    quakeActive = true;
+    quakeStart = now;
+    shiftState = shiftAfter(shiftState, { type: 'started' }, now);
+  }
   // Earthquake while Shift held: rattle every piece; intensity builds toward the middle of the shake
   if (quakeActive) {
     const el = (now - quakeStart) / 1000;
