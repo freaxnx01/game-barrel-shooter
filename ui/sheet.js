@@ -1,9 +1,10 @@
-// Which sheet is open: null, 'ammo', 'target' or 'settings' (#61, #114).
+// Which sheet is open: null, 'ammo', 'target', 'settings' or 'privacy' (#61, #114, #123).
 export function sheetAfter(open, event) {
   switch (event) {
     case 'open-ammo': return 'ammo';
     case 'open-target': return 'target';
     case 'open-settings': return 'settings';
+    case 'open-privacy': return 'privacy';
     case 'close':
     case 'backdrop':
     case 'pick':

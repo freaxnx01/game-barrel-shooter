@@ -148,6 +148,11 @@
   .settings-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; margin-bottom: 4px; }
   .settings-head button { font: inherit; font-size: 18px; line-height: 1; color: #f5efe4; background: none; border: 0; cursor: pointer; min-width: 44px; min-height: 44px; touch-action: manipulation; }
   .settings-sub { font-size: 12px; opacity: 0.6; margin-bottom: 10px; }
+  .settings-foot { margin-top: 12px; padding-top: 6px; border-top: 1px solid rgba(245,239,228,0.15); }
+  .link-btn { font: inherit; font-size: 12px; color: #f5efe4; opacity: 0.75; text-decoration: underline; background: none; border: 0; cursor: pointer; min-height: 38px; padding: 0 4px; touch-action: manipulation; }
+  .link-btn:hover { opacity: 1; }
+  .privacy-body p { font-size: 13px; line-height: 1.5; margin: 0 0 10px; max-width: 70ch; }
+  @media (pointer: coarse) { .link-btn { min-height: 44px; } }
   .settings-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; }
   .settings-group { display: flex; flex-direction: column; gap: 2px; }
   .settings-row { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 4px; font-size: 13px; cursor: pointer; border-radius: 6px; }
@@ -504,6 +509,15 @@
   <div class="settings-head"><span>⚙ <span data-i18n="settings.title">Settings</span></span><button type="button" id="settings-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
   <div class="settings-sub" data-i18n="settings.weapons">Weapons shown in the 💥 list</div>
   <div class="settings-groups" id="settings-groups"></div>
+  <div class="settings-foot"><button type="button" id="privacy-open" class="link-btn" data-i18n="privacy.link">Privacy</button></div>
+</div>
+<div class="settings" id="privacy" role="dialog" aria-label="Privacy notice" data-i18n-aria="privacy.aria">
+  <div class="settings-head"><button type="button" id="privacy-back" data-i18n-aria="privacy.back" aria-label="Back to settings">‹</button><span data-i18n="privacy.title">Privacy</span><button type="button" id="privacy-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
+  <div class="privacy-body">
+    <p data-i18n="privacy.stats">This game counts visits with Umami, a statistics tool hosted by us on a server in Germany (stats.freaxnx01.ch). It sets no cookies and stores no personal data. The IP address is not stored; it is only used for a moment to look up country and region. Only page views are counted, no game events, names or entries. If the browser sends Do Not Track or an ad blocker stops the script, nothing is counted and the game runs the same.</p>
+    <p data-i18n="privacy.local">Your choices (language, hidden tools, items already tried) stay in this browser's local storage. They are not sent anywhere.</p>
+    <p data-i18n="privacy.cdn">The code libraries (three.js, physics engine) are loaded from the public servers jsDelivr and esm.sh. Like any web server, they see the IP address of the request.</p>
+  </div>
 </div>
 <button id="reset" data-i18n="btn.reset">Reset</button>
 <button id="autoplay" data-i18n="btn.autoplay">▶ Auto-Play</button>
@@ -3940,6 +3954,7 @@ function applySheet(event) {
   ammoEl.classList.toggle('open', sheetOpen === 'ammo');
   targetEl.classList.toggle('open', sheetOpen === 'target');
   settingsEl.classList.toggle('open', sheetOpen === 'settings');
+  privacyEl.classList.toggle('open', sheetOpen === 'privacy');
   sheetBackdrop.classList.toggle('open', sheetOpen !== null);
 }
 function buttonName(btn) {   // weapon buttons wrap the name in span.nm (#113); target buttons are plain text
@@ -3969,6 +3984,7 @@ syncSheetLabels();
 // ---------- Settings panel (#114): a checkbox per weapon, grouped like the 💥 list ----------
 const settingsEl = document.getElementById('settings');
 const settingsGroupsEl = document.getElementById('settings-groups');
+const privacyEl = document.getElementById('privacy');
 function listButton(id) { return ammoEl.querySelector('button[data-type="' + id + '"]'); }
 function settingsRow(input, text, dot) {
   const row = document.createElement('label');
@@ -4026,6 +4042,12 @@ settingsGroupsEl.addEventListener('change', (e) => {
 });
 document.getElementById('mob-settings').addEventListener('click', () => { buildSettings(); applySheet('open-settings'); });
 document.getElementById('settings-close').addEventListener('click', () => applySheet('close'));
+document.getElementById('privacy-open').addEventListener('click', () => {
+  applySheet('open-privacy');
+  document.getElementById('privacy-close').focus();
+});
+document.getElementById('privacy-back').addEventListener('click', () => { buildSettings(); applySheet('open-settings'); });
+document.getElementById('privacy-close').addEventListener('click', () => applySheet('close'));
 
 // Hold-to-act buttons, with pointer capture like #cam-pad: Quake = holding Shift, Pull = holding Space.
 function holdButton(btn, press, release) {

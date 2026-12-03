@@ -70,3 +70,35 @@ test('indexHtml_SettingsPanel_RelabelsAndFollowsAutoPlay', () => {
   assert.match(html, /function relabel\(\) \{[\s\S]*?if \(sheetOpen === 'settings'\) buildSettings\(\);[\s\S]*?\n\}/);
   assert.match(html, /settingsGroupsEl\.addEventListener\('change', \(e\) => \{\s*if \(autoPlay\) \{ syncSettings\(\); return; \}/);
 });
+
+const between = (open, close) => { const a = html.indexOf(open); return html.slice(a, html.indexOf(close, a)); };
+
+test('indexHtml_PrivacyLink_InSettingsPanelNotInGameNav', () => {
+  const settings = between('<div class="settings" id="settings"', '<div class="settings" id="privacy"');
+  assert.match(settings, /<button type="button" id="privacy-open"[^>]*data-i18n="privacy\.link"/);
+  const nav = between('<nav id="game-nav"', '</nav>');
+  assert.ok(!/privacy|datenschutz/i.test(nav), 'no privacy link in #game-nav');
+});
+test('indexHtml_PrivacyPanel_DialogWithBackAndClose', () => {
+  assert.match(html, /<div class="settings" id="privacy" role="dialog"[^>]*data-i18n-aria="privacy\.aria"/);
+  assert.match(html, /<button type="button" id="privacy-back"[^>]*data-i18n-aria="privacy\.back"/);
+  assert.match(html, /<button type="button" id="privacy-close"[^>]*data-i18n-aria="settings\.close"/);
+  for (const k of ['privacy.stats', 'privacy.local', 'privacy.cdn']) assert.ok(html.includes(`data-i18n="${k}"`), k);
+});
+test('indexHtml_ApplySheet_TogglesPrivacyPanel', () => {
+  assert.match(html, /privacyEl\.classList\.toggle\('open', sheetOpen === 'privacy'\);/);
+  assert.ok(html.includes("applySheet('open-privacy')"));
+});
+test('strings_PrivacyNotice_NamesUmamiAndGermany', () => {
+  assert.match(STRINGS.en['privacy.stats'], /Umami/);
+  assert.match(STRINGS.en['privacy.stats'], /Germany/);
+  assert.match(STRINGS.de['privacy.stats'], /Umami/);
+  assert.match(STRINGS.de['privacy.stats'], /Deutschland/);
+  assert.equal(STRINGS.de['privacy.link'], 'Datenschutz');
+  assert.equal(STRINGS.en['privacy.link'], 'Privacy');
+});
+test('indexHtml_UmamiSnippet_StaysPageViewsOnly', () => {
+  const tag = html.match(/<script defer src="https:\/\/stats\.freaxnx01\.ch\/g\.js"[^>]*><\/script>/)[0];
+  for (const a of ['data-domains="barrel-shooter.freax.games"', 'data-exclude-search="true"', 'data-exclude-hash="true"', 'data-do-not-track="true"']) assert.ok(tag.includes(a), a);
+  assert.ok(!/umami\.track|data-umami-event/.test(html), 'a custom event needs a new notice text');
+});
