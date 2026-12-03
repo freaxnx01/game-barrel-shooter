@@ -36,7 +36,9 @@
     position: fixed; top: calc(120px + var(--sa-t)); left: calc(22px + var(--sa-l)); max-width: 260px;
     color: #f5efe4; opacity: 0.5; font-size: 13px; letter-spacing: 0.5px; line-height: 1.6;
     user-select: none; pointer-events: none; text-align: left; z-index: 5;
+    transition: opacity 1s;
   }
+  .hint.gone { opacity: 0; }   /* #129: the short line fades once, HINT_FADE_MS after load */
   #power {
     position: fixed; bottom: calc(60px + var(--sa-b)); left: 50%; transform: translateX(-50%);
     width: 220px; height: 10px; border-radius: 5px; background: rgba(245,239,228,0.15);
@@ -121,14 +123,11 @@
     display: flex; align-items: center; padding-left: 12px; border-radius: 14px; box-sizing: border-box;
     background: rgba(26,22,17,0.8); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 13px; line-height: 1.35;
   }
-  #ioshint[hidden], .hint.show ~ #ioshint { display: none; }
+  #ioshint[hidden] { display: none; }
   #ioshintx {
     flex: none; min-width: 44px; min-height: 44px; padding: 0; font: inherit; font-size: 22px; line-height: 1;
     color: #f5efe4; background: none; border: 0; cursor: pointer; touch-action: manipulation;
   }
-
-  /* ---------- Mobile mode (#37): small or touch screens only ---------- */
-  .hint .hint-touch, .hint .hint-reload, .hint .hint-ios { display: none; }
 
   /* ---------- Collapsed menus (#61): weapon and target lists open as a sheet, on every screen size ---------- */
   #sheet-backdrop { display: none; }
@@ -162,6 +161,15 @@
   .settings-row input:disabled, .settings-row:has(input:disabled) { cursor: not-allowed; opacity: 0.55; }
   .settings .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
   @media (pointer: coarse) { .settings-row { min-height: 44px; } }
+  /* ---------- Help panel (#129): the controls table behind the ? button; after .settings.open so its width wins ---------- */
+  .help.open { width: min(760px, calc(100% - 16px)); }
+  .help-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 4px 24px; align-items: start; }
+  .help-groups h3 { margin: 10px 0 4px; font-size: 10px; font-weight: 400; letter-spacing: 1.6px; text-transform: uppercase; opacity: 0.7; }
+  .help-groups table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; }
+  .help-groups td { padding: 3px 0; vertical-align: top; }
+  .help-groups td:first-child { white-space: nowrap; padding-right: 14px; }
+  .help-groups .key { display: inline-block; padding: 0 6px; border: 1px solid rgba(245,239,228,0.35); border-radius: 4px; background: rgba(245,239,228,0.08); font-size: 12px; }
+  .help-foot, .help-foot .hint-ios, .help-foot .hint-reload { display: none; }
   #mob-bar { display: flex; gap: 6px; position: fixed; top: calc(116px + var(--sa-t)); left: calc(22px + var(--sa-l)); }
   #mob-bar button {
     font-family: inherit; color: #f5efe4; background: rgba(26,22,17,0.55);
@@ -172,7 +180,8 @@
   #mob-bar #mob-paint { padding: 7px 9px; line-height: 1; }
   #mob-paint-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f5efe4; box-sizing: border-box; font-size: 13px; line-height: 10px; text-align: center; }
   #mob-paint-dot.dice { border: 0; width: auto; height: auto; line-height: 1; }
-  #mob-help, #mob-jenga-shoot { display: none; }   /* desktop: the hint is always visible, #jenga-shoot is its own button */
+  #mob-jenga-shoot { display: none; }   /* desktop: #jenga-shoot is its own button */
+  #mob-bar #mob-help { min-width: 38px; font-weight: 700; }
   #mob-bar #mob-rec { min-width: 38px; }
   #mob-bar #mob-rec.rec { color: #ff6a5e; border-color: #ff6a5e; font-variant-numeric: tabular-nums; }
   #mob-bar #mob-random { min-width: 38px; }
@@ -186,7 +195,7 @@
   /* ---------- Duel (#122): the canvas renders into my half; these sit on the halves (placed by layoutDuel) ---------- */
   #mob-bar #mob-duel { min-width: 38px; }
   body.duel #mob-target, body.duel #mob-weapon, body.duel #mob-paint, body.duel #mob-jenga-shoot, body.duel #jenga-shoot, body.duel #mob-random, body.duel #mob-duel, body.duel #reset, body.duel #autoplay, body.duel #act-quake, body.duel .hud, body.duel #target, body.duel #ammo { display: none !important; }
-  body.duel .hint:not(.show) { display: none; }
+  body.duel .hint { display: none; }
   body.duel #mob-bar { z-index: 4; }
   .duel-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); padding: 8px; box-sizing: border-box; }
   .duel-overlay[hidden] { display: none; }
@@ -291,18 +300,17 @@
     #mob-help { display: block; flex: none; width: 34px; padding: 7px 0 !important; font-weight: 700; }
     #mob-jenga-shoot:not([hidden]) { display: block; }
 
-    .hint { display: none; top: calc(128px + var(--sa-t)); left: calc(12px + var(--sa-l)); max-width: 280px; padding: 8px 10px; border-radius: 6px; background: rgba(26,22,17,0.8); opacity: 0.9; font-size: 12px; line-height: 1.5; }
-    .hint.show { display: block; }
-    .hint .hint-desk { display: none; }
-    .hint .hint-touch { display: inline; }
+    .hint { display: none; }   /* the ? button is in the bar; the short line is a desktop thing */
+    .help-groups { grid-template-columns: 1fr; }
+    .help-foot { display: block; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(245,239,228,0.2); font-size: 12px; }
     /* #46: the fullscreen home-screen app has no browser bar to reload from */
-    .hint .hint-reload {
-      display: block; margin-top: 8px; padding: 7px 12px; pointer-events: auto; touch-action: manipulation; cursor: pointer;
-      font: inherit; font-size: 13px; letter-spacing: 0; color: #f5efe4; background: rgba(26,22,17,0.55);
+    .help-foot .hint-reload {
+      display: block; margin-top: 8px; padding: 10px 14px; touch-action: manipulation; cursor: pointer;
+      font: inherit; font-size: 13px; color: #f5efe4; background: rgba(26,22,17,0.55);
       border: 1px solid rgba(245,239,228,0.3); border-radius: 6px;
     }
-    html.ios-browser .hint .hint-ios { display: block; margin-top: 8px; }
-    /* #50: the free strip below #mob-bar, where the "?" panel opens; hidden while that panel shows (it carries the same line) */
+    html.ios-browser .help-foot .hint-ios { display: block; }
+    /* #50: the free strip below #mob-bar; the ? controls panel (#129) carries the same line in its footer */
     #ioshint { top: calc(128px + var(--sa-t)); left: calc(12px + var(--sa-l)); right: auto; max-width: calc(100% - 24px - var(--sa-l) - var(--sa-r)); border-radius: 22px; font-size: 12px; }
 
     #act-bar { left: calc(12px + var(--sa-l)); right: auto; bottom: calc(46px + var(--sa-b)); }
@@ -407,7 +415,7 @@
     <button data-type="sniper"><span class="dot" style="background:#ffd76e;border:2px solid #fff;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.sniper">Spyglass</span> <span style="opacity:0.5">Q</span></button>
   </div>
 </div>
-<div class="hint" id="hint"><span data-i18n="hint.short">Click to throw · ? Controls</span><span class="hint-ios" data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button type="button" class="hint-reload" data-i18n="hint.reload" onclick="location.reload()">⟳ Reload</button></div>
+<div class="hint" id="hint"><span data-i18n="hint.short">Click to throw · ? Controls</span></div>
 <div id="ioshint" role="note" hidden><span data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button id="ioshintx" type="button" data-i18n-aria="ios.dismiss" aria-label="Dismiss the home-screen tip">×</button></div>
 <div id="mob-bar">
   <button id="mob-target" aria-controls="target">🎯 <span id="mob-target-name">Barrels</span></button>
@@ -418,7 +426,7 @@
   <button id="mob-duel" type="button" aria-controls="duel" title="Contest: two players, the same object and tool" data-i18n-title="duel.btn" data-i18n-aria="duel.btn" aria-label="Contest: two players, the same object and tool">🏆</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
   <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-title="settings.title" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
-  <button id="mob-help" aria-controls="hint" title="Controls" data-i18n-title="mob.help">?</button>
+  <button id="mob-help" type="button" aria-controls="help" title="Controls" data-i18n-title="mob.help" data-i18n-aria="mob.help" aria-label="Controls">?</button>
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
 <div id="random-msg" role="status" aria-live="polite" hidden></div>
@@ -518,6 +526,11 @@
     <p data-i18n="privacy.local">Your choices (language, hidden tools, items already tried) stay in this browser's local storage. They are not sent anywhere.</p>
     <p data-i18n="privacy.cdn">The code libraries (three.js, physics engine) are loaded from the public servers jsDelivr and esm.sh, and the ⭐ Star button in the bottom bar from GitHub (buttons.github.io, which also asks GitHub for the star count). Like any web server, they see the IP address of the request.</p>
   </div>
+</div>
+<div class="settings help" id="help" role="dialog" aria-label="Controls" data-i18n-aria="help.aria">
+  <div class="settings-head"><span>? <span data-i18n="help.title">Controls</span></span><button type="button" id="help-close" data-i18n-aria="help.close" aria-label="Close">✕</button></div>
+  <div class="help-body" id="help-body"></div>
+  <div class="help-foot"><span class="hint-ios" data-i18n="hint.ios">Play as an app: Share ⬆ → Add to Home Screen</span><button type="button" class="hint-reload" data-i18n="hint.reload" onclick="location.reload()">⟳ Reload</button></div>
 </div>
 <button id="reset" data-i18n="btn.reset">Reset</button>
 <button id="autoplay" data-i18n="btn.autoplay">▶ Auto-Play</button>
@@ -631,6 +644,7 @@ import { IMPACT, createImpactThrottle } from './audio/impact-throttle.js';
 import { createMagnetoHum } from './audio/magneto-hum.js';
 import { FOOTBALL, footballSpeed, footballLaunch, longAxis, flightAngularVelocity } from './weapons/football.js';
 import { sheetAfter } from './ui/sheet.js';
+import { helpRows, isHelpKey, HINT_FADE_MS } from './ui/help.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
 import { RANDOM, nextPair, weaponPool, isDestroyed } from './ui/random-mode.js';
@@ -4147,7 +4161,7 @@ addEventListener('keyup', (e) => {
   if (e.key === 'Shift') quakeActive = false;
 });
 
-// ---------- Mobile mode (#37): list sheets, hint toggle, hold buttons ----------
+// ---------- Mobile mode (#37): list sheets, the ? help panel (#129), hold buttons ----------
 const mobileQuery = matchMedia('(max-width: 900px), (pointer: coarse)');
 const sheetBackdrop = document.getElementById('sheet-backdrop');
 const hintEl = document.getElementById('hint');
@@ -4158,6 +4172,7 @@ function applySheet(event) {
   targetEl.classList.toggle('open', sheetOpen === 'target');
   settingsEl.classList.toggle('open', sheetOpen === 'settings');
   privacyEl.classList.toggle('open', sheetOpen === 'privacy');
+  helpEl.classList.toggle('open', sheetOpen === 'help');
   sheetBackdrop.classList.toggle('open', sheetOpen !== null);
 }
 function buttonName(btn) {   // weapon buttons wrap the name in span.nm (#113); target buttons are plain text
@@ -4169,7 +4184,15 @@ function syncSheetLabels() {
 }
 document.getElementById('mob-weapon').addEventListener('click', () => applySheet('open-ammo'));
 document.getElementById('mob-target').addEventListener('click', () => applySheet('open-target'));
-document.getElementById('mob-help').addEventListener('click', () => hintEl.classList.toggle('show'));
+document.getElementById('mob-help').addEventListener('click', () => { buildHelp(); applySheet('toggle-help'); });
+document.getElementById('help-close').addEventListener('click', () => applySheet('close'));
+addEventListener('keydown', (e) => {   // ? or F1 (#129); works in Auto-Play and in a contest, H stays the hammer
+  if (!isHelpKey(e) || isTyping(e)) return;
+  e.preventDefault();   // F1 would open the browser's own help
+  if (sheetOpen !== 'help') buildHelp();
+  applySheet('toggle-help');
+});
+setTimeout(() => hintEl.classList.add('gone'), HINT_FADE_MS);   // the short line fades once, a reload shows it again
 sheetBackdrop.addEventListener('click', () => applySheet('backdrop'));
 for (const el of [ammoEl, targetEl]) {
   el.addEventListener('click', (e) => {
@@ -4188,6 +4211,31 @@ syncSheetLabels();
 const settingsEl = document.getElementById('settings');
 const settingsGroupsEl = document.getElementById('settings-groups');
 const privacyEl = document.getElementById('privacy');
+const helpEl = document.getElementById('help');
+
+// ---------- Help panel (#129): the controls table, grouped; rows come from ui/help.js ----------
+function helpGroup(g) {
+  const box = document.createElement('div');
+  const title = document.createElement('h3');
+  title.textContent = tr(g.titleKey);
+  const table = document.createElement('table');
+  for (const row of g.rows) {
+    const line = table.insertRow();
+    const chip = document.createElement('span');
+    chip.className = 'key';
+    chip.textContent = row.inputKey ? tr(row.inputKey) : row.keys;
+    line.insertCell().append(chip);
+    line.insertCell().textContent = tr(row.textKey);
+  }
+  box.append(title, table);
+  return box;
+}
+function buildHelp() {
+  const groups = document.createElement('div');
+  groups.className = 'help-groups';
+  groups.append(...helpRows(mobileQuery.matches ? 'touch' : 'desk').map(helpGroup));
+  document.getElementById('help-body').replaceChildren(groups);
+}
 function listButton(id) { return ammoEl.querySelector('button[data-type="' + id + '"]'); }
 function settingsRow(input, text, dot) {
   const row = document.createElement('label');
@@ -5120,6 +5168,7 @@ function relabel() {
   syncPaintDot();
   for (const b of numBtns) b.title = tr('act.detonateN', { n: b.dataset.n });
   if (sheetOpen === 'settings') buildSettings();   // its rows copy the 💥 list's names
+  if (sheetOpen === 'help') buildHelp();   // its rows are translated text
   relabelDuel();
 }
 addEventListener('gg-langchange', relabel);
