@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Beamer</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Beamer harness (#143): a column of five 1 x 1 x 1 boxes (mass 3, 'stone') on the real crashcat
+     backend, the game's transit (startTransit / updateBeamer in index.html, bodies only, no meshes or
+     sparks) on the middle box. Rows: hop (the body sits >= lift*S - 0.1 above its start at the hop),
+     falls (1.5 s after the drop it is > 0.5 below the hop point), collapse (the two boxes above the gap
+     dropped >= 0.8 after 3 s), contacts (the beamed box reports a contact again after resumeColliding),
+     reset (body count after clear during a transit and rebuild equals the first build).
+     Title becomes BEAMER PASS/FAIL.
+     Measured 2026-12-03 with the spec values, no tuning needed: hop 7.50 (>= 7.40), falls to 4.51
+     1.5 s after the drop, collapse 0.96 and 1.52, contacts 2, reset 6 -> 6. With resumeColliding
+     reduced to a wake (mask not restored) the contacts row fails with 0 and the box falls through. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { BEAMER, beamPhase, landingPoint } from '../../weapons/beamer.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2, N = 5, HALF = 0.5, MASS = 3;
+let cc;
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  return { phys, boxes: [], transits: [] };
+}
+function build(ctx) {
+  for (let i = 0; i < N; i++) {
+    const home = { x: 0, y: HALF + i * 2 * HALF, z: 0 };
+    const body = ctx.phys.addBody({ shape: { kind: 'box', halfExtents: [HALF, HALF, HALF] }, mass: MASS, material: 'stone', startAsleep: true, position: home, linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5 });
+    const rec = { home, body, hits: 0, beam: null };
+    ctx.phys.onCollide(body, () => { rec.hits++; });
+    ctx.boxes.push(rec);
+  }
+}
+const topY = (ctx) => Math.max(...ctx.boxes.filter(b => !b.beam).map(b => b.body.position.y));
+function beam(ctx, rec) {   // startTransit, bodies only
+  const p = rec.body.position;
+  ctx.phys.stopColliding(rec.body); ctx.phys.setGravityFactor(rec.body, 0); ctx.phys.setVelocity(rec.body, 0, 0, 0);
+  rec.beam = { rec, age: 0, from: { x: p.x, y: p.y, z: p.z }, to: landingPoint({ x: p.x, y: p.y, z: p.z }, topY(ctx), S, Math.random), hopped: false };
+  ctx.transits.push(rec.beam);
+}
+function step(ctx, seconds) {   // the game's updateBeamer, bodies only
+  for (let f = 0; f < seconds / DT; f++) {
+    ctx.phys.step(DT);
+    for (let i = ctx.transits.length - 1; i >= 0; i--) {
+      const t = ctx.transits[i]; t.age += DT;
+      const phase = beamPhase(t.age);
+      if (phase === 'reform' && !t.hopped) { t.hopped = true; ctx.phys.setPosition(t.rec.body, t.to.x, t.to.y, t.to.z); t.hopY = t.rec.body.position.y; }
+      if (phase === 'done') { ctx.phys.resumeColliding(t.rec.body); ctx.phys.setGravityFactor(t.rec.body, 1); ctx.phys.wake(t.rec.body); t.rec.beam = null; ctx.transits.splice(i, 1); }
+    }
+  }
+}
+function clear(ctx) { for (const b of ctx.boxes) ctx.phys.removeBody(b.body); ctx.boxes.length = ctx.transits.length = 0; }
+
+async function checkTransit() {
+  const ctx = await fresh(); build(ctx);
+  const mid = ctx.boxes[2], above = ctx.boxes.slice(3), y0 = mid.home.y, aboveY0 = above.map(b => b.body.position.y);
+  beam(ctx, mid);
+  const t = mid.beam;
+  step(ctx, BEAMER.dissolve + DT);
+  row(t.hopped && t.hopY >= y0 + BEAMER.lift * S - 0.1, 'hop', `hop y ${t.hopY?.toFixed(2)} (≥ ${(y0 + BEAMER.lift * S - 0.1).toFixed(2)})`);
+  mid.hits = 0;
+  step(ctx, BEAMER.reform + 1.5);
+  const y1 = mid.body.position.y;
+  row(y1 < t.hopY - 0.5, 'falls', `1.5 s after the drop: y ${y1.toFixed(2)} (< hop − 0.5)`);
+  step(ctx, 1.5);
+  const drops = above.map((b, i) => aboveY0[i] - b.body.position.y);
+  row(drops.every(d => d >= 0.8), 'collapse', `boxes above the gap dropped ${drops.map(d => d.toFixed(2)).join(', ')} (each ≥ 0.8)`);
+  row(mid.hits > 0, 'contacts', `beamed box contacts after resumeColliding: ${mid.hits} (> 0)`);
+  ctx.phys.destroy();
+}
+async function checkReset() {
+  const ctx = await fresh(); build(ctx);
+  const n0 = ctx.phys.bodyCount();
+  beam(ctx, ctx.boxes[1]); step(ctx, 0.2);
+  clear(ctx); build(ctx);
+  row(ctx.phys.bodyCount() === n0, 'reset', `bodies ${n0} → ${ctx.phys.bodyCount()} after clear during a transit and rebuild`);
+  ctx.phys.destroy();
+}
+async function main() {
+  await checkTransit();
+  await checkReset();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'BEAMER PASS' : 'BEAMER FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'BEAMER FAIL'; });
+</script>
+</body>
+</html>

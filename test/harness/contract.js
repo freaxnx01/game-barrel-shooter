@@ -21,6 +21,7 @@ export function runContract(phys) {
     fixedJointMovesTogether,
     fixedJointKeepsRelativePose,
     stopCollidingDropsContacts,
+    resumeCollidingRestoresContacts,
     bodyCountTracks,
     stack10Stands,
     unsupportedSleeperFalls,
@@ -323,6 +324,23 @@ function stopCollidingDropsContacts(phys) {
   cleanup(phys, [g, b]);
   const pass = y < -1 && hits === 0;
   return { name: 'stopCollidingDropsContacts', pass, detail: `y=${y.toFixed(3)} hits=${hits} expected y < -1, 0 hits` };
+}
+
+// #143: resumeColliding restores the creation mask, so the body lands and reports contacts again
+function resumeCollidingRestoresContacts(phys) {
+  const g = ground(phys);
+  const b = box(phys, [0.2, 0.2, 0.2], 1, 2);
+  let hits = 0;
+  phys.onCollide(b, () => { hits++; });
+  phys.stopColliding(b);
+  step(phys, 0.5);
+  phys.setPosition(b, 0, 2, 0); phys.setVelocity(b, 0, 0, 0);
+  phys.resumeColliding(b);
+  step(phys, 1.5);
+  const y = b.position.y;
+  cleanup(phys, [g, b]);
+  const pass = y > 0.1 && hits > 0;
+  return { name: 'resumeCollidingRestoresContacts', pass, detail: `y=${y.toFixed(3)} hits=${hits} expected resting on the ground with contacts` };
 }
 
 function bodyCountTracks(phys) {

@@ -28,6 +28,7 @@ const DESK = [
     lit('P', 'help.tx.paint'),
     gesture('help.in.holdBlockDesk', 'help.tx.jenga'),
     lit('W', 'help.tx.jengaDir'),
+    lit(',', 'help.tx.beamer'),
   ]),
   group('modes', [
     lit('🎲', 'help.tx.random'),
@@ -56,6 +57,7 @@ const TOUCH = [
     gesture('act.boom', 'help.tx.boom'),
     gesture('help.in.holdBlockTouch', 'help.tx.jenga'),
     lit('👉 · 👈', 'help.tx.jengaDir'),
+    gesture('help.in.tapPiece', 'help.tx.beamer'),
   ]),
   group('modes', [
     lit('🎲', 'help.tx.random'),
