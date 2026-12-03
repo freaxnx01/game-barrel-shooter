@@ -16,6 +16,7 @@
      Builds the 18-layer tower on the real crashcat backend with the real material
      table (same body spec as setupJenga in index.html) and holds the capped push
      force on single blocks. Title becomes JENGA PASS/FAIL.
+     #140: row 6 pulls a block toward an eye on its −x side with the same force.
      Layers are 1-based in the check names (as in the spec): layer 9 is layer === 8.
      Tuning: ?mu=&cap=&speed=&gain=&mass= override jenga|jenga friction and the JENGA
      push constants for this page only, to re-measure the friction window.
@@ -33,7 +34,7 @@
 <script type="module">
 import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
 import { contactFor } from '../../physics/materials.js';
-import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from '../../targets/jenga.js';
+import { JENGA, jengaTower, blockAxis, pushSign, pullSign, pushForce, isPulled, hasFallen } from '../../targets/jenga.js';
 
 const out = document.getElementById('out');
 const lines = [];
@@ -140,6 +141,21 @@ function holdPush(ctx, i, maxSeconds, onFrame, done = (b) => b.pulled) {
   }
   return frames * DT;
 }
+// #140: the same capped force with the sign toward an eye on the block's -axis side
+function holdPull(ctx, i, maxSeconds, onFrame) {
+  const b = ctx.blocks[i];
+  const eye = { x: b.home.x - b.axis[0] * 20, z: b.home.z - b.axis[1] * 20 };
+  const sign = pullSign(b.axis, b.body.position, eye);
+  let frames = 0;
+  while (frames < maxSeconds / DT && !b.pulled) {
+    applyPush(ctx, i, sign);
+    ctx.phys.step(DT);
+    markPulled(ctx);
+    onFrame?.();
+    frames++;
+  }
+  return { t: frames * DT, sign };
+}
 function maxMovedOfLayer(ctx, layer1) {
   return Math.max(...ctx.blocks.filter(b => b.layer === layer1 - 1).map(moved));
 }
@@ -178,6 +194,19 @@ async function pushSide() {
   const fell = fallen(ctx, -1);
   row(pulled && !fell, '3 push-side',
     `layer 9 side pulled=${pulled} after ${t.toFixed(2)} s (limit 6), slid ${slid(ctx.blocks[i]).toFixed(3)}, layer 10 max move=${above.toFixed(4)}, fallen=${fell}`);
+  ctx.phys.destroy();
+}
+
+async function pullMiddle() {
+  const ctx = await fresh();
+  const i = idx(ctx, 9, 0), b = ctx.blocks[i];
+  let above = 0;
+  const { t, sign } = holdPull(ctx, i, 6, () => { above = Math.max(above, maxMovedOfLayer(ctx, 10)); });
+  stepFrames(ctx, 120);
+  const towardEye = ((b.body.position.x - b.home.x) * b.axis[0] + (b.body.position.z - b.home.z) * b.axis[1]) * sign > 0;
+  const fell = fallen(ctx, -1);
+  row(b.pulled && towardEye && sign === -1 && above < 0.1 && !fell, '6 pull-middle',
+    `layer 9 middle pulled=${b.pulled} after ${t.toFixed(2)} s (limit 6), sign=${sign} (want -1), toward the eye=${towardEye}, layer 10 max move=${above.toFixed(4)} (limit 0.1), fallen=${fell}`);
   ctx.phys.destroy();
 }
 
@@ -233,6 +262,7 @@ async function main() {
   await stable();
   await pushMiddle();
   await pushSide();
+  await pullMiddle();
   await stuck('4 stuck-bottom', 1, true);
   // info only: layer 2 has no ground contact, so it shows where jenga|jenga alone puts a ~33 W load
   await stuck('info stuck-layer2', 2, false);
