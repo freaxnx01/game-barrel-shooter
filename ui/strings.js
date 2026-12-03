@@ -246,6 +246,7 @@ const PAIRS = {
   'duel.local': ['Same device', 'Gleiches Gerät'],
   'duel.online': ['Online', 'Online'],
   'duel.player': ['Player {n}', 'Spieler {n}'],
+  'duel.dice': ['Another name', 'Anderer Name'],
   'duel.scoring': ['Scoring', 'Wertung'],
   'duel.scoring.shots': ['Fewest tries', 'Wenigste Versuche'],
   'duel.scoring.clock': ['Against the clock', 'Gegen die Zeit'],
