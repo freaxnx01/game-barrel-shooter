@@ -42,6 +42,7 @@ All notable changes to this project are documented here, following
 - Paintball colours: pick one of seven colours or 🎲 random, where every shot has a different colour; P cycles them. A paintball flies straight to the crosshair and only colours the piece it hits: almost no force, so stone stays standing, and no splash blob (#54, #82, #96)
 
 ### Changed
+- Friendlier wording, no martial words (docs/glossary.md): you throw a tool at an object; the HUD counts Tries (Versuche) instead of Shots, the Jenga toggle says 🎯 Throw (Werfen), the banner says 💥 Down! (Umgefallen!), and the hints and random mode speak of objects and tools; renamed tools: Firecracker (Böller, was Grenade), Jet (Düsenjet, was F-16), Spyglass (Fernrohr, was Sniper lens / Zielfernrohr), Iron ball (Eisenkugel, was Cannonball), Javelin (was Spear; German stays Speer); groups Blasting (Sprengen) and Heavyweights (Schwergewichte); the duel is now a 🏆 Contest (Wettkampf) of pairs (Paare) instead of ⚔ combinations, scored by fewest tries; the ⚙ settings panel still lists weapons
 - The sniper tracer starts low-right in view, so its streak is seen from the side as it flies dead straight to the crosshair, and a small spark marks the hit (#36)
 - Mouse wheel and touchpad zoom by about 10 % of the camera distance per notch instead of a fixed step, so zooming out on the chimney takes about half as many notches and stays fine up close (#75)
 - The 🌋 Quake hold button shows on desktop too (bottom right), next to holding Shift
