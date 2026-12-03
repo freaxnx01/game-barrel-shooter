@@ -102,3 +102,17 @@ test('indexHtml_UmamiSnippet_StaysPageViewsOnly', () => {
   for (const a of ['data-domains="barrel-shooter.freax.games"', 'data-exclude-search="true"', 'data-exclude-hash="true"', 'data-do-not-track="true"']) assert.ok(tag.includes(a), a);
   assert.ok(!/umami\.track|data-umami-event/.test(html), 'a custom event needs a new notice text');
 });
+test('privacyNotice_EveryExternalScriptHost_Named', () => {
+  // Hosts the page loads code from: <script src>, the import map and dynamic import().
+  const hosts = new Set([
+    ...captures(/<script[^>]*\ssrc="https:\/\/([^/"]+)/g),
+    ...captures(/"[\w-]+": "https:\/\/([^/"]+)/g),
+    ...captures(/import\('https:\/\/([^/']+)/g),
+  ]);
+  const NAMED = { 'stats.freaxnx01.ch': 'Umami', 'cdn.jsdelivr.net': 'jsDelivr', 'esm.sh': 'esm.sh', 'buttons.github.io': 'GitHub' };
+  assert.deepEqual([...hosts].sort(), Object.keys(NAMED).sort(), 'a new external host needs a line in the privacy notice');
+  for (const lang of ['en', 'de']) {
+    const notice = ['privacy.stats', 'privacy.cdn'].map(k => STRINGS[lang][k]).join(' ');
+    for (const name of Object.values(NAMED)) assert.ok(notice.includes(name), `${lang}: ${name}`);
+  }
+});
