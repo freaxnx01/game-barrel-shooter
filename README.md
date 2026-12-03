@@ -149,6 +149,15 @@ python3 -m http.server 8000
 
 Or just open the local `index.html` in your browser of choice. No python or web server needed.
 
+## Privacy
+
+Barrel Blast counts page views with [Umami](https://umami.is), self-hosted on a server in
+**Germany** (`stats.freaxnx01.ch`): no cookies, no personal data, IP address not stored, no game
+events, and nothing is counted when the browser sends Do Not Track or the script is blocked. The
+same notice, in English and German, is in the game: ⚙ settings → **Privacy** / **Datenschutz**.
+The game loads three.js from jsDelivr and the physics engine from esm.sh; those servers see the
+request's IP address like any web server.
+
 ## Credits
 
 Built by [Claude](https://claude.com/claude-code). Published as-is from the design handoff package.
