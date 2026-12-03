@@ -1,0 +1,176 @@
+// Duel wiring in index.html (#122): the ⚔ dialog, the locks while a duel runs, the canvas capture
+// hook and the strings from the spec's "Strings" table. The rules themselves are tested in rounds.test.mjs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { STRINGS } from '../ui/strings.js';
+import { TEMPLATES, playableTemplates } from '../match/rounds.js';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const spec = readFileSync(new URL('../docs/superpowers/specs/2026-12-02-issue-122-multiplayer-design.md', import.meta.url), 'utf8');
+const fnBody = (name) => { const i = html.indexOf(`function ${name}(`); assert.ok(i >= 0, name); return html.slice(i, html.indexOf('\n}', i)); };
+const handler = (start) => { const i = html.indexOf(start); assert.ok(i >= 0, start); return html.slice(i, html.indexOf('});', i)); };
+const specRows = () => [...spec.matchAll(/^\| `([\w.]+)` \| (.*?) \| (.*?) \|$/gm)].map(([, key, en, de]) => ({ key, en, de }));
+const rowsBetween = (first, last) => { const rows = specRows(); return rows.slice(rows.findIndex((r) => r.key === first), rows.findIndex((r) => r.key === last) + 1); };
+
+test('STRINGS_DuelKeysFromSpec_DialogToLeaveNo_ExactTexts', () => {
+  const rows = rowsBetween('duel.btn', 'duel.leaveNo');
+  assert.equal(rows.length, 28);
+  for (const { key, en, de } of rows) {
+    assert.equal(STRINGS.en[key], en, key);
+    assert.equal(STRINGS.de[key], de, key);
+  }
+});
+test('STRINGS_DuelTemplates_OneNamePerTemplate', () => {
+  for (const tpl of TEMPLATES) assert.ok(`duel.tpl.${tpl.id}` in STRINGS.en, tpl.id);
+});
+test('playableTemplates_IndexHtml_BridgesPlayableNow', () => {
+  const ids = playableTemplates([...html.matchAll(/data-mode="([a-z]+)"/g)].map((m) => m[1])).map((t) => t.id);
+  assert.deepEqual(ids, TEMPLATES.map((t) => t.id));
+  assert.ok(ids.includes('bridges'));
+});
+test('indexHtml_DuelButton_InTopBarBeforeRecord', () => {
+  assert.match(html, /<button id="mob-duel" type="button" aria-controls="duel"[^>]*data-i18n-title="duel\.btn" data-i18n-aria="duel\.btn"[^>]*>⚔<\/button>\s*<button id="mob-rec"/);
+});
+test('indexHtml_DuelMarkup_EveryElementPresent', () => {
+  for (const id of ['duel', 'duel-tab-local', 'duel-tab-online', 'duel-local', 'duel-p1', 'duel-p2', 'duel-source', 'duel-count', 'duel-start', 'duel-back',
+    'duel-bar', 'duel-combo', 'duel-pair', 'duel-hud', 'duel-quit', 'duel-other', 'duel-other-img', 'duel-other-card', 'duel-other-result',
+    'duel-turn', 'duel-turn-text', 'duel-go', 'duel-count-down', 'duel-confirm', 'duel-leave-yes', 'duel-leave-no']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /<div id="duel" class="duel-overlay" role="dialog" aria-modal="true"[^>]*hidden>/);
+  assert.match(html, /<button id="duel-tab-online"[^>]*hidden>/);   // Online arrives in Task 6
+  assert.equal([...html.matchAll(/name="duel-scoring" value="(shots|clock)"/g)].length, 2);
+  assert.match(html, /<input id="duel-p1"[^>]*maxlength="24"/);
+  assert.match(html, /<input id="duel-p2"[^>]*maxlength="24"/);
+  const count = /<select id="duel-count"[^>]*>([\s\S]*?)<\/select>/.exec(html)[1];
+  assert.deepEqual([...count.matchAll(/<option value="(\d+)"/g)].map((m) => Number(m[1])), [5, 6, 7, 8, 9, 10]);
+  assert.match(count, /<option value="7" selected>/);
+});
+test('indexHtml_DuelCss_HidesTheListsAndButtons', () => {
+  const rule = /body\.duel ([^{]+)\{ display: none !important; \}/.exec(html);
+  assert.ok(rule, 'body.duel hide rule');
+  for (const sel of ['#mob-target', '#mob-weapon', '#mob-paint', '#mob-jenga-shoot', '#jenga-shoot', '#mob-random', '#mob-duel', '#reset', '#autoplay', '#act-quake', '.hud', '#target', '#ammo']) {
+    assert.ok(rule[1].includes(`body.duel ${sel}`) || rule[0].startsWith(`body.duel ${sel}`), sel);
+  }
+});
+test('indexHtml_Locks_ListsRandomAutoPlayQuakeResetReturnInDuel', () => {
+  assert.match(handler("targetEl.addEventListener('click'"), /^targetEl\.addEventListener\('click', \(e\) => \{\s*if \(inDuel\(\)\) return;/);
+  assert.match(handler("ammoEl.addEventListener('click'"), /^ammoEl\.addEventListener\('click', \(e\) => \{\s*if \(inDuel\(\)\) return;/);
+  assert.match(handler("randomBtn.addEventListener('click'"), /\{\s*if \(inDuel\(\)\) return;/);
+  assert.match(handler("autoPlayEl.addEventListener('click'"), /\{\s*if \(inDuel\(\)\) return;/);
+  assert.match(html, /holdButton\(document\.getElementById\('act-quake'\), \(\) => \{\s*if \(inDuel\(\) \|\| autoPlay \|\| quakeActive\) return;/);
+  assert.match(html, /document\.getElementById\('reset'\)\.addEventListener\('click', \(\) => \{ if \(!inDuel\(\)\) reset\(\); \}\);/);
+  assert.match(html, /const k = e\.key\.toLowerCase\(\);\s*if \(inDuel\(\)\) \{ duelKey\(e, k\); return; \}/);
+  assert.match(fnBody('applyWeaponVisibility'), /if \(next !== ammoType && !inDuel\(\)\) setAmmo\(next\);/);
+});
+test('indexHtml_DuelKey_OnlyDetonateCutPullWhilePlaying', () => {
+  const body = fnBody('duelKey');
+  assert.match(body, /Escape/);
+  assert.match(body, /if \(!duelPlaying\(\)\) return;/);
+  assert.match(body, /detonateRemoteCharges\(\)/);
+  assert.match(body, /cutTether\(\)/);
+  assert.ok(!/pickAmmo|reset\(\)|quakeActive = true|selectTarget/.test(body), 'no weapon, target, reset or quake in a duel');
+});
+test('indexHtml_CanvasPointerdown_NoShotOutsideAPlayingTurn', () => {
+  const body = handler("canvas.addEventListener('pointerdown'");
+  const guard = body.indexOf('if (inDuel() && !duelCanShoot()) return;');
+  assert.ok(guard > body.indexOf('orbiting = true') && guard < body.indexOf('charging = true'), 'after orbit, before the charge');
+});
+test('indexHtml_CaptureHook_RightAfterTheRender', () => {
+  assert.match(html, /renderer\.render\(scene, camera\);\s*if \(scoped\) drawScopeDisc\(\);\s*runCapture\(\);/);
+  assert.ok(html.indexOf('function runCapture(') < html.indexOf('// ---------- Loop ----------'));
+  assert.match(html, /import \{ fullRect, halfRect, toNdc, frameSize \} from '\.\/ui\/split-layout\.js';/);
+});
+test('indexHtml_UpdateDuel_InTheLoopBeforeRandomMode', () => {
+  assert.match(html, /updateDuel\(now\);\s*updateRandomMode\(\);/);
+  const body = fnBody('updateDuel');
+  assert.match(body, /playEnd\(\{ scoring: DUEL\.scoring, mode: targetMode, shots, down, total: barrels\.length, towerFell: jengaOver,/);
+});
+test('indexHtml_StartLocalDuel_PoolFromTheHostsVisibleWeapons', () => {
+  const body = fnBody('startLocalDuel');
+  assert.match(body, /stopRandomMode\(\); stopAutoPlay\(\); cancelCharge\(\);/);
+  assert.match(body, /buildRound\(\{ source, count, targets: shownTargets\(\), weapons: weaponPool\(allWeapons\(\), visibleWeapons\(hiddenWeapons\)\), rng: Math\.random \}\)/);
+});
+test('indexHtml_BeginTurn_SameWeaponAndTargetJengaShoots', () => {
+  const body = fnBody('beginTurn');
+  assert.match(body, /setViewSide\(player \? 'right' : 'left'\)/);
+  assert.match(body, /setAmmo\(pair\.weapon\);\s*selectTarget\(pair\.target\);/);
+  assert.match(body, /jengaShoot = true;/);
+});
+test('indexHtml_LeaveDuel_ClearsTimersAndRestoresTheFullView', () => {
+  const body = fnBody('leaveDuel');
+  assert.match(body, /DUEL\.timers\.forEach\(clearTimeout\)/);
+  assert.match(body, /setViewSide\(null\)/);
+  assert.match(body, /classList\.remove\('duel'\)/);
+  assert.match(body, /applyWeaponVisibility\(\)/);
+  assert.match(body, /reset\(\)/);
+});
+test('indexHtml_DevHook_DuelOnlyWithDev', () => {
+  assert.match(html, /if \(devAudio\) window\.__bsDuel = \{ state: \(\) => DUEL, endTurn: \(d\) => endTurn\(\{ destroyed: d \}\) \};/);
+});
+test('indexHtml_Relabel_RepaintsTheDuel', () => {
+  assert.match(fnBody('relabel'), /relabelDuel\(\);/);
+});
+test('indexHtml_TypingInTheDialog_NoHotkeys', () => {
+  assert.match(html, /const k = e\.key\.toLowerCase\(\);\s*if \(inDuel\(\)\) \{ duelKey\(e, k\); return; \}\s*if \(isTyping\(e\)\) return;/);
+});
+
+// Task 4: the combination board, the final scoreboard, the hint and the docs
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
+const docsText = (phase) => { const i = spec.indexOf(phase, spec.indexOf('## Docs text')); return spec.slice(i, spec.indexOf('Phase 4 (Task 8):', i)); };
+const backticked = (block) => [...block.matchAll(/`(\| \*\*Duel[\s\S]*?\|)`|CHANGELOG: `([^`]+)`/g)].map((m) => m[1] || m[2]);
+
+test('STRINGS_DuelKeysFromSpec_BoardToHints_ExactTexts', () => {
+  const rows = rowsBetween('duel.board', 'hint.duel.touch');
+  assert.equal(rows.length, 13);
+  for (const { key, en, de } of rows) {
+    assert.equal(STRINGS.en[key], en, key);
+    assert.equal(STRINGS.de[key], de, key);
+  }
+});
+test('STRINGS_Hints_EndWithTheDuelLine', () => {
+  for (const lang of ['en', 'de']) {
+    assert.ok(STRINGS[lang]['hint.desk'].endsWith(' · ' + STRINGS[lang]['hint.duel.desk']), lang);
+    assert.ok(STRINGS[lang]['hint.touch'].endsWith(' · ' + STRINGS[lang]['hint.duel.touch']), lang);
+  }
+});
+test('indexHtml_BoardAndFinal_MarkupPresent', () => {
+  for (const id of ['duel-board', 'duel-board-title', 'duel-board-pair', 'duel-board-row0', 'duel-board-row1', 'duel-board-points', 'duel-board-next',
+    'duel-final', 'duel-final-title', 'duel-final-table', 'duel-rematch', 'duel-final-leave', 'duel-final-note']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /<button id="duel-board-next"[^>]*data-i18n="duel\.nextBtn"/);
+  assert.match(html, /<button id="duel-rematch"[^>]*data-i18n="duel\.rematch"/);
+});
+test('indexHtml_ResultText_ShotsTimeOrShare', () => {
+  const body = fnBody('resultText');
+  assert.match(body, /tr\('duel\.cellShots'/);
+  assert.match(body, /tr\('duel\.cellTime'/);
+  assert.match(body, /tr\('duel\.cellMiss'/);
+});
+test('indexHtml_ShowBoard_WinnerAndPointsFromTheRules', () => {
+  const body = fnBody('paintBoard');
+  assert.match(body, /combinationWinner\(DUEL\.scoring, /);
+  assert.match(body, /standings\(DUEL\.duel\)\.points/);
+  assert.match(fnBody('showBoard'), /DUEL\.phase = 'board';/);
+});
+test('indexHtml_NextCombination_FinalShowsTheScoreboard', () => {
+  assert.match(fnBody('nextCombination'), /if \(step\.final\) \{ showFinal\(''\); return; \}/);
+  const body = fnBody('showFinal');
+  assert.match(body, /DUEL\.phase = 'final';/);
+  assert.match(body, /setViewSide\(null\)/);
+  assert.match(fnBody('paintFinal'), /standings\(DUEL\.duel\)/);
+});
+test('indexHtml_Rematch_SameSettingsNewPairs', () => {
+  assert.match(fnBody('rematchLocal'), /startLocalDuel\(duelSettings\)/);
+  assert.match(fnBody('startLocalDuel'), /if \(!inDuel\(\)\) jengaShootBefore = jengaShoot;/);
+});
+test('indexHtml_LeaveDuel_HidesBoardAndFinal', () => {
+  assert.match(fnBody('leaveDuel'), /duelBoardEl, duelFinalEl/);
+});
+test('docs_Phase2_ReadmeRowsAndChangelogFromSpec', () => {
+  const texts = backticked(docsText('Phase 2 (Task 4):'));
+  assert.equal(texts.length, 3);
+  assert.ok(readme.includes(texts[0]), 'README desktop row');
+  assert.ok(readme.includes(texts[1]), 'README phone row');
+  const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
+  assert.ok(unreleased.includes('- ' + texts[2]), 'CHANGELOG Unreleased');
+});
