@@ -255,7 +255,7 @@ test('indexHtml_PeerGoneMidContest_FinalBoardWithNote', () => {
   assert.match(fnBody('netPeerState'), /if \(DUEL\.online && DUEL\.active\) \{ onlineGone\(/);
 });
 test('indexHtml_EscapeDuringOnlineContest_DoesNotLeave', () => {
-  assert.match(html, /addEventListener\('keydown', \(e\) => \{ if \(e\.key === 'Escape' && ONLINE\.role && duelLobbyEl\.hidden && !inDuel\(\)\) netLeave\(\); \}\);/);
+  assert.match(html, /addEventListener\('keydown', \(e\) => \{ if \(e\.key === 'Escape' && ONLINE\.role && duelLobbyEl\.hidden && !inDuel\(\) && !JG\.active\) netLeave\(\); \}\);/);   // #141: nor during online Jenga
 });
 test('indexHtml_Rematch_OnlineGoesBackToTheLobbyUnready', () => {
   const body = fnBody('rematchOnline');
@@ -289,7 +289,7 @@ test('indexHtml_OnFrame_OnlyJpegFromTheOtherPlayerOldUrlRevoked', () => {
   assert.match(body, /peerId !== oppPeer\(\) \|\| !isJpegFrame\(buf\)/);
   assert.match(body, /URL\.revokeObjectURL\(DUEL\.frameUrl\)/);
   assert.match(body, /URL\.createObjectURL\(new Blob\(\[buf\], \{ type: 'image\/jpeg' \}\)\)/);
-  assert.match(html, /createLink\(\{ iceServers: netIce\(\), onMessage: netMessage, onPose: onFrame, onPeerState: netPeerState \}\)/);
+  assert.match(html, /createLink\(\{ iceServers: netIce\(\), onMessage: netMessage, onPose: netPose, onPeerState: netPeerState \}\)/);   // #141: netPose hands frames to onFrame (online-jenga.test.mjs)
   const leave = fnBody('leaveDuel');
   assert.match(leave, /if \(DUEL\.frameUrl\) URL\.revokeObjectURL\(DUEL\.frameUrl\);/);
   assert.match(leave, /duelOtherImg\.removeAttribute\('src'\);/);
