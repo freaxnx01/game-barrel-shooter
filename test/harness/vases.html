@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vases</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Vases harness (#127): builds vaseLayout()/boardLayout() on the real crashcat backend with the
+     body specs of setupVases in index.html (TSCALE 2, one 'porcelain' hull per vase, one 'stone'
+     box per board) and checks that the pyramid stands still when woken and that a vase tilted on
+     a board falls over. INFO rows record the contact speeds (the relative normal speed that
+     impactSpeedOf hands to onCollide, the number the impact sounds and the Part 2 break rule use)
+     for a gentle tip-over and for vases dropped from their row heights beside the stack.
+     Title becomes VASES PASS/FAIL.
+     Measured 2026-12-03 with the spec values (segments 12, margin 0.08, porcelain/stone 0.5/0.1),
+     no tuning needed: stable 0.0004 (settling contacts ≤ 0.04 m/s); tip fallen, board contact
+     0.20 m/s, peak body speed 4.3 m/s (no new contact on landing: the board contact persists);
+     tip-off the board end: board 1.18, ground 2.23 m/s; drops beside the stack, first ground
+     contact: row 2 4.46, row 3 6.26, row 4 7.62 (tilted 7.58) m/s. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, rowBottom } from '../../targets/vases.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+const info = (name, detail) => row(false, name, detail, false);
+
+const DT = 1 / 60, S = 2;
+let cc;
+const REST = { linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5 };
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  const ground = phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  return { phys, ground, vases: [], boards: [] };
+}
+// every vase records its contacts: [speed, other material], like the game's impact sounds see them
+function build(ctx, layout = { vases: vaseLayout(), boards: boardLayout() }) {
+  const hull = { kind: 'hull', points: vaseHullPoints().map(v => v * S), halfExtents: vaseHalfExtents().map(v => v * S) };
+  for (const v of layout.vases) {
+    const home = { x: v.x * S, y: v.y * S, z: v.z * S };
+    const body = ctx.phys.addBody({ shape: hull, mass: VASE.mass, material: 'porcelain', startAsleep: true, position: home, ...REST });
+    const rec = { home, body, shattered: false, contacts: [] };
+    ctx.phys.onCollide(body, (other, speed) => rec.contacts.push([speed, other.material]));
+    ctx.vases.push(rec);
+  }
+  for (const b of layout.boards) {
+    const home = { x: b.x * S, y: b.y * S, z: b.z * S };
+    const body = ctx.phys.addBody({ shape: { kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] }, mass: BOARD.mass, material: 'stone', startAsleep: true, position: home, ...REST });
+    ctx.boards.push({ home, body });
+  }
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); }
+const moved = (r) => { const p = r.body.position; return Math.hypot(p.x - r.home.x, p.y - r.home.y, p.z - r.home.z); };
+const upright = (r) => { const q = r.body.quaternion; return 1 - 2 * (q.x * q.x + q.z * q.z); };
+const fallen = (r) => upright(r) < 0.7;
+const maxSpeed = (r, mat) => Math.max(0, ...r.contacts.filter(([, m]) => !mat || m === mat).map(([s]) => s));
+const firstSpeed = (r, mat) => (r.contacts.find(([, m]) => m === mat) || [0])[0];
+
+async function checkStable() {
+  const ctx = await fresh(); build(ctx);
+  for (const r of [...ctx.vases, ...ctx.boards]) ctx.phys.wake(r.body);
+  step(ctx, 10);
+  const worst = Math.max(...[...ctx.vases, ...ctx.boards].map(moved));
+  const settle = Math.max(...ctx.vases.map(v => maxSpeed(v)));
+  row(worst < 0.03 && !ctx.vases.some(v => v.shattered), 'stable', `max displacement after 10 s (all woken): ${worst.toFixed(4)} (< 0.03), shattered: ${ctx.vases.filter(v => v.shattered).length} (0)`);
+  info('stable-contacts', `max contact speed while settling: ${settle.toFixed(3)} m/s (must stay far below the Part 2 break speed)`);
+  ctx.phys.destroy();
+}
+// one vase on one board, tilted past its balance angle (atan(0.16 / 0.5) ≈ 18°): a gentle tip-over
+async function checkTip() {
+  const ctx = await fresh();
+  build(ctx, { vases: [{ x: 0, y: rowBottom(1) + VASE.height / 2, z: 0 }], boards: [{ x: 0, y: rowBottom(1) - BOARD.thickness / 2, z: 0, hx: 0.7, hy: BOARD.thickness / 2, hz: 0.2 }] });
+  const v = ctx.vases[0], a = 0.4;
+  ctx.phys.setPosition(v.body, v.home.x, v.home.y + 0.08, v.home.z);
+  ctx.phys.setQuaternion(v.body, 0, 0, Math.sin(a / 2), Math.cos(a / 2));
+  ctx.phys.wake(v.body);
+  let peak = 0;
+  for (let f = 0; f < 4 / DT; f++) { ctx.phys.step(DT); const u = ctx.phys.getVelocity(v.body); peak = Math.max(peak, Math.hypot(u.x, u.y, u.z)); }
+  row(fallen(v), 'tip', `tilted 23° on its board: fallen ${fallen(v)}, shattered ${v.shattered} (recorded: the break threshold decides)`);
+  info('tip-speed', `contact speeds on the board: max ${maxSpeed(v, 'stone').toFixed(2)} m/s over ${v.contacts.length} contacts; max any ${maxSpeed(v).toFixed(2)} m/s; peak body speed ${peak.toFixed(2)} m/s (the board contact persists while it topples, so the landing raises no new contact)`);
+  ctx.phys.destroy();
+}
+// a row-2 vase at the end of board 1, tilted outward: it topples off the board edge to the ground
+async function checkTipOff() {
+  const ctx = await fresh();
+  const bx = 0.7, x = bx - 0.1;
+  build(ctx, { vases: [{ x, y: rowBottom(1) + VASE.height / 2, z: 0 }], boards: [{ x: 0, y: rowBottom(1) - BOARD.thickness / 2, z: 0, hx: bx, hy: BOARD.thickness / 2, hz: 0.2 }] });
+  ctx.phys.setGravityFactor(ctx.boards[0].body, 0);   // the board floats in place (no vases under it here)
+  const v = ctx.vases[0], a = -0.5;
+  ctx.phys.setPosition(v.body, v.home.x, v.home.y + 0.1, v.home.z);
+  ctx.phys.setQuaternion(v.body, 0, 0, Math.sin(a / 2), Math.cos(a / 2));
+  ctx.phys.wake(v.body);
+  step(ctx, 5);
+  info('tip-off', `row-2 vase toppling off the board end: board max ${maxSpeed(v, 'stone').toFixed(2)} m/s, first ground contact ${firstSpeed(v, 'ground').toFixed(2)} m/s, ground max ${maxSpeed(v, 'ground').toFixed(2)} m/s`);
+  ctx.phys.destroy();
+}
+// a vase of row r released upright at its row height beside the stack (nothing under it but the
+// ground) and tumbling: the first ground contact is the drop speed the break rule sees
+async function checkDrop(r, tilt) {
+  const ctx = await fresh();
+  build(ctx, { vases: [{ x: 1.5, y: rowBottom(r) + VASE.height / 2, z: 0 }], boards: [] });
+  const v = ctx.vases[0];
+  if (tilt) ctx.phys.setQuaternion(v.body, 0, 0, Math.sin(tilt / 2), Math.cos(tilt / 2));
+  ctx.phys.wake(v.body);
+  step(ctx, 4);
+  const free = Math.sqrt(2 * 9.81 * rowBottom(r) * S);
+  info(`drop-row${r + 1}${tilt ? '-tilted' : ''}`, `released at ${(rowBottom(r) * S).toFixed(2)} m: first ground contact ${firstSpeed(v, 'ground').toFixed(2)} m/s, max ${maxSpeed(v, 'ground').toFixed(2)} m/s (free fall ${free.toFixed(2)} m/s)`);
+  ctx.phys.destroy();
+}
+async function main() {
+  await checkStable();
+  await checkTip();
+  await checkTipOff();
+  for (const r of [1, 2, 3]) await checkDrop(r, 0);
+  await checkDrop(3, 0.6);
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'VASES PASS' : 'VASES FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'VASES FAIL'; });
+</script>
+</body>
+</html>
