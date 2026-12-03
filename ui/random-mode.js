@@ -12,8 +12,8 @@ export const RANDOM = {
   bannerMs: 1800,    // "Destroyed!" shows this long, then the next pair is set up
   pairMs: 1500,      // the "🎲 Target · Weapon" line
   // weapons that cannot knock a target down by being fired: paintball only paints, magneto needs
-  // the button held, harpoon and heavy net need reeling in
-  excludedWeapons: ['paintball', 'magneto', 'harpoon', 'net'],
+  // the button held, harpoon and heavy net need reeling in, the tractor beam needs the button held (#144)
+  excludedWeapons: ['paintball', 'magneto', 'harpoon', 'net', 'tractor'],
 };
 
 // one item of the pool other than last (the pool's only item if it has just one)

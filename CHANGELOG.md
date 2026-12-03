@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Tractor beam tool (Powers group, key I): hold the left button on a piece and a beam of light lifts and carries it with the cursor, Space or the Pull button draws it toward you, letting go drops it with the speed it had; pieces over about 60 kg are only dragged along the ground (#144)
 - Beamer tool (Powers group, key ,): the clicked piece dissolves into a column of light sparks, re-forms a few metres above the object and falls; pieces beamed out of the middle of a tower or a bridge bring the rest down; a beamed vase shatters when it lands (#143)
 - Same-device contest: the two name fields start with two different funny names in the game language (German or English), a small 🎲 button per field rolls another one, a name you typed is never replaced, and the names follow a language switch while they are unchanged (#148)
 - Jenga: pull a block toward you as well as push it away: the 👉 Push / 👈 Pull button under 🎯 Throw (phone: in the top bar) or the W key switches the direction; a pulled-out block counts like a pushed one (#140)
