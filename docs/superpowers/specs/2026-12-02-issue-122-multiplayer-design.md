@@ -93,7 +93,7 @@ SCORINGS = ['shots', 'clock']
 - **Result:** `{ destroyed, shots, ms, down, total }`. `ms` is the time from "Go!" until the end.
 - **Compare (`compareResults`):**
   1. Destroyed beats not destroyed.
-  2. Between two "not destroyed": the higher share of pieces down wins.
+  2. Between two "not destroyed": the higher share of pieces down wins; the same share is a draw (tries and time do not count).
   3. "Fewest shots": fewer shots, then less time.
   4. "Against the clock": less time.
   5. Equal means a draw.

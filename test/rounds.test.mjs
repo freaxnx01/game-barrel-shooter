@@ -113,3 +113,12 @@ test('wireResult_RoundsMsClampsShots_ParsesAsDone', () => {
   const msg = { type: 'done', k: 2, ...wireResult({ destroyed: false, shots: 2000, ms: 119999.7, down: 3, total: 9 }) };
   assert.deepEqual(parseMessage(JSON.stringify(msg), ctx), msg);
 });
+// both ✗: only the share of pieces down decides; the same share is a draw, in both scorings (tries and time do not count)
+test('combinationWinner_BothNotDestroyed_HigherShareElseDraw', () => {
+  for (const scoring of ['shots', 'clock']) {
+    assert.equal(combinationWinner(scoring, [R(false, 15, 120000, 3, 10), R(false, 2, 5000, 6, 10)]), 1, scoring);
+    assert.equal(combinationWinner(scoring, [R(false, 2, 5000, 5, 10), R(false, 15, 120000, 10, 20)]), null, scoring);
+    assert.equal(compareResults(scoring, R(false, 1, 1000, 0, 21), R(false, 15, 120000, 0, 54)), 0, scoring);
+  }
+  assert.deepEqual(standings(played('clock', [[R(false, 1, 9000, 2, 10), R(false, 9, 1000, 2, 10)]])).points, [0, 0]);
+});

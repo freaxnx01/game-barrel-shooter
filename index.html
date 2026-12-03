@@ -4966,8 +4966,9 @@ function showFinal(note) {
 }
 function paintFinal() {
   const st = standings(DUEL.duel);
-  byId('duel-final-title').textContent = st.winner === null ? tr('duel.draw') : tr('duel.wins', { name: playerName(st.winner) });
-  byId('duel-final-note').hidden = !DUEL.note;
+  const none = !DUEL.duel.results.some((row) => row.every(Boolean));   // left before any pair was done: the note is the title
+  byId('duel-final-title').textContent = DUEL.note && none ? DUEL.note : st.winner === null ? tr('duel.draw') : tr('duel.wins', { name: playerName(st.winner) });
+  byId('duel-final-note').hidden = !DUEL.note || none;
   byId('duel-final-note').textContent = DUEL.note || '';
   byId('duel-rematch').hidden = DUEL.online && ONLINE.role !== 'H';   // online, only the host starts again
   const body = duelFinalEl.querySelector('tbody');

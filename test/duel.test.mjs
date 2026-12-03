@@ -306,3 +306,9 @@ test('docs_Phase4_ReadmeRowSectionAndChangelogFromSpec', () => {
   const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
   assert.ok(unreleased.includes(log), 'CHANGELOG Unreleased');
 });
+test('indexHtml_PaintFinal_LeftBeforeAnyPair_NoteIsTheTitle', () => {
+  const body = fnBody('paintFinal');
+  assert.match(body, /const none = !DUEL\.duel\.results\.some\(\(row\) => row\.every\(Boolean\)\);/);
+  assert.match(body, /DUEL\.note && none \? DUEL\.note : st\.winner === null \? tr\('duel\.draw'\)/);
+  assert.match(body, /byId\('duel-final-note'\)\.hidden = !DUEL\.note \|\| none;/);
+});

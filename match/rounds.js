@@ -61,10 +61,10 @@ export function settledDestroyed({ destroyed, mode, down, total, towerFell }) {
 
 const share = (r) => (r.total > 0 ? r.down / r.total : 0);
 
-// < 0: a is better, > 0: b is better, 0: draw
+// < 0: a is better, > 0: b is better, 0: draw. Both not destroyed: only the share down counts (same share = draw)
 export function compareResults(scoring, a, b) {
   if (a.destroyed !== b.destroyed) return a.destroyed ? -1 : 1;
-  if (!a.destroyed && share(a) !== share(b)) return share(b) - share(a);
+  if (!a.destroyed) return share(b) - share(a);
   if (scoring === 'shots' && a.shots !== b.shots) return a.shots - b.shots;
   return a.ms - b.ms;
 }
