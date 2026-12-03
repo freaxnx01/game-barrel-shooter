@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MATCH, TEMPLATES, playableTemplates, clampCount, buildRound, playEnd, compareResults, combinationWinner,
+import { MATCH, TEMPLATES, playableTemplates, clampCount, buildRound, playEnd, settledDestroyed, compareResults, combinationWinner,
   createDuel, recordResult, bothDone, nextStep, standings, starterOf, formatSeconds } from '../match/rounds.js';
 import { RANDOM } from '../ui/random-mode.js';
 
@@ -39,12 +39,24 @@ test('buildRound_Random_ClampedCountNoRepeatsInARow', () => {
 });
 test('playEnd_Cases', () => {
   assert.equal(playEnd({ ...base, shots: 3, down: 5, elapsedMs: 9000 }), null);
-  assert.deepEqual(playEnd({ ...base, down: 17 }), { destroyed: true });
+  assert.equal(playEnd({ ...base, down: 17 }), null);   // #135: 80 % no longer ends the turn (was { destroyed: true })
+  assert.deepEqual(playEnd({ ...base, down: 19 }), { destroyed: true });
   assert.deepEqual(playEnd({ ...base, mode: 'jenga', total: 54, towerFell: true }), { destroyed: true });
   assert.deepEqual(playEnd({ ...base, elapsedMs: MATCH.timeLimitMs }), { destroyed: false });
   assert.equal(playEnd({ ...base, shots: MATCH.shotLimit, sinceShotMs: 500 }), null);
   assert.deepEqual(playEnd({ ...base, shots: MATCH.shotLimit, sinceShotMs: MATCH.settleMs }), { destroyed: false });
   assert.equal(playEnd({ ...base, scoring: 'clock', shots: 99, sinceShotMs: 9999 }), null);
+});
+// #135: pieces that fall while the collapse settles count
+test('settledDestroyed_DestroyedAtTheEnd_StaysDestroyed', () => {
+  assert.equal(settledDestroyed({ destroyed: true, mode: 'barrels', down: 19, total: 21, towerFell: false }), true);
+});
+test('settledDestroyed_LimitReachedThenMoreFell_Destroyed', () => {
+  assert.equal(settledDestroyed({ destroyed: false, mode: 'barrels', down: 19, total: 21, towerFell: false }), true);
+  assert.equal(settledDestroyed({ destroyed: false, mode: 'jenga', down: 3, total: 54, towerFell: true }), true);
+});
+test('settledDestroyed_LimitReachedStillBelow_NotDestroyed', () => {
+  assert.equal(settledDestroyed({ destroyed: false, mode: 'barrels', down: 18, total: 21, towerFell: false }), false);
 });
 test('compareResults_Order', () => {
   assert.ok(compareResults('shots', R(true, 9, 90000), R(false, 1, 1000, 9, 10)) < 0);

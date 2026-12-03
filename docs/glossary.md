@@ -22,7 +22,7 @@ Status: ✅ in use and stays · 🔁 decided, the UI still has to be changed · 
 | Pointing before the throw | aim | zielen (the verb stays, only the noun "Ziel" goes) | — | — | ✅ |
 | Object + tool together | pair | Paar | — | `nextPair()` | ✅ |
 | One object + tool in a contest round | pair | Paar | combination/Kombination, battle, match-up | `match/rounds.js` | ✅ |
-| An object counts as done | down (80 % down) | umgefallen (80 % umgefallen) | destroyed/zerstört, killed | `isDestroyed()` | ✅ ("Destroyed!" banner) |
+| An object counts as done | down (90 % down, #135) | umgefallen (90 % umgefallen) | destroyed/zerstört, killed | `isDestroyed()` | ✅ ("Destroyed!" banner) |
 | The other player in a contest | other player | Mitspieler | opponent/Gegner, enemy | — | ✅ |
 | Start the same contest again | play again | nochmal | rematch/Revanche | `duel.rematch` | ✅ |
 | Two players against each other | contest | Wettkampf | duel/Duell, fight, battle, war | `DUEL`, `duel.*` | ✅ |
