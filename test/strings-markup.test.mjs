@@ -5,6 +5,7 @@ import { STRINGS } from '../ui/strings.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const i18nJs = readFileSync(new URL('../i18n.js', import.meta.url), 'utf8');
+const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const captures = (re) => [...html.matchAll(re)].map((m) => m[1]);
 
 test('indexHtml_EveryI18nAttribute_KeyInTable', () => {
@@ -145,4 +146,20 @@ test('indexHtml_HelpPanel_PhoneFooterHoldsReloadAndIosLine', () => {
   assert.match(panel, /<div class="help-foot">.*class="hint-ios" data-i18n="hint\.ios".*class="hint-reload" data-i18n="hint\.reload"/);
   assert.match(html, /html\.ios-browser \.help-foot \.hint-ios \{ display: block; \}/);
   assert.ok(html.indexOf('id="help"') > html.indexOf('id="privacy"'), '#help after #privacy');
+});
+
+// #122 phase 4: online play contacts the relay and Google's STUN servers; they are connections, not scripts
+test('privacyNotice_OnlineContest_NamesRelayAndStunHosts', () => {
+  const relay = /const RELAY_URL = 'wss:\/\/([^/']+)\//.exec(html)[1];
+  const netlink = readFileSync(new URL('../net/netlink.js', import.meta.url), 'utf8');
+  const stun = [...netlink.matchAll(/stun:([\w.-]+):\d+/g)].map((m) => m[1]);
+  assert.equal(relay, 'relay.freaxnx01.ch');
+  assert.ok(stun.length > 0);
+  assert.ok(html.includes('data-i18n="privacy.online"'), 'privacy.online paragraph');
+  for (const [lang, country] of [['en', 'Germany'], ['de', 'Deutschland']]) {
+    const notice = STRINGS[lang]['privacy.online'];
+    for (const word of [relay, country, 'Google', 'STUN', ...stun]) assert.ok(notice.includes(word), `${lang}: ${word}`);
+  }
+  const privacy = readme.slice(readme.indexOf('## Privacy'), readme.indexOf('\n## ', readme.indexOf('## Privacy') + 5));
+  for (const word of [relay, 'Germany', 'STUN']) assert.ok(privacy.includes(word), `README: ${word}`);
 });

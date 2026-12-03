@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Online contest: two devices connect with a room code (or codes by hand); each plays the same pair in their half while the other half shows the other player's screen and progress live (#122)
 - Random mode menu: 🎲 opens a small menu with Both random, Random tool (the object stays), Random object (the tool stays) and Off; picking the fixed side yourself changes it and the mode keeps running, the 🎲 button shows which side is random; Next pair skips a pair that is too hard, also while "Down!" is still waiting (#136)
 - New objects only: a switch in the 🎲 menu limits the random objects to those added in the last 30 days, tried or not; without new objects it is greyed out (#137)
 - Settings: an "All weapons" (German "Alle Waffen") row at the top of the ⚙ panel shows or hides every weapon with one click; its box is ticked when all are shown, dashed when some are hidden, and unticking it hides all but the selected tool (at least one always stays); the group boxes work as before (#134)

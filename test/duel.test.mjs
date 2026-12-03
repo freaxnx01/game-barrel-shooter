@@ -37,7 +37,7 @@ test('indexHtml_DuelMarkup_EveryElementPresent', () => {
     'duel-bar', 'duel-combo', 'duel-pair', 'duel-hud', 'duel-quit', 'duel-other', 'duel-other-img', 'duel-other-card', 'duel-other-result',
     'duel-turn', 'duel-turn-text', 'duel-go', 'duel-count-down', 'duel-confirm', 'duel-leave-yes', 'duel-leave-no']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /<div id="duel" class="duel-overlay" role="dialog" aria-modal="true"[^>]*hidden>/);
-  assert.match(html, /<button id="duel-tab-online"[^>]*hidden>/);   // Online arrives in Task 6
+  assert.doesNotMatch(html, /<button id="duel-tab-online"[^>]*hidden>/);   // phase 4 (Task 8): Online for everyone, no ?dev=1
   assert.equal([...html.matchAll(/name="duel-scoring" value="(shots|clock)"/g)].length, 2);
   assert.match(html, /<input id="duel-p1"[^>]*maxlength="24"/);
   assert.match(html, /<input id="duel-p2"[^>]*maxlength="24"/);
@@ -181,7 +181,7 @@ test('indexHtml_LeaveDuel_HidesBoardAndFinal', () => {
 test('docs_Phase2_ReadmeRowsAndChangelogFromSpec', () => {
   const texts = backticked(docsText('Phase 2 (Task 4):'));
   assert.equal(texts.length, 3);
-  assert.ok(readme.includes(texts[0]), 'README desktop row');
+  assert.ok(readme.includes(texts[0].slice(0, -2)), 'README desktop row');   // phase 4 appends the Online text before the closing |
   assert.ok(readme.includes(texts[1]), 'README phone row');
   const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
   assert.ok(unreleased.includes('- ' + texts[2]), 'CHANGELOG Unreleased');
@@ -266,4 +266,43 @@ test('indexHtml_Rematch_OnlineGoesBackToTheLobbyUnready', () => {
 test('indexHtml_OpponentHalf_ProgressPanelMarkup', () => {
   for (const id of ['duel-other-panel', 'duel-other-name', 'duel-other-nums', 'duel-other-bar', 'duel-board-nextin']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(fnBody('paintOpponent'), /downNeeded\(/);
+});
+
+// Phase 4, Task 8: the other player's screen as frames, the online contest for everyone, docs
+test('indexHtml_OnlineTab_ReleasedNoDevGate', () => {
+  assert.ok(!html.includes("byId('duel-tab-online').hidden = !DEV"), 'the Online tab shows without ?dev=1');
+  assert.match(html, /const linked = readJoinHash\(location\.hash\);/);
+  assert.match(html, /joinLinkFor\(location\.origin, location\.pathname, byId\('duel-net-code'\)\.value\)/);   // the invite no longer carries ?dev=1
+});
+test('indexHtml_Frames_SentWhileIPlayAndShortlyAfter', () => {
+  const online = fnBody('updateOnline');
+  assert.match(online, /if \(\(duelPlaying\(\) \|\| now < DUEL\.framesUntil\) && frameDue\(now, DUEL\.frameAt, FRAME_MS\) && !DUEL\.frameBusy\) sendFrame\(now\);/);
+  assert.match(fnBody('sendFrame'), /captureCanvas\(FRAME_W, /);
+  assert.match(fnBody('sendFrame'), /toDataURL\('image\/jpeg', 0\.6\)/);   // toBlob waits for idle time: ~1.2 s per frame in the live check
+  assert.match(fnBody('onlineTurnDone'), /DUEL\.framesUntil = performance\.now\(\) \+ FRAME_TAIL_MS;/);
+  const send = fnBody('sendJpeg');
+  assert.match(send, /buf\.byteLength > FRAME_MAX/);
+  assert.match(send, /sendPose\(oppPeer\(\), buf\)/);
+});
+test('indexHtml_OnFrame_OnlyJpegFromTheOtherPlayerOldUrlRevoked', () => {
+  const body = fnBody('onFrame');
+  assert.match(body, /peerId !== oppPeer\(\) \|\| !isJpegFrame\(buf\)/);
+  assert.match(body, /URL\.revokeObjectURL\(DUEL\.frameUrl\)/);
+  assert.match(body, /URL\.createObjectURL\(new Blob\(\[buf\], \{ type: 'image\/jpeg' \}\)\)/);
+  assert.match(html, /createLink\(\{ iceServers: netIce\(\), onMessage: netMessage, onPose: onFrame, onPeerState: netPeerState \}\)/);
+  const leave = fnBody('leaveDuel');
+  assert.match(leave, /if \(DUEL\.frameUrl\) URL\.revokeObjectURL\(DUEL\.frameUrl\);/);
+  assert.match(leave, /duelOtherImg\.removeAttribute\('src'\);/);
+});
+const docsText4 = () => { const i = spec.indexOf('Phase 4 (Task 8):', spec.indexOf('## Docs text')); return spec.slice(i, spec.indexOf('\n## ', i)); };
+test('docs_Phase4_ReadmeRowSectionAndChangelogFromSpec', () => {
+  const block = docsText4();
+  const row = /append `([^`]+)`/.exec(block)[1];
+  const log = /CHANGELOG: `([^`]+)`/.exec(block)[1];
+  assert.ok(readme.includes('| **Contest** | 🏆 in the top bar: two players get the same object and tool' ) && readme.includes(row + ' |'), 'README Contest row');
+  const section = readme.slice(readme.indexOf('## Contest online: how it connects'));
+  assert.ok(readme.includes('## Contest online: how it connects'), 'README section');
+  for (const word of ['relay.freaxnx01.ch', 'WebRTC', 'STUN', 'docs/adr/0001-signaling-relay.md']) assert.ok(section.slice(0, section.indexOf('\n## ', 5)).includes(word), word);
+  const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
+  assert.ok(unreleased.includes(log), 'CHANGELOG Unreleased');
 });

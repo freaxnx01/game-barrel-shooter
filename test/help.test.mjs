@@ -69,3 +69,8 @@ test('strings_OldLongHints_Removed', () => {
   assert.ok(!('hint.touch' in STRINGS.en));
   assert.ok('hint.duel.touch' in STRINGS.en);   // test/duel.test.mjs still ends its string range there
 });
+// #122 phase 4: the 🏆 row says the contest also runs online
+test('strings_HelpContestRow_MentionsOnline', () => {
+  assert.match(STRINGS.en['help.tx.contest'], /on one device or online \(room code\)/);
+  assert.match(STRINGS.de['help.tx.contest'], /auf einem Gerät oder online \(Raumcode\)/);
+});

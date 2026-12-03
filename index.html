@@ -484,7 +484,7 @@
     <div class="settings-head"><span data-i18n="duel.title">🏆 Contest</span></div>
     <div class="duel-tabs">
       <button id="duel-tab-local" type="button" aria-pressed="true" data-i18n="duel.local">Same device</button>
-      <button id="duel-tab-online" type="button" aria-pressed="false" data-i18n="duel.online" hidden>Online</button>
+      <button id="duel-tab-online" type="button" aria-pressed="false" data-i18n="duel.online">Online</button>
     </div>
     <div id="duel-local" class="duel-form">
       <label class="duel-field"><span id="duel-p1-label">Player 1</span><input id="duel-p1" type="text" maxlength="24" autocomplete="off" placeholder="Player 1"></label>
@@ -624,6 +624,7 @@
     <p data-i18n="privacy.stats">This game counts visits with Umami, a statistics tool hosted by us on a server in Germany (stats.freaxnx01.ch). It sets no cookies and stores no personal data. The IP address is not stored; it is only used for a moment to look up country and region. Only page views are counted, no game events, names or entries. If the browser sends Do Not Track or an ad blocker stops the script, nothing is counted and the game runs the same.</p>
     <p data-i18n="privacy.local">Your choices (language, hidden tools, items already tried) stay in this browser's local storage. They are not sent anywhere.</p>
     <p data-i18n="privacy.cdn">The code libraries (three.js, physics engine) are loaded from the public servers jsDelivr and esm.sh, and the ⭐ Star button in the bottom bar from GitHub (buttons.github.io, which also asks GitHub for the star count). Like any web server, they see the IP address of the request.</p>
+    <p data-i18n="privacy.online">Online contest (🏆 → Online): to connect the two devices, the game uses our relay relay.freaxnx01.ch on a server in Germany, which only passes the room code and the connection codes between them ("Connect without server" does without it), and the STUN servers of Google (stun.l.google.com, stun1.l.google.com), which tell each device its public address. After that the contest runs directly between the two devices: your name, your progress and small pictures of your screen go only to the other player. Like any web server, these servers see the IP address of the request. They are contacted only when you play online.</p>
   </div>
 </div>
 <div class="settings help" id="help" role="dialog" aria-label="Controls" data-i18n-aria="help.aria">
@@ -760,7 +761,7 @@ import { downNeeded } from './ui/random-mode.js';
 import { openRelay, normalizeRoom } from './net/relayclient.js';
 import { createLink, HOST_ID, STUN } from './net/netlink.js';
 import { parsePool, funnyName, rerollName } from './net/netnames.js';
-import { encodeCode, decodeCode, parseMessage, cleanName, joinLinkFor, readJoinHash, CODE_TTL } from './net/netcodec.js';
+import { encodeCode, decodeCode, parseMessage, cleanName, joinLinkFor, readJoinHash, isJpegFrame, CODE_TTL, FRAME_MAX } from './net/netcodec.js';
 import { HOST, GUEST, createLobby, admitHello, removeGuest, setGuestReady, setSettings, canStart, lobbyMessage } from './match/lobby.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
 applyI18n(document, window.GG_LANG);
@@ -4998,7 +4999,10 @@ function quitDuel() {
 function leaveDuel() {
   DUEL.timers.forEach(clearTimeout);
   captureWanted = null;
-  DUEL = { ...DUEL, active: false, online: false, phase: 'idle', settle: null, timers: [] };
+  if (DUEL.frameUrl) URL.revokeObjectURL(DUEL.frameUrl);
+  duelOtherImg.removeAttribute('src');
+  duelOtherImg.hidden = true;
+  DUEL = { ...DUEL, active: false, online: false, phase: 'idle', settle: null, timers: [], frameUrl: null, frameBusy: false };
   duelCount = '';
   duelOtherEl.classList.remove('online');
   byId('duel-other-panel').hidden = true;
@@ -5039,7 +5043,7 @@ byId('duel-final-leave').addEventListener('click', quitDuel);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !inDuel() && !duelEl.hidden) duelEl.hidden = true; });
 if (devAudio) window.__bsDuel = { state: () => DUEL, endTurn: (d) => endTurn({ destroyed: d }) };
 
-// ---------- Online contest (#122 phases 3 and 4, ?dev=1 only): connect two devices, meet in the lobby, play ----------
+// ---------- Online contest (#122 phases 3 and 4): connect two devices, meet in the lobby, play ----------
 // Ported from game-rhyflitzer's #mp dialog (index.html @ 2638ec3), simplified: exactly one guest, no region.
 // Room codes go through the shared relay (docs/adr/0001-signaling-relay.md); "Connect without server" swaps the
 // codes by hand. Everything the relay or the other device sends is untrusted: codes go through decodeCode,
@@ -5072,7 +5076,7 @@ function netSay(key) { const p = byId('duel-net-status'); p.textContent = key ? 
 function netWarn(key) { const p = byId('duel-net-status'); p.textContent = tr(key); p.classList.add('bad'); }
 function netShow(ids, on) { for (const id of ids) byId(id).hidden = !on; }
 function onlineLink() {
-  if (!ONLINE.link) ONLINE.link = createLink({ iceServers: netIce(), onMessage: netMessage, onPeerState: netPeerState });
+  if (!ONLINE.link) ONLINE.link = createLink({ iceServers: netIce(), onMessage: netMessage, onPose: onFrame, onPeerState: netPeerState });
   return ONLINE.link;
 }
 
@@ -5398,6 +5402,9 @@ function netSettingsChanged() {
 // The host draws the pairs and sends `go {k}`; each device times its own turn and sends `prog` while it plays and
 // `done` once. Both record the same wire results, so both boards agree. Player 0 is the host, 1 the guest.
 const PROG_MS = 250;   // `prog` four times a second while a turn runs
+// the other player's screen: a JPEG of my canvas every FRAME_MS, at most FRAME_W wide, on netlink's unreliable
+// pose channel; a lost frame is just skipped. FRAME_TAIL_MS: frames go on that long after my turn ended
+const FRAME_MS = 500, FRAME_W = 320, FRAME_TAIL_MS = 2000;
 function oppPeer() { return ONLINE.role === 'H' ? GUEST : HOST_ID; }
 function netSend(msg) { ONLINE.link?.send(oppPeer(), msg); }
 function rawType(raw) {
@@ -5448,7 +5455,34 @@ function onGo(k) {
 function updateOnline(now) {
   if (!DUEL.active || DUEL.phase === 'final' || !ONLINE.role) return;
   if (duelPlaying() && frameDue(now, DUEL.progAt, PROG_MS)) sendProgress(now);
+  if ((duelPlaying() || now < DUEL.framesUntil) && frameDue(now, DUEL.frameAt, FRAME_MS) && !DUEL.frameBusy) sendFrame(now);
   if (ONLINE.role === 'H') watchGuest(now);
+}
+// the WebGL canvas is readable only right after the render: captureCanvas asks runCapture() for it. toDataURL
+// encodes at once; toBlob waits for an idle moment, which a busy game seldom has (measured ~1.2 s per frame)
+function sendFrame(now) {
+  DUEL.frameAt = now;
+  DUEL.frameBusy = true;   // until the next render has captured it
+  captureCanvas(FRAME_W, (c) => { DUEL.frameBusy = false; sendJpeg(jpegBuffer(c.toDataURL('image/jpeg', 0.6))); });
+}
+function jpegBuffer(dataUrl) {
+  const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+function sendJpeg(buf) {
+  if (buf.byteLength > FRAME_MAX || !DUEL.online) return;
+  ONLINE.link?.sendPose(oppPeer(), buf);
+}
+// a frame from the other player: magic- and size-checked, shown as a blob: URL, the previous one revoked
+function onFrame(peerId, buf) {
+  if (!DUEL.online || !DUEL.active || peerId !== oppPeer() || !isJpegFrame(buf)) return;
+  if (DUEL.frameUrl) URL.revokeObjectURL(DUEL.frameUrl);
+  DUEL.frameUrl = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
+  duelOtherImg.src = DUEL.frameUrl;
+  duelOtherImg.hidden = false;
+  duelOtherCard.hidden = true;
 }
 function sendProgress(now) {
   DUEL.progAt = now;
@@ -5467,6 +5501,7 @@ function watchGuest(now) {
 // my turn ended (endTurn, after the collapse settled): the settled result goes to the other player
 function onlineTurnDone(k) {
   DUEL.phase = 'wait';
+  DUEL.framesUntil = performance.now() + FRAME_TAIL_MS;   // the collapse's last moments still reach the other player
   netSend({ type: 'done', k, ...DUEL.duel.results[k][DUEL.me] });
   paintDuel();
   checkStep();
@@ -5553,7 +5588,6 @@ function netLeave() {
   duelLobbyEl.hidden = true;
 }
 
-byId('duel-tab-online').hidden = !DEV;
 byId('duel-tab-local').addEventListener('click', () => { if (!ONLINE.role) showDuelTab(false); });
 byId('duel-tab-online').addEventListener('click', () => showDuelTab(true));
 byId('duel-net-dice').addEventListener('click', () => { ONLINE.autoName = rerollName(namePool(), byId('duel-net-name').value); byId('duel-net-name').value = ONLINE.autoName; });
@@ -5577,8 +5611,7 @@ function netCopy(text, btn) {
 }
 byId('duel-net-roomcopy').addEventListener('click', (e) => netCopy(ONLINE.room || '', e.currentTarget));
 byId('duel-net-copy').addEventListener('click', (e) => netCopy(byId('duel-net-code').value, e.currentTarget));
-// the link keeps ?dev=1 (and ?netice) while the online contest is dev-only
-byId('duel-net-copylink').addEventListener('click', (e) => netCopy(joinLinkFor(location.origin, location.pathname + location.search, byId('duel-net-code').value), e.currentTarget));
+byId('duel-net-copylink').addEventListener('click', (e) => netCopy(joinLinkFor(location.origin, location.pathname, byId('duel-net-code').value), e.currentTarget));
 byId('duel-net-back').addEventListener('click', () => { netLeave(); duelEl.hidden = true; });
 duelLobbyEl.addEventListener('change', (e) => { if (e.target.closest('.duel-net-settings')) netSettingsChanged(); });
 byId('duel-net-ready').addEventListener('click', blurAfter(() => {
@@ -5602,7 +5635,7 @@ function relabelNet() {
 addEventListener('gg-langchange', relabelNet);
 // a `#join=<code>` link opens Online → the guest's manual code, filled in; nothing connects before the click
 {
-  const linked = DEV ? readJoinHash(location.hash) : null;
+  const linked = readJoinHash(location.hash);
   if (linked) {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* harmless */ }
     openDuelDialog(); showDuelTab(true); netGuestManual(); byId('duel-net-in').value = linked;

@@ -551,9 +551,9 @@ Phase 2 (Task 4):
 
 Phase 4 (Task 8):
 
-- README, the Contest row: append ` *Online:* 🏆 → Online → Create a contest gives a room code (BBL-1234) to type on the other device; "Connect without server" swaps codes by hand. Your half is left (top on a phone); the other half shows the opponent's screen live (about 2 frames a second) with their tries, pieces down and time.`
+- README, the Contest row: append ` *Online:* 🏆 → Online → Create a contest gives a room code (BBL-1234) to type on the other device; "Connect without server" swaps codes by hand. Your half is left (top on a phone); the other half shows the other player's screen live (about 2 frames a second) with their tries, pieces down and time.`
 - Add a section `## Contest online: how it connects`: the relay `relay.freaxnx01.ch` only passes connection codes; game traffic goes directly between the devices (WebRTC, Google STUN); see `docs/adr/0001-signaling-relay.md`.
-- CHANGELOG: `- Online contest: two devices connect with a room code (or codes by hand); each plays the same pair in their half while the other half shows the opponent's screen and progress live (#122)`
+- CHANGELOG: `- Online contest: two devices connect with a room code (or codes by hand); each plays the same pair in their half while the other half shows the other player's screen and progress live (#122)`
 
 ## Phases
 
