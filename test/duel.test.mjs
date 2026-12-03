@@ -85,6 +85,24 @@ test('indexHtml_UpdateDuel_InTheLoopBeforeRandomMode', () => {
   const body = fnBody('updateDuel');
   assert.match(body, /playEnd\(\{ scoring: DUEL\.scoring, mode: targetMode, shots, down, total: barrels\.length, towerFell: jengaOver,/);
 });
+// #135: the turn ends only after the collapse settled; no throws meanwhile, the clock stops at the end
+test('indexHtml_UpdateDuel_SettlesBeforeTheTurnEnds', () => {
+  const body = fnBody('updateDuel');
+  assert.match(body, /if \(DUEL\.settle\) \{ settleDuel\(now, down\); return; \}/);
+  assert.match(body, /if \(end\) startDuelSettle\(end, now, down\);/);
+  assert.ok(!body.includes('endTurn('), 'the turn ends from settleDuel only');
+  const settle = fnBody('settleDuel');
+  assert.match(settle, /settleStep\(DUEL\.settle, \{ now, down, maxSpeed: piecesMaxSpeed\(\) \}\)/);
+  assert.match(settle, /settledDestroyed\(\{ destroyed: DUEL\.settle\.destroyed, mode: targetMode, down, total: barrels\.length, towerFell: jengaOver \}\)/);
+  assert.match(settle, /endTurn\(\{ destroyed, ms: DUEL\.settle\.ms \}\)/);
+});
+test('indexHtml_DuelCanShoot_NotWhileSettling', () => {
+  assert.match(html, /function duelCanShoot\(\) \{ return duelPlaying\(\) && !DUEL\.settle && /);
+});
+test('indexHtml_StartPlay_ClearsTheSettle', () => {
+  assert.match(fnBody('startPlay'), /DUEL\.settle = null;/);
+  assert.match(fnBody('endTurn'), /DUEL\.settle = null;/);
+});
 test('indexHtml_StartLocalDuel_PoolFromTheHostsVisibleWeapons', () => {
   const body = fnBody('startLocalDuel');
   assert.match(body, /stopRandomMode\(\); stopAutoPlay\(\); cancelCharge\(\);/);

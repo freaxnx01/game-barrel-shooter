@@ -192,6 +192,20 @@
   #rec-msg[hidden] { display: none; }
   #random-msg { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); max-width: calc(100% - 32px); padding: 12px 22px; border-radius: 10px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 24px; font-weight: 700; letter-spacing: 1px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; z-index: 20; }
   #random-msg[hidden] { display: none; }
+  /* the 🎲 menu (#136): placed under the button by placeRandomMenu(); the button shows the random side */
+  #mob-bar #mob-random[data-vary="tool"]::after { content: '💥'; font-size: 10px; margin-left: 2px; }
+  #mob-bar #mob-random[data-vary="object"]::after { content: '🎯'; font-size: 10px; margin-left: 2px; }
+  #random-menu { position: fixed; z-index: 25; display: flex; flex-direction: column; gap: 4px; min-width: 190px; max-width: calc(100% - 16px); box-sizing: border-box; padding: 6px; border-radius: 8px; background: rgba(26,22,17,0.94); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 14px; }
+  #random-menu[hidden] { display: none; }
+  #random-menu button { font: inherit; color: inherit; text-align: left; background: rgba(245,239,228,0.06); border: 1px solid rgba(245,239,228,0.2); border-radius: 6px; padding: 8px 10px; min-height: 40px; cursor: pointer; touch-action: manipulation; }
+  #random-menu button:hover { background: rgba(245,239,228,0.18); }
+  #random-menu #random-next { font-weight: 700; margin-bottom: 2px; }
+  #random-menu button[hidden] { display: none; }
+  #random-menu button[aria-checked="true"] { background: rgba(245,239,228,0.28); border-color: rgba(245,239,228,0.7); }
+  .random-new { display: flex; align-items: center; gap: 8px; padding: 8px 6px 4px; margin-top: 2px; border-top: 1px solid rgba(245,239,228,0.2); cursor: pointer; }
+  .random-new input { width: 18px; height: 18px; flex: none; accent-color: #f5efe4; }
+  .random-new:has(input:disabled) { cursor: not-allowed; opacity: 0.55; }
+  @media (pointer: coarse) { #random-menu button, .random-new { min-height: 44px; } }
 
   /* ---------- Duel (#122): the canvas renders into my half; these sit on the halves (placed by layoutDuel) ---------- */
   #mob-bar #mob-duel { min-width: 38px; }
@@ -439,7 +453,7 @@
   <button id="mob-weapon" aria-controls="ammo">💥 <span id="mob-weapon-name">Basketball</span></button>
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🎯 Throw</button>
-  <button id="mob-random" type="button" aria-pressed="false" title="Random mode: a random object and tool, the next pair when 80 % is down" data-i18n-title="random.title" data-i18n-aria="random.aria" aria-label="Random object and tool">🎲</button>
+  <button id="mob-random" type="button" aria-pressed="false" aria-haspopup="menu" aria-controls="random-menu" aria-expanded="false" title="Random mode: choose what comes at random; the next pair when 90 % is down and everything is still" data-i18n-aria="random.aria" aria-label="Random mode">🎲</button>
   <button id="mob-duel" type="button" aria-controls="duel" title="Contest: two players, the same object and tool" data-i18n-title="duel.btn" data-i18n-aria="duel.btn" aria-label="Contest: two players, the same object and tool">🏆</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
   <button id="mob-settings" type="button" aria-controls="settings" title="Settings" data-i18n-title="settings.title" data-i18n-aria="settings.aria" aria-label="Settings">⚙</button>
@@ -447,6 +461,15 @@
 </div>
 <div id="rec-msg" role="status" aria-live="polite" hidden></div>
 <div id="random-msg" role="status" aria-live="polite" hidden></div>
+<!-- the 🎲 menu (#136): which side is random, or off; New objects only (#137) -->
+<div id="random-menu" role="menu" aria-label="Random mode" data-i18n-aria="random.menu" hidden>
+  <button id="random-next" type="button" role="menuitem" data-i18n="random.next" hidden>Next pair</button>
+  <button type="button" role="menuitemradio" aria-checked="false" data-vary="both" data-i18n="random.both">Both random</button>
+  <button type="button" role="menuitemradio" aria-checked="false" data-vary="tool" data-i18n="random.tool">Random tool</button>
+  <button type="button" role="menuitemradio" aria-checked="false" data-vary="object" data-i18n="random.object">Random object</button>
+  <button type="button" role="menuitemradio" aria-checked="false" data-vary="off" data-i18n="random.off">Off</button>
+  <label id="random-new-row" class="random-new"><input id="random-new-only" type="checkbox"><span data-i18n="random.newOnly">New objects only</span></label>
+</div>
 <!-- Duel (#122): the 🏆 contest dialog, the bar over my half, the other half, the turn overlay, the leave question -->
 <div id="duel" class="duel-overlay" role="dialog" aria-modal="true" aria-label="🏆 Contest" data-i18n-aria="duel.title" hidden>
   <div class="duel-panel">
@@ -715,12 +738,12 @@ import { helpRows, isHelpKey, HINT_FADE_MS } from './ui/help.js';
 import { SHIFT_IDLE, shiftAfter, quakeShouldStart } from './ui/quake-key.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
-import { RANDOM, nextPair, weaponPool, isDestroyed } from './ui/random-mode.js';
+import { RANDOM, nextPair, weaponPool, isDestroyed, manualPickEnds, startSettle, settleStep, standingMaxSpeed, objectPool, hasNewObjects, loadNewOnly, saveNewOnly } from './ui/random-mode.js';
 import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, allState, showAll, hideAllExcept, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { STORAGE_KEYS, TARGETS_ADDED, WEAPONS_ADDED, todayIso, isNew, withSeen, loadSeen, saveSeen } from './ui/whats-new.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
-import { MATCH, playableTemplates, buildRound, playEnd, combinationWinner, createDuel, recordResult, nextStep, standings, starterOf, formatSeconds } from './match/rounds.js';
+import { MATCH, playableTemplates, buildRound, playEnd, settledDestroyed, combinationWinner, createDuel, recordResult, nextStep, standings, starterOf, formatSeconds } from './match/rounds.js';
 // online contest (#122 phase 3): relay, WebRTC link, names (verbatim Rhyflitzer copies), our codec and lobby rules
 import { TEMPLATES } from './match/rounds.js';
 import { openRelay, normalizeRoom } from './net/relayclient.js';
@@ -2197,7 +2220,7 @@ targetEl.addEventListener('click', (e) => {
   if (autoPlay) return;
   const btn = e.target.closest('button');
   if (!btn) return;
-  stopRandomMode();   // a manual pick ends random mode (#115), also of the target it is showing
+  randomManualPick('target');   // ends random mode (#115) unless only the tool is random (#136)
   if (btn.dataset.mode === targetMode) return;
   selectTarget(btn.dataset.mode);
 });
@@ -2317,15 +2340,15 @@ ammoEl.addEventListener('click', (e) => {
   if (autoPlay) return;
   const btn = e.target.closest('button[data-type]');
   if (!btn) return;
-  stopRandomMode();   // a manual pick ends random mode (#115)
+  randomManualPick('weapon');   // ends random mode (#115) unless only the object is random (#136)
   setAmmo(btn.dataset.type);
 });
 
 // ---------- Weapon visibility (#114): which weapons the 💥 list shows and the hotkeys reach ----------
 function safeStorage() { try { return localStorage; } catch (e) { return null; } }
 let hiddenWeapons = loadHidden(safeStorage());
-// a weapon key; it ends random mode (#115), also for the weapon random mode is showing
-function pickAmmo(type) { if (!isWeaponVisible(hiddenWeapons, type)) return; stopRandomMode(); setAmmo(type); }
+// a weapon key; like a click on the 💥 list (#115, #136), also for the weapon random mode is showing
+function pickAmmo(type) { if (!isWeaponVisible(hiddenWeapons, type)) return; randomManualPick('weapon'); setAmmo(type); }
 function applyWeaponVisibility() {
   for (const b of ammoEl.querySelectorAll('button[data-type]')) b.hidden = !isWeaponVisible(hiddenWeapons, b.dataset.type);
   for (const g of ammoEl.querySelectorAll('.ammo-group')) g.hidden = !g.querySelector('button[data-type]:not([hidden])');
@@ -4205,7 +4228,7 @@ addEventListener('keydown', (e) => {
   if (k === '8') pickAmmo('catapult');
   if (k === '9') pickAmmo('slingshot');
   if (k === '0') pickAmmo('f16');
-  if (k === 'p') { if (ammoType === 'paintball') { stopRandomMode(); setPaintChoice(nextPaintChoice(paintChoice)); } else pickAmmo('paintball'); }
+  if (k === 'p') { if (ammoType === 'paintball') { randomManualPick('weapon'); setPaintChoice(nextPaintChoice(paintChoice)); } else pickAmmo('paintball'); }
   if (k === 'l') pickAmmo('lightning');
   if (k === 'u') pickAmmo('hurricane');
   if (k === 'm') pickAmmo('magneto');
@@ -4502,11 +4525,16 @@ autoPlayEl.addEventListener('click', () => {
 
 // ---------- Random mode (#115): random target + weapon, the next pair when the target is destroyed ----------
 // Rules in ui/random-mode.js. The pools are read from the buttons every round, so new targets join
-// by themselves. A manual pick ends the mode (#target / #ammo handlers, weapon keys); the picks
-// made here go through selectTarget/setAmmo directly and do not.
-let randomMode = false, randomAdvancing = false, randomTimer = 0, randomMsgTimer = 0;
+// by themselves. 🎲 opens a menu (#136): both sides random, only the tool or only the object. A manual
+// pick of the random side ends the mode, of the fixed side it changes what stays fixed (randomManualPick).
+// The picks made here go through selectTarget/setAmmo directly. #135: at 90 % the collapse settles
+// first (settleStep), then the banner. #137: New objects only cuts the target pool.
+let randomMode = false, randomVary = 'both', randomAdvancing = false, randomSettle = null, randomTimer = 0, randomMsgTimer = 0;
+let randomNewOnly = loadNewOnly(safeStorage());
 const randomBtn = document.getElementById('mob-random');
 const randomMsg = document.getElementById('random-msg');
+const randomMenu = document.getElementById('random-menu');
+const randomNewEl = document.getElementById('random-new-only');
 function randomNotice(text, ms) {
   randomMsg.textContent = text; randomMsg.hidden = false;
   clearTimeout(randomMsgTimer);
@@ -4523,8 +4551,10 @@ function shownWeapons() {
 }
 function nextRandomPair() {
   randomAdvancing = false;
+  randomSettle = null;
   const last = { target: targetMode, weapon: ammoType };
-  const pair = nextPair({ targets: shownTargets(), weapons: weaponPool(allWeapons(), shownWeapons()), last, rng: Math.random });
+  const targets = objectPool(shownTargets(), { newOnly: randomNewOnly, today: todayIso(), added: TARGETS_ADDED });
+  const pair = nextPair({ targets, weapons: weaponPool(allWeapons(), shownWeapons()), last, rng: Math.random, vary: randomVary });
   setAmmo(pair.weapon);
   selectTarget(pair.target);
   if (pair.target === 'jenga') { jengaShoot = true; syncJengaToggle(); }   // the random weapon, not push mode
@@ -4532,34 +4562,126 @@ function nextRandomPair() {
 }
 function paintRandomButton() {
   randomBtn.setAttribute('aria-pressed', String(randomMode));
+  if (randomMode) randomBtn.dataset.vary = randomVary; else delete randomBtn.dataset.vary;
+  randomBtn.title = tr(randomMode ? `random.on.${randomVary}` : 'random.title');
+  const current = randomMode ? randomVary : 'off';
+  for (const b of randomMenu.querySelectorAll('button[data-vary]')) b.setAttribute('aria-checked', String(b.dataset.vary === current));
+  document.getElementById('random-next').hidden = !randomMode;
 }
-function startRandomMode() {
+function paintNewOnly() {
+  const any = hasNewObjects(shownTargets(), { today: todayIso(), added: TARGETS_ADDED });
+  randomNewEl.disabled = !any;
+  randomNewEl.checked = any && randomNewOnly;
+  document.getElementById('random-new-row').title = tr(any ? 'random.newOnlyHint' : 'random.noNew');
+}
+function startRandomMode(vary) {
+  stopRandomMode();   // a variant from the menu always rolls a fresh pair
   randomMode = true;
+  randomVary = vary;
   paintRandomButton();
   nextRandomPair();
 }
+// the target or weapon changes under a running round: a settle or banner for the old pair is void
+function cancelRandomRound() {
+  randomAdvancing = false;
+  randomSettle = null;
+  clearTimeout(randomTimer);
+}
 function stopRandomMode() {
   if (!randomMode) return;
-  randomMode = randomAdvancing = false;
-  clearTimeout(randomTimer);
+  randomMode = false;
+  cancelRandomRound();
   clearTimeout(randomMsgTimer);
   randomMsg.hidden = true;
   paintRandomButton();
 }
-// every frame, before updateAutoPlay: a destroyed target shows the banner, then the next pair
+// side: 'target' | 'weapon', a pick by hand (#136)
+function randomManualPick(side) {
+  if (!randomMode) return;
+  if (manualPickEnds(randomVary, side)) { stopRandomMode(); return; }
+  cancelRandomRound();
+}
+// Next pair: another pair under the same rules (variant, no repeats, New objects only); a running
+// settle or "Down!" banner of the old pair is dropped
+function skipRandomPair() {
+  if (!randomMode) return;
+  cancelRandomRound();
+  nextRandomPair();
+}
+// the fastest standing piece's linear speed (#135, rule in standingMaxSpeed)
+function piecesMaxSpeed() {
+  return standingMaxSpeed(barrels.map((b) => {
+    const v = phys.getVelocity(b.body);
+    return { down: b.down, asleep: phys.isSleeping(b.body), y: b.body.position.y, speed: Math.hypot(v.x, v.y, v.z) };
+  }));
+}
+function randomTargetDestroyed(down) {
+  return isDestroyed({ mode: targetMode, down, total: barrels.length, towerFell: jengaOver });
+}
+// every frame, before updateAutoPlay: a destroyed target settles, then the banner, then the next pair
 function updateRandomMode() {
-  if (!randomMode || randomAdvancing) return;
+  if (!randomMode || (randomAdvancing && !randomSettle)) return;
+  const now = performance.now();
   const down = barrels.filter((b) => b.down).length;
-  if (!isDestroyed({ mode: targetMode, down, total: barrels.length, towerFell: jengaOver })) return;
-  randomAdvancing = true;
+  if (!randomSettle) {
+    if (!randomTargetDestroyed(down)) return;
+    randomAdvancing = true;   // Auto-Play waits from here
+    randomSettle = startSettle(now, down);
+    return;
+  }
+  if (!randomTargetDestroyed(down)) { cancelRandomRound(); return; }   // R pressed meanwhile
+  randomSettle = settleStep(randomSettle, { now, down, maxSpeed: piecesMaxSpeed() });
+  if (!randomSettle.done) return;
+  randomSettle = null;
   randomNotice(tr('random.destroyed'), RANDOM.bannerMs);
   randomTimer = setTimeout(nextRandomPair, RANDOM.bannerMs);
 }
+// the menu sits under 🎲, inside the screen
+function placeRandomMenu() {
+  const r = randomBtn.getBoundingClientRect();
+  const w = randomMenu.offsetWidth;
+  randomMenu.style.top = Math.round(r.bottom + 6) + 'px';
+  randomMenu.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - w - 8))) + 'px';
+}
+function openRandomMenu() {
+  paintRandomButton();
+  paintNewOnly();
+  randomMenu.hidden = false;
+  randomBtn.setAttribute('aria-expanded', 'true');
+  placeRandomMenu();
+}
+function closeRandomMenu() {
+  randomMenu.hidden = true;
+  randomBtn.setAttribute('aria-expanded', 'false');
+}
 randomBtn.addEventListener('click', () => {
   if (inDuel()) return;
-  if (randomMode) stopRandomMode(); else startRandomMode();
+  if (randomMenu.hidden) openRandomMenu(); else closeRandomMenu();
   randomBtn.blur();   // Space/Enter must not re-trigger it
 });
+document.getElementById('random-next').addEventListener('click', (e) => {
+  closeRandomMenu();
+  skipRandomPair();
+  e.currentTarget.blur();
+});
+randomMenu.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-vary]');
+  if (!btn) return;
+  closeRandomMenu();
+  if (btn.dataset.vary === 'off') stopRandomMode(); else startRandomMode(btn.dataset.vary);
+  btn.blur();
+});
+randomNewEl.addEventListener('change', () => {
+  randomNewOnly = randomNewEl.checked;
+  saveNewOnly(safeStorage(), randomNewOnly);
+  randomNewEl.blur();
+});
+addEventListener('pointerdown', (e) => {
+  if (!randomMenu.hidden && !randomMenu.contains(e.target) && !randomBtn.contains(e.target)) closeRandomMenu();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !randomMenu.hidden) closeRandomMenu(); });
+addEventListener('resize', () => { if (!randomMenu.hidden) placeRandomMenu(); });
+if (devAudio) window.__bsRandom = { state: () => ({ on: randomMode, vary: randomVary, settling: Boolean(randomSettle), advancing: randomAdvancing, newOnly: randomNewOnly, target: targetMode, weapon: ammoType, down: barrels.filter((b) => b.down).length, total: barrels.length, maxSpeed: piecesMaxSpeed() }) };   // ?dev=1: headless checks
 
 // ---------- Canvas capture (#122): WebGL pixels are only readable right after the render ----------
 let captureWanted = null;
@@ -4580,7 +4702,7 @@ function runCapture() {
 // the left (portrait: top) half, player 2 in the other; the waiting half shows the other player's end
 // picture, or a card until there is one. One scene and one world, as in single play.
 // phase: idle | turn | countdown | play | board | final; every timer id goes into DUEL.timers.
-let DUEL = { active: false, online: false, phase: 'idle', names: [], scoring: 'shots', duel: null, k: 0, player: 0, pictures: [], turnAt: 0, seenShots: 0, lastShotAt: 0, timers: [], note: '' };
+let DUEL = { active: false, online: false, phase: 'idle', names: [], scoring: 'shots', duel: null, k: 0, player: 0, pictures: [], turnAt: 0, seenShots: 0, lastShotAt: 0, settle: null, timers: [], note: '' };
 let duelHudAt = 0, duelCount = '', duelSettings = null, jengaShootBefore = false;
 const byId = (id) => document.getElementById(id);
 const duelEl = byId('duel'), duelSourceEl = byId('duel-source'), duelCountEl = byId('duel-count');
@@ -4592,7 +4714,7 @@ const DUEL_PLACED = [byId('act-bar'), powerEl, byId('cam-pad')];   // moved onto
 
 function inDuel() { return DUEL.active; }
 function duelPlaying() { return DUEL.active && DUEL.phase === 'play'; }
-function duelCanShoot() { return duelPlaying() && !(DUEL.scoring === 'shots' && shots >= MATCH.shotLimit); }
+function duelCanShoot() { return duelPlaying() && !DUEL.settle && !(DUEL.scoring === 'shots' && shots >= MATCH.shotLimit); }
 function duelLater(fn, ms) { DUEL.timers.push(setTimeout(fn, ms)); }
 function isTyping(e) { return Boolean(e.target.closest && e.target.closest('input[type="text"], select, textarea')); }
 function playerName(p) { return DUEL.names[p] || tr('duel.player', { n: p + 1 }); }
@@ -4645,7 +4767,7 @@ function startLocalDuel({ names, scoring, source, count }) {
   const pairs = buildRound({ source, count, targets: shownTargets(), weapons: weaponPool(allWeapons(), visibleWeapons(hiddenWeapons)), rng: Math.random });
   duelSettings = { names, scoring, source, count };
   if (!inDuel()) jengaShootBefore = jengaShoot;   // a rematch keeps the value from before the first duel
-  DUEL = { ...DUEL, active: true, online: false, phase: 'idle', names, scoring, duel: createDuel({ scoring, pairs }), k: 0, player: 0,
+  DUEL = { ...DUEL, active: true, online: false, phase: 'idle', settle: null, names, scoring, duel: createDuel({ scoring, pairs }), k: 0, player: 0,
     pictures: pairs.map(() => [null, null]), timers: [] };
   document.body.classList.add('duel');
   applySheet('close');
@@ -4723,7 +4845,7 @@ function paintDuelHud(down, now, force) {
   if (!force && now - duelHudAt < 100) return;
   duelHudAt = now;
   const done = DUEL.duel.results[DUEL.k][DUEL.player];
-  const ms = DUEL.phase === 'play' ? now - DUEL.turnAt : done ? done.ms : 0;
+  const ms = DUEL.settle ? DUEL.settle.ms : DUEL.phase === 'play' ? now - DUEL.turnAt : done ? done.ms : 0;
   byId('duel-hud').textContent = tr('duel.hud', { down, total: barrels.length, shots, time: formatSeconds(ms, navigator.language) });
 }
 
@@ -4741,26 +4863,41 @@ function startPlay() {
   DUEL.phase = 'play';
   DUEL.turnAt = DUEL.lastShotAt = performance.now();
   DUEL.seenShots = shots;
+  DUEL.settle = null;
   showCount(tr('duel.go'));
   duelLater(() => showCount(''), 700);
 }
 function updateDuel(now) {
   if (!duelPlaying()) return;
-  if (shots !== DUEL.seenShots) { DUEL.seenShots = shots; DUEL.lastShotAt = now; }
   const down = barrels.filter((b) => b.down).length;
+  if (DUEL.settle) { settleDuel(now, down); return; }
+  if (shots !== DUEL.seenShots) { DUEL.seenShots = shots; DUEL.lastShotAt = now; }
   const end = playEnd({ scoring: DUEL.scoring, mode: targetMode, shots, down, total: barrels.length, towerFell: jengaOver,
     elapsedMs: now - DUEL.turnAt, sinceShotMs: now - DUEL.lastShotAt });
   paintDuelHud(down, now);
-  if (end) endTurn(end);
+  if (end) startDuelSettle(end, now, down);
 }
-function endTurn({ destroyed }) {
+// #135: the turn is over (no more throws, the clock stops), but it ends once the collapse settled
+function startDuelSettle(end, now, down) {
+  cancelCharge();
+  DUEL.settle = { ...startSettle(now, down), destroyed: end.destroyed, ms: Math.min(now - DUEL.turnAt, MATCH.timeLimitMs) };
+}
+function settleDuel(now, down) {
+  DUEL.settle = settleStep(DUEL.settle, { now, down, maxSpeed: piecesMaxSpeed() });   // keeps destroyed and ms
+  paintDuelHud(down, now);
+  if (!DUEL.settle.done) return;
+  const destroyed = settledDestroyed({ destroyed: DUEL.settle.destroyed, mode: targetMode, down, total: barrels.length, towerFell: jengaOver });
+  endTurn({ destroyed, ms: DUEL.settle.ms });
+}
+function endTurn({ destroyed, ms = Math.min(performance.now() - DUEL.turnAt, MATCH.timeLimitMs) }) {
   if (!duelPlaying()) return;
   const now = performance.now();
   const { k, player } = DUEL;
   const down = barrels.filter((b) => b.down).length;
   cancelCharge();
   DUEL.phase = 'idle';
-  DUEL.duel = recordResult(DUEL.duel, k, player, { destroyed, shots, ms: Math.min(now - DUEL.turnAt, MATCH.timeLimitMs), down, total: barrels.length });
+  DUEL.settle = null;
+  DUEL.duel = recordResult(DUEL.duel, k, player, { destroyed, shots, ms, down, total: barrels.length });
   paintDuelHud(down, now, true);
   captureCanvas(960, (c) => { DUEL.pictures[k][player] = c.toDataURL('image/jpeg', 0.8); afterTurn(); });
 }
@@ -4838,7 +4975,7 @@ function rematchLocal() {
 function leaveDuel() {
   DUEL.timers.forEach(clearTimeout);
   captureWanted = null;
-  DUEL = { ...DUEL, active: false, phase: 'idle', timers: [] };
+  DUEL = { ...DUEL, active: false, phase: 'idle', settle: null, timers: [] };
   duelCount = '';
   setViewSide(null);
   document.body.classList.remove('duel');
@@ -5685,6 +5822,8 @@ function relabel() {
   if (sheetOpen === 'settings') buildSettings();   // its rows copy the 💥 list's names
   if (sheetOpen === 'help') buildHelp();   // its rows are translated text
   relabelDuel();
+  paintRandomButton();   // the 🎲 title follows the variant (#136)
+  if (!randomMenu.hidden) paintNewOnly();
 }
 addEventListener('gg-langchange', relabel);
 relabel();

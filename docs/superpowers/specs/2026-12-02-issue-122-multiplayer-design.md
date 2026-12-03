@@ -28,7 +28,7 @@ Made with the user (2026-12-02):
 - **Scoring, picked by the host:**
   - **Fewest shots:** time breaks a tie.
   - **Against the clock:** fastest to "destroyed", with unlimited shots.
-- A combination ends at **80 % down**. This reuses `isDestroyed` / `downNeeded` from
+- A combination ends at **90 % down** (#135; was 80 %), once the collapse has settled. This reuses `isDestroyed` / `downNeeded` from
   `ui/random-mode.js` (#115); on Jenga it means the tower fell. It also ends at a **shot or time
   limit**, so nobody gets stuck.
 - **Combinations:** built-in **templates** (named sets of 5–10 pairs) or **Random** with a
@@ -544,7 +544,7 @@ Plus `net.funnyNames`: a `|`-separated pool of barrel-and-blast names per langua
 
 Phase 2 (Task 4):
 
-- README desktop table, after **Random mode**: `| **Contest** | 🏆 in the top bar: two players get the same object and tool, 5–10 pairs (a template or Random). Scoring: fewest tries (time breaks ties) or against the clock; a pair ends at 80 % down, 15 tries or 2 minutes. *Same device:* players take turns, each in their half of the screen |`
+- README desktop table, after **Random mode**: `| **Contest** | 🏆 in the top bar: two players get the same object and tool, 5–10 pairs (a template or Random). Scoring: fewest tries (time breaks ties) or against the clock; a pair ends at 90 % down (once everything has come to rest), 15 tries or 2 minutes. *Same device:* players take turns, each in their half of the screen |`
 - Phone table: `| **Contest** | 🏆 in the top bar; on one phone the halves are top and bottom, pass the phone when it says so |`
 - CHANGELOG: `- Duel for two on one device: ⚔ in the top bar, the same target and weapon for both, 5–10 combinations from a template or at random, scored by fewest shots or against the clock, with a board after each combination and a final scoreboard (#122)`
 - The CHANGELOG line above stays as merged in phase 2 (a changelog entry is history); the later rewording to the glossary words has its own Changed entry.

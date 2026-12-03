@@ -53,6 +53,12 @@ export function playEnd({ scoring, mode, shots, down, total, towerFell, elapsedM
   return null;
 }
 
+// #135: the turn ends after the collapse settled; pieces that fell meanwhile count, so a turn that ran
+// out of tries or time can still end destroyed
+export function settledDestroyed({ destroyed, mode, down, total, towerFell }) {
+  return destroyed || isDestroyed({ mode, down, total, towerFell });
+}
+
 const share = (r) => (r.total > 0 ? r.down / r.total : 0);
 
 // < 0: a is better, > 0: b is better, 0: draw

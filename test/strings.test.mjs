@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { LANGS, STRINGS, translate, t, applyI18n, counterKey, paintKey } from '../ui/strings.js';
 import { PAINT_COLORS } from '../weapons/paintball.js';
 
@@ -84,4 +85,36 @@ test('counterKey_OtherModes_BlocksDown', () => {
 });
 test('paintKey_ColourName_LowercaseUnderPaint', () => {
   assert.equal(paintKey('Red'), 'paint.red');
+});
+// #135 / #136 / #137: 90 %, the 🎲 menu and New objects only
+test('STRINGS_NoEightyPercentLeft_NinetyInRandomTexts', () => {
+  for (const lang of ['en', 'de']) {
+    for (const [key, value] of Object.entries(STRINGS[lang])) assert.ok(!/80\s?%/.test(value), `${lang} ${key}`);
+    assert.match(STRINGS[lang]['random.title'], /90 %/);
+    assert.match(STRINGS[lang]['help.tx.random'], /90 %/);
+  }
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.ok(!/80 %/.test(readme), 'README');
+});
+test('STRINGS_RandomMenu_DeAndEn', () => {
+  const want = {
+    'random.both': ['Both random', 'Beides zufällig'],
+    'random.tool': ['Random tool', 'Nur Werkzeug zufällig'],
+    'random.object': ['Random object', 'Nur Objekt zufällig'],
+    'random.off': ['Off', 'Aus'],
+    'random.newOnly': ['New objects only', 'Nur neue Objekte'],
+  };
+  for (const [key, [en, de]] of Object.entries(want)) {
+    assert.equal(STRINGS.en[key], en, key);
+    assert.equal(STRINGS.de[key], de, key);
+  }
+  for (const key of ['random.aria', 'random.menu', 'random.on.both', 'random.on.tool', 'random.on.object', 'random.noNew']) {
+    assert.ok(STRINGS.en[key] && STRINGS.de[key], key);
+  }
+});
+test('STRINGS_RandomNext_DeAndEn', () => {
+  assert.equal(STRINGS.en['random.next'], 'Next pair');
+  assert.equal(STRINGS.de['random.next'], 'Nächstes Paar');
+  assert.match(STRINGS.en['help.tx.random'], /Next pair/);
+  assert.match(STRINGS.de['help.tx.random'], /Nächstes Paar/);
 });
