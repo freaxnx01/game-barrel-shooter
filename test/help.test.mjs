@@ -74,3 +74,19 @@ test('strings_HelpContestRow_MentionsOnline', () => {
   assert.match(STRINGS.en['help.tx.contest'], /on one device or online \(room code\)/);
   assert.match(STRINGS.de['help.tx.contest'], /auf einem Gerät oder online \(Raumcode\)/);
 });
+test('helpRows_JengaDirection_DeskKeyW_TouchArrows', () => {
+  assert.ok(literalKeys('desk').includes('W'));
+  assert.ok(!literalKeys('touch').includes('W'));
+  for (const mode of HELP_MODES) {
+    const special = helpRows(mode).find((g) => g.id === 'special').rows;
+    assert.ok(special.some((r) => r.textKey === 'help.tx.jengaDir'), mode);
+  }
+});
+test('strings_JengaDirection_BothLocales', () => {
+  assert.equal(STRINGS.en['jenga.dirPush'], '👉 Push');
+  assert.equal(STRINGS.de['jenga.dirPush'], '👉 Schieben');
+  assert.equal(STRINGS.en['jenga.dirPull'], '👈 Pull');
+  assert.equal(STRINGS.de['jenga.dirPull'], '👈 Ziehen');
+  assert.equal(STRINGS.de['jenga.pullHand'], '✋ Ziehen');
+  assert.match(STRINGS.de['help.tx.jenga'], /herausziehen/);
+});

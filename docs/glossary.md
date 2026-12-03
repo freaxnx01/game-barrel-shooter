@@ -62,6 +62,7 @@ demolishing buildings is the game's theme.
 |---|---|---|---|
 | HUD counter | Shots: 3 / Schüsse: 3 | Tries: 3 / Versuche: 3 | ✅ |
 | Jenga toggle | 🔫 Shoot / 🔫 Schiessen | 🎯 Throw / 🎯 Werfen | ✅ |
+| Jenga direction toggle | — | 👉 Push / 👉 Schieben, 👈 Pull / 👈 Ziehen (key W) | ✅ |
 | Hints | "click to fire", "pick target and weapon" / "klicken zum Schiessen", "wählen Ziel und Waffe" | "click to throw", "pick object and tool" / "klicken zum Werfen", "wählen Objekt und Werkzeug" | ✅ |
 | Random mode | "a random target and weapon" / "zufälliges Ziel und zufällige Waffe" | "a random object and tool" / "zufälliges Objekt und zufälliges Werkzeug" | ✅ |
 | Paint swatch | "every shot a different colour" / "jeder Schuss eine andere Farbe" | "every throw a different colour" / "jeder Wurf eine andere Farbe" | ✅ |

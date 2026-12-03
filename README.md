@@ -27,7 +27,7 @@ Press `?` or `F1` (or click the ? button in the top bar) for a panel with all co
 | **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground; `Shift` starts it after about 0.2 s held alone, so typing `?` (`Shift` + `/`) does not shake |
 | **Pull / Cut** | Hold Space or the 🪝 Pull button to reel a harpoon or net in; `O` or the ✂️ Cut button lets it go. The buttons sit bottom right and show only while a harpoon or net holds something |
 | **Detonate** | `K` or the 💥 Boom button (bottom right, shown while remote and cutting charges are placed, with their count) blows up all placed remote and cutting charges. The small ▸ next to it opens buttons `1`..`6` that blow up just that charge; each placed charge shows its number floating above it |
-| **Jenga: push a block** | On the Jenga object, hold the left mouse button on a block: it slides slowly out along its length, away from where you pressed; let go to stop. Blocks under the whole tower (the bottom layer) stick. The 🎯 Throw button under Auto-Play switches to the normal tools and back (✋ Push) |
+| **Jenga: push or pull a block** | On the Jenga object, hold the left mouse button on a block: it slides slowly out along its length, away from where you pressed; with 👈 Pull (button under 🎯 Throw, or key W) it slides toward you instead; let go to stop. Blocks under the whole tower (the bottom layer) stick. The 🎯 Throw button under Auto-Play switches to the normal tools and back (✋ Push / ✋ Pull) |
 | **Reset** | `R` key or the Reset button |
 | **Record a video** | `§` key (`` ` `` on a US keyboard) or the ⏺ button in the top bar; press again to stop and save an `.mp4` (or `.webm`) with the game sound. Stops by itself after 10 minutes; pauses while the tab is hidden |
 | **Help** | The ? button in the top bar, the `?` key or `F1` opens the controls panel; `Escape`, ✕ or a click outside closes it. A short "Click to throw · ? Controls" line in the top left fades out after a few seconds |
@@ -49,7 +49,7 @@ a mobile mode; the desktop layout is unchanged.
 | **Earthquake** | Hold the 🌋 Quake button bottom-left |
 | **Harpoon / net pull** | Hold the 🪝 Pull button, or tap ✂️ Cut to let the catch go; both show while a harpoon or net holds something |
 | **Detonate** | Tap the 💥 Boom button bottom-left (shown while remote and cutting charges are placed, with their count) to blow up all of them; tap the ▸ next to it, then a number `1`..`6`, to blow up just that charge |
-| **Jenga: push a block** | Tap and hold a block; a second finger cancels the push. The 🎯 Throw button in the top bar switches to the tools |
+| **Jenga: push or pull a block** | Tap and hold a block; a second finger cancels the push. The 👉 Push / 👈 Pull button in the top bar switches the direction, the 🎯 Throw button switches to the tools |
 | **Record a video** | Tap the ⏺ button in the top bar (it turns red and shows the time); tap again to save the video. On an iPhone or iPad the file is an `.mp4` and goes to Files or the share sheet |
 | **Help** | The ? button in the top bar opens the controls panel (the same groups as on the desktop, with the touch gestures); it also holds ⟳ Reload |
 
@@ -77,7 +77,7 @@ Tests: `node --test test/*.test.mjs` runs the pure-module tests (no
 backend contract runs in the browser: serve the repo and open
 `test/harness/physics-contract.html` (title becomes `CONTRACT PASS`/`FAIL`).
 `test/harness/barrel-support.html` checks that barrels which lose their support topple (title `SUPPORT PASS`/`FAIL`).
-`test/harness/jenga.html` checks the Jenga push: the tower stands, single blocks slide out, the
+`test/harness/jenga.html` checks the Jenga push and pull: the tower stands, single blocks slide out (also pulled toward the viewer), the
 bottom layer sticks and pushing out a whole layer ends the round (title `JENGA PASS`/`FAIL`).
 `test/harness/magneto-hum.html` renders the Magneto hum with an OfflineAudioContext and checks it is
 audible, does not clip, rises with held pieces and fades out within 0.2 s (title `HUM PASS`/`FAIL`).

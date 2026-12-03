@@ -48,14 +48,16 @@
   #reset { position: fixed; top: calc(20px + var(--sa-t)); right: calc(20px + var(--sa-r)); }
   #autoplay { position: fixed; top: calc(66px + var(--sa-t)); right: calc(20px + var(--sa-r)); }
   #jenga-shoot { position: fixed; top: calc(112px + var(--sa-t)); right: calc(20px + var(--sa-r)); }
-  #reset, .target button, #autoplay, #jenga-shoot {
+  #jenga-dir { position: fixed; top: calc(158px + var(--sa-t)); right: calc(20px + var(--sa-r)); }   /* #140 */
+  #reset, .target button, #autoplay, #jenga-shoot, #jenga-dir {
     padding: 10px 20px; font-size: 14px;
     background: rgba(245,239,228,0.1); color: #f5efe4; border: 1px solid rgba(245,239,228,0.3);
     border-radius: 6px; cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
     font-family: inherit;
   }
-  #reset:hover, .target button:hover, #autoplay:hover, #jenga-shoot:hover { background: rgba(245,239,228,0.22); }
-  #jenga-shoot[hidden], #mob-jenga-shoot[hidden] { display: none; }
+  #reset:hover, .target button:hover, #autoplay:hover, #jenga-shoot:hover, #jenga-dir:hover { background: rgba(245,239,228,0.22); }
+  #jenga-shoot[hidden], #mob-jenga-shoot[hidden], #jenga-dir[hidden], #mob-jenga-dir[hidden] { display: none; }
+  #jenga-dir[aria-pressed="true"], #mob-bar #mob-jenga-dir[aria-pressed="true"] { background: rgba(245,239,228,0.28); border-color: rgba(245,239,228,0.7); }
   #autoplay.active { background: rgba(245,239,228,0.28); border-color: rgba(245,239,228,0.7); }
   .target { position: fixed; top: calc(20px + var(--sa-t)); right: calc(236px + var(--sa-r)); display: flex; flex-direction: column; gap: 6px; max-width: min(620px, calc(100vw - 560px)); }
   .target-group { display: flex; align-items: flex-start; gap: 8px; }
@@ -182,6 +184,7 @@
   #mob-paint-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #f5efe4; box-sizing: border-box; font-size: 13px; line-height: 10px; text-align: center; }
   #mob-paint-dot.dice { border: 0; width: auto; height: auto; line-height: 1; }
   #mob-jenga-shoot { display: none; }   /* desktop: #jenga-shoot is its own button */
+  #mob-jenga-dir { display: none; }     /* desktop: #jenga-dir is its own button (#140) */
   #mob-bar #mob-help { min-width: 38px; font-weight: 700; }
   #mob-bar #mob-rec { min-width: 38px; }
   #mob-bar #mob-rec.rec { color: #ff6a5e; border-color: #ff6a5e; font-variant-numeric: tabular-nums; }
@@ -209,7 +212,7 @@
 
   /* ---------- Duel (#122): the canvas renders into my half; these sit on the halves (placed by layoutDuel) ---------- */
   #mob-bar #mob-duel { min-width: 38px; }
-  body.duel #mob-target, body.duel #mob-weapon, body.duel #mob-paint, body.duel #mob-jenga-shoot, body.duel #jenga-shoot, body.duel #mob-random, body.duel #mob-duel, body.duel #reset, body.duel #autoplay, body.duel #act-quake, body.duel .hud, body.duel #target, body.duel #ammo { display: none !important; }
+  body.duel #mob-target, body.duel #mob-weapon, body.duel #mob-paint, body.duel #mob-jenga-shoot, body.duel #jenga-shoot, body.duel #mob-jenga-dir, body.duel #jenga-dir, body.duel #mob-random, body.duel #mob-duel, body.duel #reset, body.duel #autoplay, body.duel #act-quake, body.duel .hud, body.duel #target, body.duel #ammo { display: none !important; }
   body.duel .hint { display: none; }
   body.duel #mob-bar { z-index: 4; }
   .duel-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); padding: 8px; box-sizing: border-box; }
@@ -332,12 +335,13 @@
     #reset, #autoplay { padding: 7px 12px; font-size: 12px; }
     #reset { top: calc(10px + var(--sa-t)); right: calc(12px + var(--sa-r)); }
     #autoplay { top: calc(46px + var(--sa-t)); right: calc(12px + var(--sa-r)); }
-    #jenga-shoot { display: none; }   /* mobile: the toggle lives in #mob-bar */
+    #jenga-shoot, #jenga-dir { display: none; }   /* mobile: the toggles live in #mob-bar */
 
     #mob-bar { top: calc(86px + var(--sa-t)); left: calc(12px + var(--sa-l)); right: calc(12px + var(--sa-r)); }
     #mob-bar button { max-width: 150px; }
     #mob-help { display: block; flex: none; width: 34px; padding: 7px 0 !important; font-weight: 700; }
     #mob-jenga-shoot:not([hidden]) { display: block; }
+    #mob-jenga-dir:not([hidden]) { display: block; }
 
     .hint { display: none; }   /* the ? button is in the bar; the short line is a desktop thing */
     .help-groups { grid-template-columns: 1fr; }
@@ -461,6 +465,7 @@
   <button id="mob-weapon" aria-controls="ammo">💥 <span id="mob-weapon-name">Basketball</span></button>
   <button id="mob-paint" type="button" hidden><span id="mob-paint-dot"></span></button>
   <button id="mob-jenga-shoot" hidden>🎯 Throw</button>
+  <button id="mob-jenga-dir" type="button" aria-pressed="false" hidden>👉 Push</button>
   <button id="mob-random" type="button" aria-pressed="false" aria-haspopup="menu" aria-controls="random-menu" aria-expanded="false" title="Random mode: choose what comes at random; the next pair when 90 % is down and everything is still" data-i18n-aria="random.aria" aria-label="Random mode">🎲</button>
   <button id="mob-duel" type="button" aria-controls="duel" title="Contest: two players, the same object and tool" data-i18n-title="duel.btn" data-i18n-aria="duel.btn" aria-label="Contest: two players, the same object and tool">🏆</button>
   <button id="mob-rec" type="button" title="Record a video (key §)" aria-label="Record a video">⏺</button>
@@ -635,6 +640,7 @@
 <button id="reset" data-i18n="btn.reset">Reset</button>
 <button id="autoplay" data-i18n="btn.autoplay">▶ Auto-Play</button>
 <button id="jenga-shoot" hidden>🎯 Throw</button>
+<button id="jenga-dir" type="button" aria-pressed="false" hidden>👉 Push</button>
 <div id="cam-pad" aria-label="Camera" data-i18n-aria="cam.pad">
   <div class="zoom">
     <button data-cam="in" title="Zoom in" data-i18n-title="cam.zoomIn">+</button>
@@ -737,7 +743,7 @@ import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
 import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, SHARD, shouldShatter, vaseShards, shardOpacity, shardsToRetire } from './targets/vases.js';
 import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
-import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
+import { JENGA, jengaTower, blockAxis, pushForce, isPulled, hasFallen, JENGA_DIRS, nextDir, holdSign } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
 import { IMPACT, createImpactThrottle } from './audio/impact-throttle.js';
@@ -4017,6 +4023,8 @@ let jengaShoot = false;   // Shoot toggle: false = push mode; Reset keeps it
 let jengaOver = false;
 let pushState = null;     // { index, sign } while a block is held
 const jengaShootEls = [document.getElementById('jenga-shoot'), document.getElementById('mob-jenga-shoot')];
+let jengaDir = 'push';    // #140: 'push' (away from the touch point) or 'pull' (toward the camera); Reset keeps it
+const jengaDirEls = [document.getElementById('jenga-dir'), document.getElementById('mob-jenga-dir')];
 function inPushMode() {
   return targetMode === 'jenga' && !jengaShoot && !autoPlay && !jengaOver;
 }
@@ -4026,7 +4034,7 @@ function startPush() {
   if (!hit) return;
   const index = barrels.findIndex(b => b.mesh === hit.object);
   const b = barrels[index];
-  pushState = { index, sign: pushSign(b.jenga.axis, b.body.position, hit.point) };
+  pushState = { index, sign: holdSign(jengaDir, b.jenga.axis, b.body.position, hit.point, camera.position) };   // decided once per hold
   b.restMatl = b.mesh.material;
   b.mesh.material = jengaHeldMatl;
 }
@@ -4071,9 +4079,26 @@ function jengaSnapshot() {
 function syncJengaToggle() {
   for (const el of jengaShootEls) {
     el.hidden = targetMode !== 'jenga';
-    el.textContent = jengaShoot ? tr('jenga.push') : tr('jenga.shoot');
+    el.textContent = jengaShoot ? tr(jengaDir === 'pull' ? 'jenga.pullHand' : 'jenga.push') : tr('jenga.shoot');
+  }
+  syncJengaDir();
+}
+function syncJengaDir() {
+  for (const el of jengaDirEls) {
+    el.hidden = targetMode !== 'jenga' || jengaShoot;
+    el.textContent = tr(jengaDir === 'pull' ? 'jenga.dirPull' : 'jenga.dirPush');
+    el.title = tr('jenga.dirTitle');
+    el.setAttribute('aria-pressed', String(jengaDir === 'pull'));
   }
 }
+// #140, button or W: a held block is let go first, the next hold uses the new direction
+function toggleJengaDir() {
+  if (!JENGA_DIRS.includes(jengaDir)) jengaDir = 'push';
+  stopPush();
+  jengaDir = nextDir(jengaDir);
+  syncJengaToggle();
+}
+for (const el of jengaDirEls) el.addEventListener('click', () => { toggleJengaDir(); el.blur(); });
 for (const el of jengaShootEls) {
   el.addEventListener('click', () => {
     jengaShoot = !jengaShoot;
@@ -4262,6 +4287,7 @@ addEventListener('keydown', (e) => {
   if (k === 'z') pickAmmo('timedcharge');
   if (k === 'k') detonateRemoteCharges();
   if (k === CUT_KEY) cutTether();
+  if (k === 'w' && inPushMode()) toggleJengaDir();   // #140
   if (k === 'n') pickAmmo('net');
   if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
 });

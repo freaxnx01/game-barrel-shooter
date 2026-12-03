@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from '../targets/jenga.js';
+import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen, JENGA_DIRS, nextDir, pullSign, holdSign } from '../targets/jenga.js';
 import { boxesOverlap, unsupported } from './layout-geometry.mjs';
 
 test('jengaTower_Default_18LayersOf3', () => {
@@ -85,4 +85,40 @@ test('hasFallen_OneTopBlockKnockedSideways_False', () => {
 });
 test('hasFallen_ActiveTopBlockPushedOut_False', () => {
   assert.equal(hasFallen([blk(0), blk(17, 0, { x: 2.3 }), blk(17, 0, { x: 0.01 }), blk(17)], 1), false);
+});
+
+// #140: pull toward the viewer
+test('pullSign_EyeOnPlusSide_PullsPlus', () => {
+  assert.equal(pullSign([1, 0], { x: 0, z: 0 }, { x: 20, z: 3 }), 1);
+  assert.equal(pullSign([1, 0], { x: 0, z: 0 }, { x: -20, z: 3 }), -1);
+});
+test('pullSign_AxisAcrossTheView_TieIsPlus', () => {
+  assert.equal(pullSign([1, 0], { x: 0, z: 0 }, { x: 0, z: 26 }), 1);
+});
+test('pullSign_RotatedLayer_UsesTheLongAxis', () => {
+  const axis = blockAxis(Math.PI / 2);   // [0, -1]: long axis along world z
+  assert.equal(pullSign(axis, { x: 0, z: -6 }, { x: 0, z: 20 }), -1);
+  assert.equal(pullSign(axis, { x: 0, z: -6 }, { x: 0, z: -30 }), 1);
+});
+test('holdSign_Push_IsPushSign_Pull_IsPullSign', () => {
+  const axis = [1, 0], c = { x: 0, z: 0 }, hit = { x: 1.5, z: 0 }, eye = { x: 20, z: 0 };
+  assert.equal(holdSign('push', axis, c, hit, eye), pushSign(axis, c, hit));   // -1: away from the touched +x end
+  assert.equal(holdSign('pull', axis, c, hit, eye), pullSign(axis, c, eye));   // +1: toward the eye on +x
+  assert.equal(holdSign('push', axis, c, hit, eye), -holdSign('pull', axis, c, hit, eye));
+});
+test('holdSign_UnknownDir_Pushes', () => {
+  assert.equal(holdSign(undefined, [1, 0], { x: 0, z: 0 }, { x: 1.5, z: 0 }, { x: 20, z: 0 }), -1);
+});
+test('nextDir_Toggles', () => {
+  assert.deepEqual([...JENGA_DIRS], ['push', 'pull']);
+  assert.equal(nextDir('push'), 'pull');
+  assert.equal(nextDir('pull'), 'push');
+  assert.equal(nextDir(undefined), 'pull');
+});
+test('pushForce_PullSign_MirroredForce', () => {
+  // applyJengaPush: f = sign * pushForce(vAlong * sign); at rest a pull is the push mirrored
+  const sign = -1, v = 0;
+  assert.equal(sign * pushForce(v * sign, JENGA.mass), -pushForce(0, JENGA.mass));
+  // moving toward the eye at the target speed: no more force
+  assert.equal(pushForce(-JENGA.pushSpeed * sign, JENGA.mass), 0);
 });

@@ -48,7 +48,7 @@ test('indexHtml_DuelMarkup_EveryElementPresent', () => {
 test('indexHtml_DuelCss_HidesTheListsAndButtons', () => {
   const rule = /body\.duel ([^{]+)\{ display: none !important; \}/.exec(html);
   assert.ok(rule, 'body.duel hide rule');
-  for (const sel of ['#mob-target', '#mob-weapon', '#mob-paint', '#mob-jenga-shoot', '#jenga-shoot', '#mob-random', '#mob-duel', '#reset', '#autoplay', '#act-quake', '.hud', '#target', '#ammo']) {
+  for (const sel of ['#mob-target', '#mob-weapon', '#mob-paint', '#mob-jenga-shoot', '#jenga-shoot', '#mob-jenga-dir', '#jenga-dir', '#mob-random', '#mob-duel', '#reset', '#autoplay', '#act-quake', '.hud', '#target', '#ammo']) {
     assert.ok(rule[1].includes(`body.duel ${sel}`) || rule[0].startsWith(`body.duel ${sel}`), sel);
   }
 });
