@@ -1,5 +1,5 @@
 // Pure module for the Jenga tower target (#34): layout, constants and the rules
-// behind the push force, "pulled" and "tower fell". No THREE, no DOM.
+// behind the push and pull force (#140), "pulled" and "tower fell". No THREE, no DOM.
 // Boxes: { hx, hy, hz, x, y, z, ry, layer }  // half extents + centre in metres, ry = yaw
 // The tower is centred on x = 0, z = 0 with the ground at y = 0; `layer` is 0-based.
 // Spec: docs/superpowers/specs/2026-11-15-jenga-tower-design.md
@@ -55,6 +55,21 @@ function dotXZ(dx, dz, axis) {
 // Push away from the touch point: sign of (centre - hit) along the long axis.
 export function pushSign(axis, center, hit) {
   return dotXZ(center.x - hit.x, center.z - hit.z, axis) < 0 ? -1 : 1;
+}
+
+// #140: the held block can also come toward the viewer.
+export const JENGA_DIRS = Object.freeze(['push', 'pull']);
+export function nextDir(dir) { return dir === 'pull' ? 'push' : 'pull'; }
+
+// Pull toward the viewer: sign of (eye - centre) along the long axis; a tie (axis across the view) pulls +1.
+export function pullSign(axis, center, eye) {
+  return dotXZ(eye.x - center.x, eye.z - center.z, axis) < 0 ? -1 : 1;
+}
+
+// The sign a hold uses, decided once when it starts: push = away from the touch point (#34),
+// pull = toward the eye (#140). pushForce and isPulled work for either sign.
+export function holdSign(dir, axis, center, hit, eye) {
+  return dir === 'pull' ? pullSign(axis, center, eye) : pushSign(axis, center, hit);
 }
 
 // Speed controller toward JENGA.pushSpeed, never pulling back, capped at the max force.
