@@ -125,6 +125,8 @@ test('paint_TurnBarClockWarnEndPanelTextOnly', () => {
   const bar = fnBody('paintJgBar');
   assert.match(bar, /clock\.classList\.toggle\('warn', left < JTURN\.warnMs\)/);
   assert.match(bar, /clock\.hidden = v\.phase !== 'move';/);
+  assert.match(bar, /byId\('jg-turn'\)\.hidden = v\.phase === 'over';/);   // the end panel says who won, not "Your turn"
+  assert.match(html, /#jg-turn\[hidden\]/);
   const over = fnBody('jgShowOver');
   assert.doesNotMatch(over, /innerHTML/);
   assert.match(over, /byId\('jg-again'\)\.hidden = gone \|\| !host;/);

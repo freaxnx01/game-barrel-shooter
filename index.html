@@ -222,7 +222,7 @@
   body.jg #mob-target, body.jg #mob-weapon, body.jg #mob-paint, body.jg #mob-jenga-shoot, body.jg #jenga-shoot, body.jg #mob-random, body.jg #mob-duel, body.jg #reset, body.jg #autoplay, body.jg #act-bar, body.jg .hud, body.jg .hint, body.jg #target, body.jg #ammo { display: none !important; }
   #jg-bar { position: fixed; top: calc(12px + var(--sa-t)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
     padding: 8px 8px 8px 14px; border-radius: 18px; background: rgba(26,22,17,0.88); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; font-size: 15px; z-index: 6; box-sizing: border-box; }
-  #jg-bar[hidden], #jg-clock[hidden], #jg-msg[hidden] { display: none; }
+  #jg-bar[hidden], #jg-turn[hidden], #jg-clock[hidden], #jg-msg[hidden] { display: none; }
   #jg-turn { font-weight: 700; }
   #jg-clock { font-variant-numeric: tabular-nums; }
   #jg-clock.warn { color: #ff6a5e; }
@@ -4338,7 +4338,7 @@ let pushState = null;     // { index, sign } while a block is held
 let JG = jgFresh();
 function jgFresh() {
   return { active: false, role: null, me: 0, first: 0, match: null, view: null, seq: 0, poseAt: 0, snaps: [], offset: null,
-    held: -1, myHold: null, before: null, msgUntil: 0, names: ['', ''] };
+    held: -1, myHold: null, before: null, msgUntil: 0, names: ['', ''], rx: 0, rxBytes: 0 };
 }
 const jengaShootEls = [document.getElementById('jenga-shoot'), document.getElementById('mob-jenga-shoot')];
 let jengaDir = 'push';    // #140: 'push' (away from the touch point) or 'pull' (toward the camera); Reset keeps it
@@ -6016,6 +6016,7 @@ function jgOnPose(peerId, buf) {
   if (JG.role !== 'G' || peerId !== HOST_ID) return;
   const snap = parseJengaPose(buf, barrels.length);
   if (!snap) { ONLINE.bad++; return; }
+  JG.rx++; JG.rxBytes += buf.byteLength;   // counted for the dev hook (__bsJenga): packet rate and size
   JG.offset = clockOffset(JG.offset, performance.now(), snap.ms);
   JG.snaps = pushSnap(JG.snaps, snap, JPOSE.keep);
 }
@@ -6106,6 +6107,7 @@ function paintJgBar(now) {
   byId('jg-bar').hidden = !v;
   if (!v) return;
   if (JG.msgUntil && now > JG.msgUntil) { byId('jg-msg').hidden = true; JG.msgUntil = 0; }
+  byId('jg-turn').hidden = v.phase === 'over';
   byId('jg-turn').textContent = v.phase === 'settle' ? tr('jg.settling') : v.player === JG.me ? tr('jg.you') : tr('jg.them', { name: jgName(v.player) });
   const left = host ? timeLeftMs(JG.match, now) : Math.max(0, v.leftUntil - now), sec = Math.ceil(left / 1000);   // 60 000 ms → 1:00
   const clock = byId('jg-clock');
@@ -6140,7 +6142,9 @@ byId('jg-leave-yes').addEventListener('click', blurAfter(() => { netLeave(); jgE
 byId('jg-over-leave').addEventListener('click', blurAfter(() => { netLeave(); jgEnd(); }));
 byId('jg-again').addEventListener('click', blurAfter(() => jgRematch()));
 if (DEV) window.__bsJenga = {
-  state: () => ({ role: JG.role, active: JG.active, view: JG.view, phase: JG.match?.phase, snaps: JG.snaps.length, held: JG.held, seq: JG.seq, offset: JG.offset, bad: ONLINE.bad }),
+  state: () => ({ role: JG.role, active: JG.active, view: JG.view, phase: JG.match?.phase, out: JG.match?.out, snaps: JG.snaps.length, held: JG.held, seq: JG.seq,
+    lastSeq: JG.snaps.at(-1)?.seq ?? null, rx: JG.rx, rxBytes: JG.rxBytes, offset: JG.offset, bad: ONLINE.bad, push: pushState?.index ?? -1, mode: targetMode, jg: document.body.classList.contains('jg') }),
+  pos: (i) => ({ mesh: barrels[i].mesh.position.toArray(), body: [barrels[i].body.position.x, barrels[i].body.position.y, barrels[i].body.position.z] }),
   forceTime: () => { if (JG.match && JG.match.phase === 'move') JG.match = { ...JG.match, turnAt: -1e9 }; },
   forceFall: () => { jengaOver = true; },
 };
