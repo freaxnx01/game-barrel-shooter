@@ -493,7 +493,7 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `duel.wins` | 🏆 {name} wins! | 🏆 {name} gewinnt! |
 | `duel.draw` | Draw! | Unentschieden! |
 | `duel.totals` | Tries · time | Versuche · Zeit |
-| `duel.rematch` | Rematch | Revanche |
+| `duel.rematch` | Play again | Nochmal |
 | `duel.cellShots` | ✔ {shots} | ✔ {shots} |
 | `duel.cellTime` | ✔ {time} s | ✔ {time} s |
 | `duel.cellMiss` | ✗ {pct} % | ✗ {pct} % |
@@ -503,14 +503,14 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `net.dice` | Roll a random name | Zufälligen Namen würfeln |
 | `net.host` | Create a contest | Wettkampf erstellen |
 | `net.join` | Join a contest | Wettkampf beitreten |
-| `net.roomLabel` | Room code, tell it to your opponent | Raumcode, sag ihn Deinem Gegner |
+| `net.roomLabel` | Room code, tell it to the other player | Raumcode, sag ihn Deinem Mitspieler |
 | `net.roomField` | Room code | Raumcode |
 | `net.roomJoin` | Join | Beitreten |
 | `net.copy` | Copy | Kopieren |
 | `net.manual` | Connect without server | Ohne Server verbinden |
-| `net.manualHost` | Send this code to your opponent: | Schick diesen Code Deinem Gegner: |
+| `net.manualHost` | Send this code to the other player: | Schick diesen Code Deinem Mitspieler: |
 | `net.manualPaste` | Paste the code you got: | Füge den erhaltenen Code ein: |
-| `net.answerIn` | Paste your opponent's answer: | Füge die Antwort Deines Gegners ein: |
+| `net.answerIn` | Paste the other player's answer: | Füge die Antwort Deines Mitspielers ein: |
 | `net.makeAnswer` | Make my answer | Meine Antwort erzeugen |
 | `net.accept` | Connect | Verbinden |
 | `net.copyLink` | Copy invite link | Einladungslink kopieren |
@@ -519,7 +519,7 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `net.noRoom` | No contest with this code | Kein Wettkampf mit diesem Code |
 | `net.full` | This contest already has two players | Dieser Wettkampf hat schon zwei Spieler |
 | `net.started` | This contest has already started | Dieser Wettkampf läuft schon |
-| `net.version` | Your opponent has a different game version, reload both | Dein Gegner hat eine andere Spielversion, beide neu laden |
+| `net.version` | The other player has a different game version, reload both | Dein Mitspieler hat eine andere Spielversion, beide neu laden |
 | `net.err.format` | That is not a contest code | Das ist kein Wettkampf-Code |
 | `net.err.expired` | The code has expired, make a new one | Der Code ist abgelaufen, erzeuge einen neuen |
 | `net.err.role` | That is the wrong code (offer or answer?) | Das ist der falsche Code (Angebot oder Antwort?) |
@@ -528,10 +528,10 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `net.room` | Room {code} | Raum {code} |
 | `net.you` | (you) | (Du) |
 | `net.ready` | Ready | Bereit |
-| `net.waiting` | Waiting for an opponent… | Warte auf einen Gegner… |
+| `net.waiting` | Waiting for the other player… | Warte auf einen Mitspieler… |
 | `net.start` | Start | Starten |
 | `net.leave` | Leave | Verlassen |
-| `net.left` | Opponent left | Gegner hat verlassen |
+| `net.left` | The other player left | Mitspieler ist gegangen |
 | `net.lost` | Connection lost | Verbindung verloren |
 | `net.oppDone` | {name} is done: {result} | {name} ist fertig: {result} |
 | `net.oppPlaying` | {name} is playing | {name} spielt |

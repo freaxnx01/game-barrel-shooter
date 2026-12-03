@@ -207,7 +207,7 @@ const PAIRS = {
   'duel.wins': ['🏆 {name} wins!', '🏆 {name} gewinnt!'],
   'duel.draw': ['Draw!', 'Unentschieden!'],
   'duel.totals': ['Tries · time', 'Versuche · Zeit'],
-  'duel.rematch': ['Rematch', 'Revanche'],
+  'duel.rematch': ['Play again', 'Nochmal'],
   'duel.cellShots': ['✔ {shots}', '✔ {shots}'],
   'duel.cellTime': ['✔ {time} s', '✔ {time} s'],
   'duel.cellMiss': ['✗ {pct} %', '✗ {pct} %'],

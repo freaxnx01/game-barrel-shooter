@@ -23,6 +23,8 @@ Status: ✅ in use and stays · 🔁 decided, the UI still has to be changed · 
 | Object + tool together | pair | Paar | — | `nextPair()` | ✅ |
 | One object + tool in a contest round | pair | Paar | combination/Kombination, battle, match-up | `match/rounds.js` | ✅ |
 | An object counts as done | down (80 % down) | umgefallen (80 % umgefallen) | destroyed/zerstört, killed | `isDestroyed()` | ✅ ("Destroyed!" banner) |
+| The other player in a contest | other player | Mitspieler | opponent/Gegner, enemy | — | ✅ |
+| Start the same contest again | play again | nochmal | rematch/Revanche | `duel.rematch` | ✅ |
 | Two players against each other | contest | Wettkampf | duel/Duell, fight, battle, war | `DUEL`, `duel.*` | ✅ |
 
 ## Groups in the 💥 list

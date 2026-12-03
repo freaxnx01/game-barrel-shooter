@@ -15,6 +15,7 @@ const FORBIDDEN = [
   'weapons?', 'waffen?', 'shots?', 'shoot(?:s|ing)?', 'schuss', 'schüsse', 'schiessen', 'fire', 'feuern',
   'ammo', 'munition', 'arsenal', 'grenades?', 'granaten?', 'sniper', 'zielfernrohr', 'melee', 'nahkampf',
   'duels?', 'duelle?', 'kombination(?:en)?', 'combinations?', 'destroyed', 'zerstört', 'ziele?', 'targets?',
+  'revanche', 'rematch(?:es)?', 'gegner(?:s|n)?', 'opponents?',
 ];
 const WORD = new RegExp(`(?<![\\p{L}])(?:${FORBIDDEN.join('|')})(?![\\p{L}])`, 'iu');
 const SYMBOLS = ['⚔', '🔫'];
@@ -34,6 +35,8 @@ test('forbiddenIn_Words_CaseInsensitiveWholeWords', () => {
   assert.equal(forbiddenIn('Duell-Lobby'), 'Duell');
   assert.equal(forbiddenIn('gleiches Ziel'), 'Ziel');
   assert.equal(forbiddenIn('⚔ 1/7'), '⚔');
+  assert.equal(forbiddenIn('Revanche'), 'Revanche');
+  assert.equal(forbiddenIn('Warte auf einen Gegner…'), 'Gegner');
   assert.equal(forbiddenIn('Mit der Maus zielen'), null);
   assert.equal(forbiddenIn('Aim with mouse, click to throw'), null);
   assert.equal(forbiddenIn('Firecracker'), null);
