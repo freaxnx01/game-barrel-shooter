@@ -2,10 +2,10 @@
 import { CHARGE } from '../weapons/charges.js';
 export const CUT_KEY = 'o';   // desktop key for "cut the rope"
 
-export function visibleActions({ tethered, armed }) {
+export function visibleActions({ tethered, armed, held }) {
   return {
     quake: true,
-    pull: Boolean(tethered),
+    pull: Boolean(tethered || held),   // held = the tractor beam holds a piece (#144), no rope to cut
     cut: Boolean(tethered),
     boom: armed > 0,
   };

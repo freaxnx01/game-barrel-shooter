@@ -106,6 +106,9 @@ test('RANDOM_ExcludedWeapons_AreRealWeaponButtons', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const w of RANDOM.excludedWeapons) assert.match(html, new RegExp(`data-type="${w}"`), w);
 });
+test('RANDOM_ExcludedWeapons_TractorBeamNeedsTheButtonHeld', () => {
+  assert.deepEqual(RANDOM.excludedWeapons, ['paintball', 'magneto', 'harpoon', 'net', 'tractor']);
+});
 test('RANDOM_Threshold_NinetyPercent', () => assert.equal(RANDOM.threshold, 0.9));   // #135 (was 0.8)
 // wiring in index.html (review on PR #121)
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

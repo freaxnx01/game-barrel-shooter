@@ -456,6 +456,7 @@
     <button data-type="disruptor"><span class="dot" style="background:#37d6e0;box-shadow:0 0 6px #37d6e0"></span><span class="nm" data-i18n="weapon.disruptor">Disruptor</span> <span style="opacity:0.5">V</span></button>
     <button data-type="sniper"><span class="dot" style="background:#ffd76e;border:2px solid #fff;box-sizing:border-box"></span><span class="nm" data-i18n="weapon.sniper">Spyglass</span> <span style="opacity:0.5">Q</span></button>
     <button data-type="beamer"><span class="dot" style="background:#bff6ff;box-shadow:0 0 6px #bff6ff;border-radius:2px"></span><span class="nm" data-i18n="weapon.beamer">Beamer</span> <span style="opacity:0.5">,</span></button>
+    <button data-type="tractor"><span class="dot" style="background:#9fe8ff;box-shadow:0 0 6px #9fe8ff;width:9px;height:14px;border-radius:2px"></span><span class="nm" data-i18n="weapon.tractor">Tractor beam</span> <span style="opacity:0.5">I</span></button>
   </div>
 </div>
 <div class="hint" id="hint"><span data-i18n="hint.short">Click to throw · ? Controls</span></div>
@@ -735,6 +736,8 @@ import { TIRE, tireLaunch, rollingStep, axleTilt, shouldTip, tipSpin, leanStep, 
 import { PAINT_COLORS, RANDOM_PAINT, nextPaintChoice, paintIndexForShot, paintDotInfo, PAINTBALL, paintballSpeed, paintballOutOfRange } from './weapons/paintball.js';
 import { CHARGE, chargeLaunch, chargeStickPlan, chargeReach, chargeOutOfRange, flushPose, pieceOf, isFuseDone, ledOn, canPlaceRemote, maxRemoteFor, armedRemotes, nextChargeNumber, chargeLabelScale, CUT, BLAST_LIFT, blastImpulse, cutShove, isRemoteType, isChargeType } from './weapons/charges.js';
 import { BEAMER, beamPhase, beamScale, landingPoint, sparkAlpha } from './weapons/beamer.js';
+import { TRACTOR, grabDistance, beamEnd, reelDistance, tractorForce, beamOpacity } from './weapons/tractor.js';
+import { createTractorHum } from './audio/tractor-hum.js';
 import { NET, netLaunch, selectCaught, centroid, pullForce, isReeledIn, strandOffsets, openScale } from './weapons/net.js';
 import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorner } from './weapons/cloth.js';
 import { createBarrelSupport } from './targets/barrel-support.js';
@@ -2154,6 +2157,7 @@ function buildTargets() {
   stopPush();        // a held Jenga block is about to be removed
   detachHarpoon();   // a tethered harpoon references a barrel body we're about to remove
   detachNet();       // the net references target bodies we're about to remove
+  releaseTractor();  // the beam holds a target body we're about to remove (#144)
   clearTransits();   // beamed pieces' sparks and lights (#143)
   barrelSupport.reset();
   clearTargets();
@@ -3377,7 +3381,7 @@ function drawRope(rope, from, to) {
   rope.position.copy(from).add(to).multiplyScalar(0.5);
   if (len > 1e-6) rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), seg.clone().normalize());
   rope.scale.set(1, len, 1);
-  rope.material.map.repeat.set(1, Math.max(1, Math.round(len * 2)));  // braid stays fine-grained, doesn't stretch
+  if (rope.material.map) rope.material.map.repeat.set(1, Math.max(1, Math.round(len * 2)));  // braid stays fine-grained, doesn't stretch
 }
 // ropes start at a launcher point low-right in view — from the camera itself they're edge-on and invisible
 function launcherPoint() {
@@ -3387,6 +3391,7 @@ function setHidden(el, hidden) { if (el.hidden !== hidden) el.hidden = hidden; }
 function syncActionBar() {
   const v = visibleActions({
     tethered: Boolean(harpoonLink || netLink),
+    held: Boolean(tractorLink),
     armed: armedRemotes(balls).length,
     mobile: mobileQuery.matches,
   });
@@ -3552,6 +3557,52 @@ function pullNetPiece(body, from) {
   phys.applyForce(body, f.x, f.y, f.z);
   const v = phys.getVelocity(body);
   phys.setVelocity(body, v.x * 0.92, v.y * 0.92, v.z * 0.92);
+}
+
+// ---------- Tractor beam (#144): a spring holds the pressed piece at the end of the aim ray ----------
+let tractorLink = null;   // { rec, dist, hum, t, pointerId, strain }
+const tractorBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.18, 0.05, 1, 12, 1, true),
+  new THREE.MeshBasicMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+const tractorLight = new THREE.PointLight('#9fe8ff', 4, 8);
+function grabTractor(pointerId) {
+  raycaster.setFromCamera(mouseNDC, camera);
+  const hit = raycaster.intersectObjects(barrels.map(b => b.mesh), true)[0];
+  const rec = hit ? pieceOf(hit.object, barrels) : null;
+  if (!rec) return;   // nothing under the cursor: no try
+  const ac = ctx();
+  tractorLink = { rec, dist: grabDistance(raycaster.ray.origin, hit.point), hum: createTractorHum(ac, ac.sfxOut), t: 0, pointerId, strain: 0 };
+  phys.wake(rec.body);
+  scene.add(tractorBeam); scene.add(tractorLight);
+  shots++; updateHud();
+  syncActionBar();
+}
+function releaseTractor() {   // the piece keeps its velocity: a quick flick throws it
+  if (!tractorLink) return;
+  tractorLink.hum.stop();
+  scene.remove(tractorBeam); scene.remove(tractorLight);
+  tractorLink = null;
+  pulling = false;
+  syncActionBar();
+}
+function updateTractor(dt) {
+  const { rec } = tractorLink;
+  if (rec.body.position.y < -5) { releaseTractor(); return; }   // fell off the world
+  tractorLink.t += dt;
+  tractorLink.dist = reelDistance(tractorLink.dist, dt, pulling);
+  raycaster.setFromCamera(mouseNDC, camera);
+  const end = beamEnd(raycaster.ray.origin, raycaster.ray.direction, tractorLink.dist);
+  const f = tractorForce(end, rec.body.position, rec.body.mass || 1);
+  phys.wake(rec.body);
+  phys.applyForce(rec.body, f.x, f.y, f.z);
+  const v = phys.getVelocity(rec.body);
+  phys.setVelocity(rec.body, v.x * TRACTOR.damping, v.y * TRACTOR.damping, v.z * TRACTOR.damping);
+  const from = launcherPoint(), to = new THREE.Vector3().copy(rec.body.position);
+  drawRope(tractorBeam, from, to);   // same pose maths as a rope; the beam has no texture map
+  tractorBeam.material.opacity = beamOpacity(f.strain, tractorLink.t);
+  tractorLight.position.copy(to);
+  tractorLink.hum.setStrain(f.strain);
+  tractorLink.strain = f.strain;
 }
 
 // ---------- Hurricane: a wandering tornado at the aim point ----------
@@ -4054,7 +4105,7 @@ addEventListener('keydown', (e) => {
 });
 recBtn.addEventListener('click', () => { recBtn.blur(); toggleRecord(); });   // blur: a later Space (Pull) must not click the button again
 if (devAudio) window.__bsBridge = {   // ?dev=1: Golden Gate checks (#116): counts for the reset leak check, screen point of a piece to aim at
-  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, shards: shards.length, transits: transits.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
+  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, held: tractorLink ? barrels.indexOf(tractorLink.rec) : null, strain: tractorLink ? tractorLink.strain : null, reach: tractorLink ? tractorLink.dist : null, shards: shards.length, transits: transits.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
   aim: (i, dy = 0, dz = 0) => { const p = new THREE.Vector3().copy(barrels[i].body.position).add({ x: 0, y: dy, z: dz }).project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; },
 };
 if (devAudio) window.__bsRec = { start: startRecord, stop: stopRecord, state: () => ({ state: REC.state, bytes: REC.chunks.reduce((n, c) => n + c.size, 0) }) };   // ?dev=1: headless checks
@@ -4135,6 +4186,7 @@ function currentPair() {
 function cancelCharge() {
   charging = false;
   magnetoActive = false;
+  releaseTractor();
   powerEl.style.opacity = 0;
   stopPush();
 }
@@ -4272,15 +4324,20 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;
   if (targetMode === 'jenga' && !jengaShoot) { if (inPushMode()) startPush(); return; }
   if (ammoType === 'magneto') { magnetoActive = true; return; }
+  if (ammoType === 'tractor') { grabTractor(e.pointerId); return; }   // the press is the grab (#144)
   charging = true;
   chargeStart = performance.now();
   powerEl.style.opacity = 1;
 });
-addEventListener('pointercancel', (e) => { trackTouchUp(e); stopPush(); });
+addEventListener('pointercancel', (e) => { trackTouchUp(e); stopPush(); if (tractorLink?.pointerId === e.pointerId) releaseTractor(); });
 addEventListener('pointerup', (e) => {
   trackTouchUp(e);
   if (e.button === 2) { orbiting = false; return; }
   stopPush();
+  if (tractorLink) {   // only the finger or button that grabbed lets go: lifting the 🪝 Pull finger keeps the hold (#144)
+    if (e.pointerId === tractorLink.pointerId) releaseTractor();
+    return;
+  }
   if (autoPlay) return;
   if (magnetoActive) { magnetoActive = false; return; }
   if (!charging) return;
@@ -4358,6 +4415,7 @@ function removeProjectile(b) {
 function reset() {
   detachHarpoon();   // drop any tethered harpoon before rebuilding bodies
   detachNet();       // drop any held net before rebuilding bodies
+  releaseTractor();  // #144
   clearTransits();   // nothing stays half-beamed (#143)
   for (const b of balls) removeProjectile(b);
   balls.length = 0;
@@ -4412,7 +4470,8 @@ addEventListener('keydown', (e) => {
   if (k === 'w' && inPushMode()) toggleJengaDir();   // #140
   if (k === 'n') pickAmmo('net');
   if (k === ',') pickAmmo('beamer');   // #143
-  if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
+  if (k === 'i') pickAmmo('tractor');  // #144
+  if (e.key === ' ' && (harpoonLink || netLink || tractorLink)) { pulling = true; e.preventDefault(); }  // hold Space = reel in
 });
 addEventListener('keyup', (e) => {
   if (e.key === ' ') pulling = false;
@@ -4578,7 +4637,7 @@ holdButton(document.getElementById('act-quake'), () => {
   quakeActive = true;
   quakeStart = performance.now();
 }, () => { quakeActive = false; });
-holdButton(pullBtn, () => { if (!autoPlay && (harpoonLink || netLink)) pulling = true; }, () => { pulling = false; });
+holdButton(pullBtn, () => { if (!autoPlay && (harpoonLink || netLink || tractorLink)) pulling = true; }, () => { pulling = false; });
 boomBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!autoPlay) detonateRemoteCharges(); });
 boomMoreBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); numsOpen = !numsOpen; syncActionBar(); });
 numsRow.addEventListener('pointerdown', (e) => {
@@ -5167,7 +5226,7 @@ function duelKey(e, k) {
   if (!duelPlaying()) return;
   if (k === 'k') detonateRemoteCharges();
   if (k === CUT_KEY) cutTether();
-  if (e.key === ' ' && (harpoonLink || netLink)) { pulling = true; e.preventDefault(); }   // hold Space = reel in
+  if (e.key === ' ' && (harpoonLink || netLink || tractorLink)) { pulling = true; e.preventDefault(); }   // hold Space = reel in
 }
 function relabelDuel() {
   labelDuelPlayers();
@@ -5906,6 +5965,7 @@ function animate() {
     }
   }
   if (netLink) updateNet(dt);
+  if (tractorLink) updateTractor(dt);
 
   // charge bar
   if (charging) {

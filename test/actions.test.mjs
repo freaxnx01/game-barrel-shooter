@@ -27,3 +27,7 @@ test('visibleActions_EverythingAtOnce_Mobile', () => {
 test('CUT_KEY_IsLowercaseLetterO', () => {
   assert.equal(CUT_KEY, 'o');
 });
+test('visibleActions_HeldByTheTractorBeam_PullOnly', () => {
+  assert.deepEqual(visibleActions({ tethered: false, armed: 0, held: true }), { quake: true, pull: true, cut: false, boom: false });
+  assert.deepEqual(visibleActions({ tethered: false, armed: 0 }), { quake: true, pull: false, cut: false, boom: false });
+});
