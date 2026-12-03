@@ -50,3 +50,20 @@ test('isJpegFrame_MagicAndSize', () => {
   assert.equal(isJpegFrame(new Uint8Array([0x89, 0x50, 0x4e, 0x47]).buffer), false);
 });
 test('joinLink_RoundTrip', () => assert.equal(readJoinHash(new URL(joinLinkFor('https://x.y', '/', 'B1H.a b')).hash), 'B1H.a b'));
+test('parseMessage_Lobby_GameOptionalDefaultsToContest', () => {
+  assert.equal(P(lobby).game, 'contest');
+  assert.equal(P({ ...lobby, game: 'jenga' }).game, 'jenga');
+  assert.equal(P({ ...lobby, game: 'chess' }), null);
+});
+test('parseMessage_JengaMessages_Ranges', () => {
+  assert.deepEqual(P({ type: 'jstart', first: 1 }), { type: 'jstart', first: 1 });
+  assert.equal(P({ type: 'jstart', first: 2 }), null);
+  const turn = { type: 'jturn', n: 3, player: 0, phase: 'move', left: 60000, out: 4 };
+  assert.deepEqual(P(turn), turn);
+  for (const bad of [{ n: 1000 }, { phase: 'over' }, { left: 60001 }, { left: 1.5 }]) assert.equal(P({ ...turn, ...bad }), null, JSON.stringify(bad));
+  assert.deepEqual(P({ type: 'jhold', n: 3, on: true, i: 53, s: -1 }), { type: 'jhold', n: 3, on: true, i: 53, s: -1 });
+  assert.deepEqual(P({ type: 'jhold', n: 3, on: false, i: 99 }), { type: 'jhold', n: 3, on: false });
+  for (const bad of [{ i: 64 }, { s: 0 }, { i: undefined }, { on: 'yes' }]) assert.equal(P({ type: 'jhold', n: 3, on: true, i: 1, s: 1, ...bad }), null, JSON.stringify(bad));
+  assert.deepEqual(P({ type: 'jover', loser: 1, why: 'time' }), { type: 'jover', loser: 1, why: 'time' });
+  assert.equal(P({ type: 'jover', loser: 1, why: 'left' }), null);
+});

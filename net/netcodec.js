@@ -5,6 +5,8 @@
 // Spec: docs/superpowers/specs/2026-12-02-issue-122-multiplayer-design.md ("Messages")
 
 import { SCORINGS, MATCH } from '../match/rounds.js';
+import { JTURN, ONLINE_GAMES } from '../match/jenga-turns.js';
+import { JPOSE } from './jengapose.js';
 
 export const CODE_VERSION = 1, CODE_TTL = 600, CODE_SKEW = 60, CODE_MAX = 16000, MSG_MAX = 4096, NAME_MAX = 24;
 export const FRAME_MAX = 48000;   // bytes of one JPEG frame on the pose channel
@@ -125,13 +127,29 @@ function parseLobby(m, ctx) {
   const players = m.players.map(parsePlayer);
   if (!players.every(Boolean) || new Set(players.map((p) => p.id)).size !== players.length) return null;
   if (!players.some((p) => p.id === m.you)) return null;
-  return { type: 'lobby', you: m.you, scoring: m.scoring, source: m.source, count: m.count, players };
+  const game = m.game === undefined ? 'contest' : m.game;   // #141: a build without the Game choice sends none
+  if (!ONLINE_GAMES.includes(game)) return null;
+  return { type: 'lobby', you: m.you, scoring: m.scoring, source: m.source, count: m.count, game, players };
 }
 
 function parseStart(m, ctx) {
   if (!SCORINGS.includes(m.scoring) || !Array.isArray(m.pairs) || m.pairs.length < MATCH.minPairs || m.pairs.length > MATCH.maxPairs) return null;
   const pairs = m.pairs.map((p) => (p && ctx.targets.has(p.t) && ctx.weapons.has(p.w) ? { target: p.t, weapon: p.w } : null));
   return pairs.every(Boolean) ? { type: 'start', scoring: m.scoring, pairs } : null;
+}
+
+// ---- online Jenga (#141) ----
+const TURN_MAX = 999;
+function parseJHold(m) {
+  if (!int(m.n, 0, TURN_MAX) || !bool(m.on)) return null;
+  if (!m.on) return { type: 'jhold', n: m.n, on: false };
+  if (!int(m.i, 0, JPOSE.maxBlocks - 1) || (m.s !== 1 && m.s !== -1)) return null;
+  return { type: 'jhold', n: m.n, on: true, i: m.i, s: m.s };
+}
+function parseJTurn(m) {
+  if (!int(m.n, 0, TURN_MAX) || !int(m.player, 0, 1) || !['move', 'settle'].includes(m.phase)) return null;
+  if (!int(m.left, 0, JTURN.limitMs) || !int(m.out, 0, JPOSE.maxBlocks)) return null;
+  return { type: 'jturn', n: m.n, player: m.player, phase: m.phase, left: m.left, out: m.out };
 }
 
 const VALIDATORS = {
@@ -145,6 +163,10 @@ const VALIDATORS = {
   done: parseDone,
   back: () => ({ type: 'back' }),
   bye: () => ({ type: 'bye' }),
+  jstart: (m) => (int(m.first, 0, 1) ? { type: 'jstart', first: m.first } : null),
+  jturn: parseJTurn,
+  jhold: parseJHold,
+  jover: (m) => (int(m.loser, 0, 1) && ['fell', 'time'].includes(m.why) ? { type: 'jover', loser: m.loser, why: m.why } : null),
 };
 
 // parseMessage(raw, ctx) — a fresh object with only known fields, or null; never throws, never evals.

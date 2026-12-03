@@ -23,4 +23,11 @@ test('setSettings_ClearsGuestReady', () => {
 });
 test('removeGuest_HostOnly', () => assert.equal(removeGuest(two()).players.length, 1));
 test('lobbyMessage_Guest', () => assert.deepEqual(lobbyMessage(two(), GUEST),
-  { type: 'lobby', you: 1, scoring: 'shots', source: 'warmup', count: 7, players: [{ id: 0, name: 'Ann', ready: true }, { id: 1, name: 'Bob', ready: false }] }));
+  { type: 'lobby', you: 1, scoring: 'shots', source: 'warmup', count: 7, game: 'contest', players: [{ id: 0, name: 'Ann', ready: true }, { id: 1, name: 'Bob', ready: false }] }));
+test('createLobby_GameDefaultsToContest_SetSettingsKeepsIt', () => {
+  assert.equal(createLobby('Ann', S).settings.game, 'contest');
+  const ready = setGuestReady(two(), true);
+  const jenga = setSettings(ready, { ...S, game: 'jenga' });
+  assert.equal(jenga.settings.game, 'jenga'); assert.equal(canStart(jenga), false);
+  assert.equal(lobbyMessage(jenga, GUEST).game, 'jenga');
+});
