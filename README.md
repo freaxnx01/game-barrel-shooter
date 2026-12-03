@@ -13,6 +13,8 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 
 ## How to Play
 
+Press `?` or `F1` (or click the ? button in the top bar) for a panel with all controls, grouped by topic.
+
 | Action | Control |
 | --- | --- |
 | **Aim** | Move the mouse — the tool flies toward the cursor |
@@ -22,12 +24,13 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 | **Switch object** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino / Vases · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel · *Bridges:* Tower Bridge / Golden Gate · a gold NEW badge marks an object or tool added in the last 30 days until you pick it, and a dot on 🎯 / 💥 says a new one is waiting (hidden tools do not count) |
 | **Random mode** | The 🎲 button in the top bar picks a random object and a random tool. When 80 % of the pieces are down (Jenga: when the tower falls or every block is pulled), "Down!" shows and the next pair comes; the same object or tool never comes twice in a row. Paintball, Magneto, Harpoon and Heavy net are left out. Picking an object or tool yourself ends the mode; 🎲 off and on again skips a pair. Works with Auto-Play |
 | **Contest** | 🏆 in the top bar: two players get the same object and tool, 5–10 pairs (a template or Random). Scoring: fewest tries (time breaks ties) or against the clock; a pair ends at 80 % down, 15 tries or 2 minutes. *Same device:* players take turns, each in their half of the screen |
-| **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground |
+| **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground; `Shift` starts it after about 0.2 s held alone, so typing `?` (`Shift` + `/`) does not shake |
 | **Pull / Cut** | Hold Space or the 🪝 Pull button to reel a harpoon or net in; `O` or the ✂️ Cut button lets it go. The buttons sit bottom right and show only while a harpoon or net holds something |
 | **Detonate** | `K` or the 💥 Boom button (bottom right, shown while remote and cutting charges are placed, with their count) blows up all placed remote and cutting charges. The small ▸ next to it opens buttons `1`..`6` that blow up just that charge; each placed charge shows its number floating above it |
 | **Jenga: push a block** | On the Jenga object, hold the left mouse button on a block: it slides slowly out along its length, away from where you pressed; let go to stop. Blocks under the whole tower (the bottom layer) stick. The 🎯 Throw button under Auto-Play switches to the normal tools and back (✋ Push) |
 | **Reset** | `R` key or the Reset button |
 | **Record a video** | `§` key (`` ` `` on a US keyboard) or the ⏺ button in the top bar; press again to stop and save an `.mp4` (or `.webm`) with the game sound. Stops by itself after 10 minutes; pauses while the tab is hidden |
+| **Help** | The ? button in the top bar, the `?` key or `F1` opens the controls panel; `Escape`, ✕ or a click outside closes it. A short "Click to throw · ? Controls" line in the top left fades out after a few seconds |
 
 The 🎯 and 💥 buttons top-left open the object and tool lists as a sheet on every screen size; pick an entry, click outside, or press `Escape` to close it.
 
@@ -48,7 +51,7 @@ a mobile mode; the desktop layout is unchanged.
 | **Detonate** | Tap the 💥 Boom button bottom-left (shown while remote and cutting charges are placed, with their count) to blow up all of them; tap the ▸ next to it, then a number `1`..`6`, to blow up just that charge |
 | **Jenga: push a block** | Tap and hold a block; a second finger cancels the push. The 🎯 Throw button in the top bar switches to the tools |
 | **Record a video** | Tap the ⏺ button in the top bar (it turns red and shows the time); tap again to save the video. On an iPhone or iPad the file is an `.mp4` and goes to Files or the share sheet |
-| **Help** | `?` shows the touch controls |
+| **Help** | The ? button in the top bar opens the controls panel (the same groups as on the desktop, with the touch gestures); it also holds ⟳ Reload |
 
 In portrait the camera starts far enough back for wide objects (Fortress, Colosseum, Pyramid, …) to fit
 the screen, and turning the phone re-fits the view.

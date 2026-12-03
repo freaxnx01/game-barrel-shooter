@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Controls panel: a ? button in the top bar (and the `?` key or F1) opens the controls as a table grouped by Throwing, Camera, Special tools and Modes (with 🎲 random mode and 🏆 contest), in English and German, with touch gestures on a phone; the long hint text in the top left is gone, only a short "Click to throw · ? Controls" line fades out after a few seconds (#129)
 - Vases object (Stacks group): a 4-3-2-1 pyramid of ten large porcelain vases, blue-and-white, turquoise and terracotta, each row on a wooden board; they clink when they knock together; a vase that falls hard, or is hit by the Spyglass, the Laser, the Lightning or the Disruptor, shatters into shards with a clink, a gentle tip-over leaves it whole (#127)
 - Privacy notice (English and German): ⚙ settings → Privacy / Datenschutz opens a sheet that names Umami and the server location (Germany), says no cookies and no personal data are used and only page views are counted, and names the CDNs the code libraries come from (#123)
 - - Duel for two on one device: ⚔ in the top bar, the same target and weapon for both, 5–10 combinations from a template or at random, scored by fewest shots or against the clock, with a board after each combination and a final scoreboard (#122)
@@ -44,6 +45,7 @@ All notable changes to this project are documented here, following
 - Paintball colours: pick one of seven colours or 🎲 random, where every shot has a different colour; P cycles them. A paintball flies straight to the crosshair and only colours the piece it hits: almost no force, so stone stays standing, and no splash blob (#54, #82, #96)
 
 ### Changed
+- Earthquake on the keyboard: holding `Shift` starts the quake only after about 0.2 s with no other key, so `Shift` + `?` opens the controls panel without shaking the ground; holding `Shift` longer and the 🌋 Quake button work as before (#129)
 - Friendlier wording, no martial words (docs/glossary.md): you throw a tool at an object; the HUD counts Tries (Versuche) instead of Shots, the Jenga toggle says 🎯 Throw (Werfen), the banner says 💥 Down! (Umgefallen!), and the hints and random mode speak of objects and tools; renamed tools: Firecracker (Böller, was Grenade), Jet (Düsenjet, was F-16), Spyglass (Fernrohr, was Sniper lens / Zielfernrohr), Iron ball (Eisenkugel, was Cannonball), Javelin (was Spear; German stays Speer); groups Blasting (Sprengen) and Heavyweights (Schwergewichte); the duel is now a 🏆 Contest (Wettkampf) of pairs (Paare) instead of ⚔ combinations, scored by fewest tries; the ⚙ settings panel still lists weapons
 - The sniper tracer starts low-right in view, so its streak is seen from the side as it flies dead straight to the crosshair, and a small spark marks the hit (#36)
 - Mouse wheel and touchpad zoom by about 10 % of the camera distance per notch instead of a fixed step, so zooming out on the chimney takes about half as many notches and stays fine up close (#75)

@@ -116,3 +116,28 @@ test('privacyNotice_EveryExternalScriptHost_Named', () => {
     for (const name of Object.values(NAMED)) assert.ok(notice.includes(name), `${lang}: ${name}`);
   }
 });
+test('indexHtml_HelpPanel_ButtonPanelAndShortLineTranslated', () => {
+  assert.match(html, /<button id="mob-help"[^>]*aria-controls="help"[^>]*data-i18n-title="mob\.help"/);
+  assert.match(html, /<div class="settings help" id="help"[^>]*data-i18n-aria="help\.aria"/);
+  assert.match(html, /<span data-i18n="help\.title">/);
+  assert.match(html, /<button type="button" id="help-close"[^>]*data-i18n-aria="help\.close"/);
+  assert.match(html, /<div class="hint" id="hint"><span data-i18n="hint\.short">[^<]*<\/span><\/div>/);
+});
+test('indexHtml_HelpPanel_WiredIntoSheetAndRelabel', () => {
+  assert.match(html, /helpEl\.classList\.toggle\('open', sheetOpen === 'help'\);/);
+  assert.match(html, /getElementById\('mob-help'\)\.addEventListener\('click', \(\) => \{ buildHelp\(\); applySheet\('toggle-help'\); \}\)/);
+  assert.match(html, /if \(sheetOpen === 'help'\) buildHelp\(\);/);
+  assert.match(html, /setTimeout\(\(\) => hintEl\.classList\.add\('gone'\), HINT_FADE_MS\)/);
+  assert.ok(!html.includes('hint.show') && !html.includes("classList.toggle('show')"), 'old text toggle gone');
+  assert.ok(!/\.hint-desk|\.hint-touch/.test(html), 'old hint spans gone');
+});
+test('indexHtml_HelpPanel_QuestionMarkAndF1NotH', () => {
+  assert.match(html, /if \(!isHelpKey\(e\) \|\| isTyping\(e\)\) return;\s*e\.preventDefault\(\);/);   // F1 must not open the browser help
+  assert.match(html, /if \(k === 'h'\) pickAmmo\('hammer'\)/);   // the hammer keeps H
+});
+test('indexHtml_HelpPanel_PhoneFooterHoldsReloadAndIosLine', () => {
+  const panel = html.slice(html.indexOf('<div class="settings help" id="help"'), html.indexOf('<button id="reset"'));
+  assert.match(panel, /<div class="help-foot">.*class="hint-ios" data-i18n="hint\.ios".*class="hint-reload" data-i18n="hint\.reload"/);
+  assert.match(html, /html\.ios-browser \.help-foot \.hint-ios \{ display: block; \}/);
+  assert.ok(html.indexOf('id="help"') > html.indexOf('id="privacy"'), '#help after #privacy');
+});
