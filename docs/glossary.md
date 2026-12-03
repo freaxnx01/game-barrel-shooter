@@ -21,17 +21,17 @@ Status: ✅ in use and stays · 🔁 decided, the UI still has to be changed · 
 | The action of using a tool | throw | werfen | shoot/schiessen, fire/feuern | — | 🔁 |
 | Pointing before the throw | aim | zielen (the verb stays, only the noun "Ziel" goes) | — | — | ✅ |
 | Object + tool together | pair | Paar | — | `nextPair()` | ✅ |
-| One object + tool in a duel round | combination | Kombination | battle, match-up | `match/rounds.js` | ❓ (or also "pair/Paar") |
+| One object + tool in a contest round | pair | Paar | combination/Kombination, battle, match-up | `match/rounds.js` | 🔁 |
 | An object counts as done | down (80 % down) | umgefallen (80 % umgefallen) | destroyed/zerstört, killed | `isDestroyed()` | 🔁 ("Destroyed!" banner) |
-| Two players against each other | duel | Duell | fight, battle, war | `DUEL`, `duel.*` | ❓ (alternative: "Wettkampf / contest") |
+| Two players against each other | contest | Wettkampf | duel/Duell, fight, battle, war | `DUEL`, `duel.*` | 🔁 |
 
 ## Groups in the 💥 list
 
 | Today (EN / DE) | Proposal (EN / DE) | Status |
 |---|---|---|
 | Balls / Bälle | — | ✅ |
-| Explosives / Sprengstoff | Blasting / Sprengen | ❓ (demolition context, like a building demolition) |
-| Heavy & melee / Schwer & Nahkampf | Heavyweights / Schwergewichte | ❓ ("melee/Nahkampf" is a combat word) |
+| Explosives / Sprengstoff | Blasting / Sprengen | 🔁 |
+| Heavy & melee / Schwer & Nahkampf | Heavyweights / Schwergewichte | 🔁 |
 | Launchers / Werfer | — | ✅ |
 | Powers / Kräfte | — | ✅ |
 
@@ -42,11 +42,11 @@ demolishing buildings is the game's theme.
 
 | Today (EN / DE) | Proposal (EN / DE) | Why | Status |
 |---|---|---|---|
-| Grenade / Granate | Firecracker / Böller | a grenade is a military weapon | ❓ |
-| F-16 / F-16 | Jet / Düsenjet | a fighter jet | ❓ |
-| Sniper lens / Zielfernrohr | Spyglass / Fernrohr | "sniper" and a rifle scope | ❓ |
-| Cannonball / Kanonenkugel | Iron ball / Eisenkugel | a cannon is artillery | ❓ (borderline) |
-| Spear / Speer | Javelin / Speer | "javelin" is the sport word | ❓ (DE stays) |
+| Grenade / Granate | Firecracker / Böller | a grenade is a military weapon | 🔁 |
+| F-16 / F-16 | Jet / Düsenjet | a fighter jet | 🔁 |
+| Sniper lens / Zielfernrohr | Spyglass / Fernrohr | "sniper" and a rifle scope | 🔁 |
+| Cannonball / Kanonenkugel | Iron ball / Eisenkugel | a cannon is artillery | 🔁 |
+| Spear / Speer | Javelin / Speer | "javelin" is the sport word | 🔁 (DE stays) |
 | Disruptor / Disruptor | — | a sci-fi beam, reads as a gadget | ✅ |
 | Bomb / Bombe | — | cartoon bomb, demolition | ✅ |
 | Dynamite / Dynamit | — | demolition | ✅ |
@@ -63,7 +63,7 @@ demolishing buildings is the game's theme.
 | Hints | "click to fire", "pick target and weapon" / "klicken zum Schiessen", "wählen Ziel und Waffe" | "click to throw", "pick object and tool" / "klicken zum Werfen", "wählen Objekt und Werkzeug" | 🔁 |
 | Random mode | "a random target and weapon" / "zufälliges Ziel und zufällige Waffe" | "a random object and tool" / "zufälliges Objekt und zufälliges Werkzeug" | 🔁 |
 | Paint swatch | "every shot a different colour" / "jeder Schuss eine andere Farbe" | "every throw a different colour" / "jeder Wurf eine andere Farbe" | 🔁 |
-| Random/duel banner | 💥 Destroyed! / Zerstört! | 💥 Down! / Umgefallen! | ❓ |
+| Random/contest banner | 💥 Destroyed! / Zerstört! | 💥 Down! / Umgefallen! | 🔁 |
 | Detonate charges | Detonate / zünden (Boom) | — (demolition) | ✅ |
 | ⚙ settings | Weapons shown in the 💥 list / Angezeigte Waffen in der 💥-Liste | — (allowed exception) | ✅ |
 
