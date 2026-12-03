@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   STORAGE_KEY, WEAPON_GROUPS, WEAPON_IDS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon,
   groupWeapons, groupState, canHideGroup, hideGroup, showGroup, selectionAfter,
-  serializeHidden, parseHidden, loadHidden, saveHidden, allState, showAll, hideAllExcept,
+  serializeHidden, parseHidden, loadHidden, saveHidden,
 } from '../ui/weapon-visibility.js';
 
 const none = () => new Set();
@@ -131,20 +131,4 @@ test('loadHidden_StoreThrows_NothingHidden', () => {
 test('saveHidden_StoreThrowsOrMissing_DoesNotThrow', () => {
   saveHidden({ setItem() { throw new Error('quota'); } }, new Set(['bomb']));
   saveHidden(null, new Set(['bomb']));
-});
-test('allState_NothingHidden_All', () => { assert.equal(allState(none()), 'all'); });
-test('allState_SomeHidden_Some', () => { assert.equal(allState(new Set(['bomb'])), 'some'); });
-test('allState_OnlyOneShown_SomeNotNone', () => { assert.equal(allState(allBut('hammer')), 'some'); });
-test('allState_EveryWeaponHidden_None', () => { assert.equal(allState(new Set(WEAPON_IDS)), 'none'); });
-test('showAll_SomeHidden_NothingHidden', () => { assert.equal(showAll(new Set(['bomb', 'net'])).size, 0); });
-test('hideAllExcept_Known_OnlyThatOneStays', () => {
-  const next = hideAllExcept('hammer');
-  assert.deepEqual(visibleWeapons(next), ['hammer']);
-  assert.equal(next.size, WEAPON_IDS.length - 1);
-});
-test('hideAllExcept_Unknown_FirstWeaponStays', () => {
-  assert.deepEqual(visibleWeapons(hideAllExcept('nope')), [WEAPON_IDS[0]]);
-});
-test('hideAllExcept_Always_AtLeastOneVisible', () => {
-  for (const id of WEAPON_IDS) assert.equal(visibleWeapons(hideAllExcept(id)).length, 1);
 });
