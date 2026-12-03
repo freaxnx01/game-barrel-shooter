@@ -13,6 +13,8 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 
 ## How to Play
 
+Press `?` or `F1` (or click the ? button in the top bar) for a panel with all controls, grouped by topic.
+
 | Action | Control |
 | --- | --- |
 | **Aim** | Move the mouse — the tool flies toward the cursor |
@@ -28,6 +30,7 @@ https://github.com/user-attachments/assets/2247cfbd-09b6-453b-85c5-6ce47a650d7b
 | **Jenga: push a block** | On the Jenga object, hold the left mouse button on a block: it slides slowly out along its length, away from where you pressed; let go to stop. Blocks under the whole tower (the bottom layer) stick. The 🎯 Throw button under Auto-Play switches to the normal tools and back (✋ Push) |
 | **Reset** | `R` key or the Reset button |
 | **Record a video** | `§` key (`` ` `` on a US keyboard) or the ⏺ button in the top bar; press again to stop and save an `.mp4` (or `.webm`) with the game sound. Stops by itself after 10 minutes; pauses while the tab is hidden |
+| **Help** | The ? button in the top bar, the `?` key or `F1` opens the controls panel; `Escape`, ✕ or a click outside closes it. A short "Click to throw · ? Controls" line in the top left fades out after a few seconds |
 
 The 🎯 and 💥 buttons top-left open the object and tool lists as a sheet on every screen size; pick an entry, click outside, or press `Escape` to close it.
 
@@ -48,7 +51,7 @@ a mobile mode; the desktop layout is unchanged.
 | **Detonate** | Tap the 💥 Boom button bottom-left (shown while remote and cutting charges are placed, with their count) to blow up all of them; tap the ▸ next to it, then a number `1`..`6`, to blow up just that charge |
 | **Jenga: push a block** | Tap and hold a block; a second finger cancels the push. The 🎯 Throw button in the top bar switches to the tools |
 | **Record a video** | Tap the ⏺ button in the top bar (it turns red and shows the time); tap again to save the video. On an iPhone or iPad the file is an `.mp4` and goes to Files or the share sheet |
-| **Help** | `?` shows the touch controls |
+| **Help** | The ? button in the top bar opens the controls panel (the same groups as on the desktop, with the touch gestures); it also holds ⟳ Reload |
 
 In portrait the camera starts far enough back for wide objects (Fortress, Colosseum, Pyramid, …) to fit
 the screen, and turning the phone re-fits the view.
