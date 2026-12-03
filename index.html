@@ -738,7 +738,7 @@ import { helpRows, isHelpKey, HINT_FADE_MS } from './ui/help.js';
 import { SHIFT_IDLE, shiftAfter, quakeShouldStart } from './ui/quake-key.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
-import { RANDOM, nextPair, weaponPool, isDestroyed, manualPickEnds, startSettle, settleStep, objectPool, hasNewObjects, loadNewOnly, saveNewOnly } from './ui/random-mode.js';
+import { RANDOM, nextPair, weaponPool, isDestroyed, manualPickEnds, startSettle, settleStep, standingMaxSpeed, objectPool, hasNewObjects, loadNewOnly, saveNewOnly } from './ui/random-mode.js';
 import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, allState, showAll, hideAllExcept, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { STORAGE_KEYS, TARGETS_ADDED, WEAPONS_ADDED, todayIso, isNew, withSeen, loadSeen, saveSeen } from './ui/whats-new.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
@@ -4608,16 +4608,12 @@ function skipRandomPair() {
   cancelRandomRound();
   nextRandomPair();
 }
-// the fastest piece's linear speed; a sleeping body counts as still, one that fell off the world
-// (y < -5, as for the harpoon) never comes to rest and does not count either (#135)
+// the fastest standing piece's linear speed (#135, rule in standingMaxSpeed)
 function piecesMaxSpeed() {
-  let max = 0;
-  for (const b of barrels) {
-    if (phys.isSleeping(b.body) || b.body.position.y < -5) continue;
+  return standingMaxSpeed(barrels.map((b) => {
     const v = phys.getVelocity(b.body);
-    max = Math.max(max, Math.hypot(v.x, v.y, v.z));
-  }
-  return max;
+    return { down: b.down, asleep: phys.isSleeping(b.body), y: b.body.position.y, speed: Math.hypot(v.x, v.y, v.z) };
+  }));
 }
 function randomTargetDestroyed(down) {
   return isDestroyed({ mode: targetMode, down, total: barrels.length, towerFell: jengaOver });

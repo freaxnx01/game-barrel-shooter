@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RANDOM, SETTLE, VARIES, pickOther, weaponPool, nextPair, downNeeded, isDestroyed, manualPickEnds, settleDone, startSettle, settleStep,
+import { RANDOM, SETTLE, VARIES, pickOther, weaponPool, nextPair, downNeeded, isDestroyed, manualPickEnds, settleDone, startSettle, settleStep, standingMaxSpeed,
   objectPool, hasNewObjects, NEW_ONLY_KEY, loadNewOnly, saveNewOnly } from '../ui/random-mode.js';
 
 const fixed = (v) => () => v;
@@ -297,4 +297,30 @@ test('indexHtml_RandomNext_CancelsTheWaitAndDrawsANewPair', () => {
   assert.match(body, /if \(!randomMode\) return;/);
   assert.ok(body.indexOf('cancelRandomRound()') < body.indexOf('nextRandomPair()'), 'cancel the settle or banner, then draw');
   assert.ok(!body.includes('stopRandomMode'), 'stays in the mode');
+});
+
+// Requirement change after PR #139's bowling check: knocked pins kept rolling at 1-5 m/s and every bowling
+// round ran into the 6 s cap. Only pieces still standing (not down; on Jenga: not pulled) must be at rest.
+const piece = (speed, extra = {}) => ({ down: false, asleep: false, y: 0.5, speed, ...extra });
+test('standingMaxSpeed_DownPiecesRolling_Ignored', () => {
+  assert.equal(standingMaxSpeed([piece(0.1), piece(4.5, { down: true }), piece(0.2)]), 0.2);
+});
+test('standingMaxSpeed_StandingPieceMoving_Counts', () => {
+  assert.equal(standingMaxSpeed([piece(0.1), piece(0.8), piece(5, { down: true })]), 0.8);
+});
+test('standingMaxSpeed_AsleepOrFellOff_Ignored', () => {
+  assert.equal(standingMaxSpeed([piece(2, { asleep: true }), piece(9, { y: -6 }), piece(0.05)]), 0.05);
+});
+test('standingMaxSpeed_AllDown_Zero', () => {
+  assert.equal(standingMaxSpeed([piece(3, { down: true }), piece(1, { down: true })]), 0);
+  assert.equal(standingMaxSpeed([]), 0);
+});
+test('settleStep_AllDownStillRolling_DoneAfterTheQuietWindow', () => {
+  const pieces = [piece(3, { down: true }), piece(2, { down: true })];
+  let s = startSettle(0, 2);
+  s = settleStep(s, { now: 1000, down: 2, maxSpeed: standingMaxSpeed(pieces) });
+  assert.equal(s.done, true);
+});
+test('indexHtml_PiecesMaxSpeed_UsesStandingMaxSpeed', () => {
+  assert.match(fnBody('piecesMaxSpeed'), /return standingMaxSpeed\(barrels\.map\(/);
 });

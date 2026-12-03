@@ -71,16 +71,23 @@ export function saveNewOnly(store, on) {
   try { store.setItem(NEW_ONLY_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked: the switch resets next visit */ }
 }
 
-// #135: after the threshold the collapse settles first: no piece newly down and every piece slower than
-// restSpeed (m/s) for quietMs; capMs ends the wait anyway (a swinging cable or rolling piece never stops)
+// #135: after the threshold the collapse settles first: no piece newly down and every standing piece
+// slower than restSpeed (m/s) for quietMs; capMs ends the wait anyway (a swinging cable never stops)
 export const SETTLE = Object.freeze({ quietMs: 1000, restSpeed: 0.3, capMs: 6000 });
+// the fastest standing piece: pieces already down (Jenga: pulled) may roll on, asleep ones are still,
+// ones below y = -5 fell off the world; pieces: [{ down, asleep, y, speed }]
+export function standingMaxSpeed(pieces) {
+  let max = 0;
+  for (const p of pieces) if (!p.down && !p.asleep && p.y >= -5) max = Math.max(max, p.speed);
+  return max;
+}
 export function settleDone({ quietMs, waitedMs }) {
   return quietMs >= SETTLE.quietMs || waitedMs >= SETTLE.capMs;
 }
 export function startSettle(now, down) {
   return { startedAt: now, quietSince: now, down, done: false };
 }
-// one frame: down = pieces down now, maxSpeed = the fastest piece's linear speed (asleep counts as 0)
+// one frame: down = pieces down now, maxSpeed = standingMaxSpeed() of the pieces
 export function settleStep(state, { now, down, maxSpeed }) {
   const moving = down !== state.down || maxSpeed >= SETTLE.restSpeed;
   const quietSince = moving ? now : state.quietSince;
