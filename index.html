@@ -493,8 +493,8 @@
       <button id="duel-tab-online" type="button" aria-pressed="false" data-i18n="duel.online">Online</button>
     </div>
     <div id="duel-local" class="duel-form">
-      <label class="duel-field"><span id="duel-p1-label">Player 1</span><input id="duel-p1" type="text" maxlength="24" autocomplete="off" placeholder="Player 1"></label>
-      <label class="duel-field"><span id="duel-p2-label">Player 2</span><input id="duel-p2" type="text" maxlength="24" autocomplete="off" placeholder="Player 2"></label>
+      <label class="duel-field"><span id="duel-p1-label">Player 1</span><span class="duel-net-namerow"><input id="duel-p1" type="text" maxlength="24" autocomplete="off" placeholder="Player 1"><button id="duel-p1-dice" type="button" title="Another name" aria-label="Another name" data-i18n-title="duel.dice" data-i18n-aria="duel.dice">🎲</button></span></label>
+      <label class="duel-field"><span id="duel-p2-label">Player 2</span><span class="duel-net-namerow"><input id="duel-p2" type="text" maxlength="24" autocomplete="off" placeholder="Player 2"><button id="duel-p2-dice" type="button" title="Another name" aria-label="Another name" data-i18n-title="duel.dice" data-i18n-aria="duel.dice">🎲</button></span></label>
       <div class="duel-field"><span data-i18n="duel.scoring">Scoring</span><span class="duel-radios">
         <label><input type="radio" name="duel-scoring" value="shots" checked> <span data-i18n="duel.scoring.shots">Fewest tries</span></label>
         <label><input type="radio" name="duel-scoring" value="clock"> <span data-i18n="duel.scoring.clock">Against the clock</span></label>
@@ -769,6 +769,7 @@ import { downNeeded } from './ui/random-mode.js';
 import { openRelay, normalizeRoom } from './net/relayclient.js';
 import { createLink, HOST_ID, STUN } from './net/netlink.js';
 import { parsePool, funnyName, rerollName } from './net/netnames.js';
+import { fillEmpty, resuggest, rollName } from './ui/local-names.js';
 import { encodeCode, decodeCode, parseMessage, cleanName, joinLinkFor, readJoinHash, isJpegFrame, CODE_TTL, FRAME_MAX } from './net/netcodec.js';
 import { HOST, GUEST, createLobby, admitHello, removeGuest, setGuestReady, setSettings, canStart, lobbyMessage } from './match/lobby.js';
 document.documentElement.lang = window.GG_LANG;   // #113: i18n.js (classic script) set it before this module ran
@@ -4909,11 +4910,26 @@ function labelDuelPlayers() {
     byId(`duel-p${n}-label`).textContent = byId(`duel-p${n}`).placeholder = tr('duel.player', { n });
   }
 }
+// #148: the two same-device names start as different funny names; typed ones are never overwritten
+const localNameEls = () => [byId('duel-p1'), byId('duel-p2')];
+let localSuggested = ['', ''];
+function setLocalNames(rule) {
+  const els = localNameEls();
+  const r = rule(els.map((el) => el.value), localSuggested, namePool());
+  els.forEach((el, i) => { el.value = r.values[i]; });
+  localSuggested = r.sug;
+}
+function rollLocalName(i) {
+  const els = localNameEls();
+  const name = rollName(namePool(), [els[i].value, els[1 - i].value]);
+  els[i].value = localSuggested[i] = name;
+}
 function openDuelDialog() {
   if (inDuel()) return;
   applySheet('close');
   fillDuelSources();
   labelDuelPlayers();
+  setLocalNames(fillEmpty);
   duelEl.hidden = false;
 }
 function readDuelSettings() {
@@ -5174,6 +5190,7 @@ function duelKey(e, k) {
 }
 function relabelDuel() {
   labelDuelPlayers();
+  setLocalNames(resuggest);
   if (!duelEl.hidden) fillDuelSources();
   paintDuel();
   if (DUEL.active && DUEL.phase === 'board') paintBoard();
@@ -5741,6 +5758,8 @@ function netLeave() {
 
 byId('duel-tab-local').addEventListener('click', () => { if (!ONLINE.role) showDuelTab(false); });
 byId('duel-tab-online').addEventListener('click', () => showDuelTab(true));
+byId('duel-p1-dice').addEventListener('click', () => rollLocalName(0));
+byId('duel-p2-dice').addEventListener('click', () => rollLocalName(1));
 byId('duel-net-dice').addEventListener('click', () => { ONLINE.autoName = rerollName(namePool(), byId('duel-net-name').value); byId('duel-net-name').value = ONLINE.autoName; });
 byId('duel-net-host').addEventListener('click', netHostStart);
 byId('duel-net-join').addEventListener('click', () => { netGuestRoom(); byId('duel-net-roomfield').focus(); });
