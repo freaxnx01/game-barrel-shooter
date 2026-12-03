@@ -37,7 +37,7 @@ test('indexHtml_DuelMarkup_EveryElementPresent', () => {
     'duel-bar', 'duel-combo', 'duel-pair', 'duel-hud', 'duel-quit', 'duel-other', 'duel-other-img', 'duel-other-card', 'duel-other-result',
     'duel-turn', 'duel-turn-text', 'duel-go', 'duel-count-down', 'duel-confirm', 'duel-leave-yes', 'duel-leave-no']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /<div id="duel" class="duel-overlay" role="dialog" aria-modal="true"[^>]*hidden>/);
-  assert.match(html, /<button id="duel-tab-online"[^>]*hidden>/);   // Online arrives in Task 6
+  assert.doesNotMatch(html, /<button id="duel-tab-online"[^>]*hidden>/);   // phase 4 (Task 8): Online for everyone, no ?dev=1
   assert.equal([...html.matchAll(/name="duel-scoring" value="(shots|clock)"/g)].length, 2);
   assert.match(html, /<input id="duel-p1"[^>]*maxlength="24"/);
   assert.match(html, /<input id="duel-p2"[^>]*maxlength="24"/);
@@ -181,8 +181,134 @@ test('indexHtml_LeaveDuel_HidesBoardAndFinal', () => {
 test('docs_Phase2_ReadmeRowsAndChangelogFromSpec', () => {
   const texts = backticked(docsText('Phase 2 (Task 4):'));
   assert.equal(texts.length, 3);
-  assert.ok(readme.includes(texts[0]), 'README desktop row');
+  assert.ok(readme.includes(texts[0].slice(0, -2)), 'README desktop row');   // phase 4 appends the Online text before the closing |
   assert.ok(readme.includes(texts[1]), 'README phone row');
   const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
   assert.ok(unreleased.includes('- ' + texts[2]), 'CHANGELOG Unreleased');
+});
+
+// Phase 4, Task 7: the online contest itself (host-authoritative, my half left, the other player's progress right)
+test('STRINGS_OnlineContestKeysFromSpec_OppDoneToYouDone_ExactTexts', () => {
+  const rows = rowsBetween('net.oppDone', 'net.youDone');
+  assert.equal(rows.length, 4);
+  for (const { key, en, de } of rows) {
+    assert.equal(STRINGS.en[key], en, key);
+    assert.equal(STRINGS.de[key], de, key);
+  }
+});
+test('indexHtml_HostStart_PairsFromTheHostsPoolThenGoZero', () => {
+  const body = handler("byId('duel-net-start').addEventListener('click'");
+  assert.match(body, /canStart\(ONLINE\.lobby\)/);
+  assert.match(body, /hostStartContest\(\)/);
+  const start = fnBody('hostStartContest');
+  assert.match(start, /buildRound\(\{ \.\.\.ONLINE\.lobby\.settings, targets: shownTargets\(\), weapons: weaponPool\(allWeapons\(\), visibleWeapons\(hiddenWeapons\)\), rng: Math\.random \}\)/);
+  assert.match(start, /type: 'start', scoring, pairs: pairs\.map\(\(p\) => \(\{ t: p\.target, w: p\.weapon \}\)\)/);
+  assert.match(start, /startOnlineDuel\(pairs, scoring\);\s*hostGo\(0\);/);
+});
+test('indexHtml_StartOnlineDuel_MyHalfLeftNumbersNotUndefined', () => {
+  const body = fnBody('startOnlineDuel');
+  assert.match(body, /online: true/);
+  assert.match(body, /progAt: 0, goAt: 0, frameAt: 0, frameBusy: false, frameUrl: null, framesUntil: 0/);
+  assert.match(fnBody('beginTurn'), /if \(DUEL\.online\) setViewSide\('left'\);/);
+});
+test('indexHtml_OnGo_OnlyTheNextPairThenTheCountdown', () => {
+  const body = fnBody('onGo');
+  assert.match(body, /k === DUEL\.k \+ 1/);
+  assert.match(body, /beginTurn\(DUEL\.me\);\s*goTurn\(\);/);
+  assert.match(fnBody('hostGo'), /ONLINE\.link\.send\(GUEST, \{ type: 'go', k \}\);\s*onGo\(k\);/);
+});
+test('indexHtml_UpdateDuel_OnlineBeforeThePlayingGuard', () => {
+  const body = fnBody('updateDuel');
+  assert.ok(body.indexOf('if (DUEL.online) updateOnline(now);') < body.indexOf('if (!duelPlaying()) return;'));
+  const online = fnBody('updateOnline');
+  assert.match(online, /frameDue\(now, DUEL\.progAt, PROG_MS\)/);
+  assert.match(online, /if \(ONLINE\.role === 'H'\) watchGuest\(now\);/);
+});
+test('indexHtml_WatchGuest_FallbackAfterOverdueSentWithId', () => {
+  const body = fnBody('watchGuest');
+  assert.match(body, /overdue\(DUEL\.goAt, now\)/);
+  assert.match(body, /fallbackResult\(DUEL\.oppProg\)/);
+  assert.match(body, /\{ type: 'done', k: DUEL\.k, \.\.\.r, id: GUEST \}/);
+});
+test('indexHtml_EndTurn_OnlineSendsTheWireResultNoPicture', () => {
+  const body = fnBody('endTurn');
+  assert.match(body, /DUEL\.online \? wireResult\(result\) : result/);
+  assert.ok(body.indexOf('if (DUEL.online) { onlineTurnDone(k); return; }') < body.indexOf('captureCanvas('));
+  assert.match(fnBody('onlineTurnDone'), /type: 'done', k, \.\.\.DUEL\.duel\.results\[k\]\[DUEL\.me\]/);
+});
+test('indexHtml_OnDone_RunningPairOnlyIdOnlyFromTheHost', () => {
+  const body = fnBody('onDone');
+  assert.match(body, /m\.k !== DUEL\.k/);
+  assert.match(body, /ONLINE\.role === 'G' && m\.id !== undefined \? m\.id : 1 - DUEL\.me/);
+  assert.match(body, /checkStep\(\)/);
+});
+test('indexHtml_NetMessage_UnknownStartMeansAnotherVersion', () => {
+  const body = fnBody('netMessage');
+  assert.match(body, /rawType\(raw\) === 'start'/);
+  assert.match(body, /netBackToDialog\('net\.version'\)/);
+});
+test('indexHtml_PeerGoneMidContest_FinalBoardWithNote', () => {
+  const body = fnBody('onlineGone');
+  assert.match(body, /fallbackResult\(DUEL\.oppProg\)/);
+  assert.match(body, /showFinal\(tr\(key\)\)/);
+  assert.match(body, /netLeave\(\)/);
+  assert.match(fnBody('netPeerState'), /if \(DUEL\.online && DUEL\.active\) \{ onlineGone\(/);
+});
+test('indexHtml_EscapeDuringOnlineContest_DoesNotLeave', () => {
+  assert.match(html, /addEventListener\('keydown', \(e\) => \{ if \(e\.key === 'Escape' && ONLINE\.role && duelLobbyEl\.hidden && !inDuel\(\)\) netLeave\(\); \}\);/);
+});
+test('indexHtml_Rematch_OnlineGoesBackToTheLobbyUnready', () => {
+  const body = fnBody('rematchOnline');
+  assert.match(body, /\{ type: 'back' \}/);
+  assert.match(body, /setGuestReady\(ONLINE\.lobby, false\)/);
+  assert.match(html, /byId\('duel-rematch'\)\.addEventListener\('click', blurAfter\(\(\) => \(DUEL\.online \? rematchOnline\(\) : rematchLocal\(\)\)\)\);/);
+});
+test('indexHtml_OpponentHalf_ProgressPanelMarkup', () => {
+  for (const id of ['duel-other-panel', 'duel-other-name', 'duel-other-nums', 'duel-other-bar', 'duel-board-nextin']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(fnBody('paintOpponent'), /downNeeded\(/);
+});
+
+// Phase 4, Task 8: the other player's screen as frames, the online contest for everyone, docs
+test('indexHtml_OnlineTab_ReleasedNoDevGate', () => {
+  assert.ok(!html.includes("byId('duel-tab-online').hidden = !DEV"), 'the Online tab shows without ?dev=1');
+  assert.match(html, /const linked = readJoinHash\(location\.hash\);/);
+  assert.match(html, /joinLinkFor\(location\.origin, location\.pathname, byId\('duel-net-code'\)\.value\)/);   // the invite no longer carries ?dev=1
+});
+test('indexHtml_Frames_SentWhileIPlayAndShortlyAfter', () => {
+  const online = fnBody('updateOnline');
+  assert.match(online, /if \(\(duelPlaying\(\) \|\| now < DUEL\.framesUntil\) && frameDue\(now, DUEL\.frameAt, FRAME_MS\) && !DUEL\.frameBusy\) sendFrame\(now\);/);
+  assert.match(fnBody('sendFrame'), /captureCanvas\(FRAME_W, /);
+  assert.match(fnBody('sendFrame'), /toDataURL\('image\/jpeg', 0\.6\)/);   // toBlob waits for idle time: ~1.2 s per frame in the live check
+  assert.match(fnBody('onlineTurnDone'), /DUEL\.framesUntil = performance\.now\(\) \+ FRAME_TAIL_MS;/);
+  const send = fnBody('sendJpeg');
+  assert.match(send, /buf\.byteLength > FRAME_MAX/);
+  assert.match(send, /sendPose\(oppPeer\(\), buf\)/);
+});
+test('indexHtml_OnFrame_OnlyJpegFromTheOtherPlayerOldUrlRevoked', () => {
+  const body = fnBody('onFrame');
+  assert.match(body, /peerId !== oppPeer\(\) \|\| !isJpegFrame\(buf\)/);
+  assert.match(body, /URL\.revokeObjectURL\(DUEL\.frameUrl\)/);
+  assert.match(body, /URL\.createObjectURL\(new Blob\(\[buf\], \{ type: 'image\/jpeg' \}\)\)/);
+  assert.match(html, /createLink\(\{ iceServers: netIce\(\), onMessage: netMessage, onPose: onFrame, onPeerState: netPeerState \}\)/);
+  const leave = fnBody('leaveDuel');
+  assert.match(leave, /if \(DUEL\.frameUrl\) URL\.revokeObjectURL\(DUEL\.frameUrl\);/);
+  assert.match(leave, /duelOtherImg\.removeAttribute\('src'\);/);
+});
+const docsText4 = () => { const i = spec.indexOf('Phase 4 (Task 8):', spec.indexOf('## Docs text')); return spec.slice(i, spec.indexOf('\n## ', i)); };
+test('docs_Phase4_ReadmeRowSectionAndChangelogFromSpec', () => {
+  const block = docsText4();
+  const row = /append `([^`]+)`/.exec(block)[1];
+  const log = /CHANGELOG: `([^`]+)`/.exec(block)[1];
+  assert.ok(readme.includes('| **Contest** | 🏆 in the top bar: two players get the same object and tool' ) && readme.includes(row + ' |'), 'README Contest row');
+  const section = readme.slice(readme.indexOf('## Contest online: how it connects'));
+  assert.ok(readme.includes('## Contest online: how it connects'), 'README section');
+  for (const word of ['relay.freaxnx01.ch', 'WebRTC', 'STUN', 'docs/adr/0001-signaling-relay.md']) assert.ok(section.slice(0, section.indexOf('\n## ', 5)).includes(word), word);
+  const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
+  assert.ok(unreleased.includes(log), 'CHANGELOG Unreleased');
+});
+test('indexHtml_PaintFinal_LeftBeforeAnyPair_NoteIsTheTitle', () => {
+  const body = fnBody('paintFinal');
+  assert.match(body, /const none = !DUEL\.duel\.results\.some\(\(row\) => row\.every\(Boolean\)\);/);
+  assert.match(body, /DUEL\.note && none \? DUEL\.note : st\.winner === null \? tr\('duel\.draw'\)/);
+  assert.match(body, /byId\('duel-final-note'\)\.hidden = !DUEL\.note \|\| none;/);
 });

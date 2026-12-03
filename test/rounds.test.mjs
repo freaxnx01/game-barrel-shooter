@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MATCH, TEMPLATES, playableTemplates, clampCount, buildRound, playEnd, settledDestroyed, compareResults, combinationWinner,
-  createDuel, recordResult, bothDone, nextStep, standings, starterOf, formatSeconds } from '../match/rounds.js';
+  createDuel, recordResult, bothDone, nextStep, standings, starterOf, formatSeconds, overdue, fallbackResult, wireResult } from '../match/rounds.js';
+import { parseMessage } from '../net/netcodec.js';
 import { RANDOM } from '../ui/random-mode.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -92,4 +93,32 @@ test('starterOf_Alternates', () => assert.deepEqual([0, 1, 2, 3].map(starterOf),
 test('formatSeconds_LocaleDecimal', () => {
   assert.equal(formatSeconds(12345, 'en-US'), '12.3');
   assert.equal(formatSeconds(12345, 'de-DE'), '12,3');
+});
+
+// online (#122 phase 4): the host's watchdog and the result that stands in for a missing one
+test('overdue_PastLimitSettleGrace_True', () => {
+  const limit = MATCH.timeLimitMs + MATCH.settleMs + MATCH.graceMs;
+  assert.equal(overdue(1000, 1000 + limit), false);
+  assert.equal(overdue(1000, 1001 + limit), true);
+});
+test('fallbackResult_LastProgress_NotDestroyedAtLimit', () => {
+  assert.deepEqual(fallbackResult({ k: 0, shots: 4, down: 9, total: 21, ms: 5 }), { destroyed: false, shots: 4, down: 9, total: 21, ms: MATCH.timeLimitMs });
+  assert.deepEqual(fallbackResult(null), { destroyed: false, shots: 0, down: 0, total: 1, ms: MATCH.timeLimitMs });
+});
+// both devices record exactly what goes over the wire, so both compute the same standings
+test('wireResult_RoundsMsClampsShots_ParsesAsDone', () => {
+  assert.deepEqual(wireResult({ destroyed: true, shots: 3, ms: 9123.6, down: 19, total: 21, extra: 1 }), { destroyed: true, shots: 3, ms: 9124, down: 19, total: 21 });
+  assert.equal(wireResult({ destroyed: false, shots: 1500, ms: 1, down: 0, total: 5 }).shots, 999);
+  const ctx = { targets: new Set(), weapons: new Set(), sources: new Set() };
+  const msg = { type: 'done', k: 2, ...wireResult({ destroyed: false, shots: 2000, ms: 119999.7, down: 3, total: 9 }) };
+  assert.deepEqual(parseMessage(JSON.stringify(msg), ctx), msg);
+});
+// both ✗: only the share of pieces down decides; the same share is a draw, in both scorings (tries and time do not count)
+test('combinationWinner_BothNotDestroyed_HigherShareElseDraw', () => {
+  for (const scoring of ['shots', 'clock']) {
+    assert.equal(combinationWinner(scoring, [R(false, 15, 120000, 3, 10), R(false, 2, 5000, 6, 10)]), 1, scoring);
+    assert.equal(combinationWinner(scoring, [R(false, 2, 5000, 5, 10), R(false, 15, 120000, 10, 20)]), null, scoring);
+    assert.equal(compareResults(scoring, R(false, 1, 1000, 0, 21), R(false, 15, 120000, 0, 54)), 0, scoring);
+  }
+  assert.deepEqual(standings(played('clock', [[R(false, 1, 9000, 2, 10), R(false, 9, 1000, 2, 10)]])).points, [0, 0]);
 });

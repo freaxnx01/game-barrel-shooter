@@ -61,10 +61,10 @@ export function settledDestroyed({ destroyed, mode, down, total, towerFell }) {
 
 const share = (r) => (r.total > 0 ? r.down / r.total : 0);
 
-// < 0: a is better, > 0: b is better, 0: draw
+// < 0: a is better, > 0: b is better, 0: draw. Both not destroyed: only the share down counts (same share = draw)
 export function compareResults(scoring, a, b) {
   if (a.destroyed !== b.destroyed) return a.destroyed ? -1 : 1;
-  if (!a.destroyed && share(a) !== share(b)) return share(b) - share(a);
+  if (!a.destroyed) return share(b) - share(a);
   if (scoring === 'shots' && a.shots !== b.shots) return a.shots - b.shots;
   return a.ms - b.ms;
 }
@@ -93,6 +93,17 @@ export function bothDone(duel, k) {
 export function nextStep(duel, k) {
   if (!bothDone(duel, k)) return null;
   return k + 1 < duel.pairs.length ? { go: k + 1 } : { final: true };
+}
+
+// online: the host gives up waiting for a result this long after `go`
+export function overdue(startedAt, now) { return now - startedAt > MATCH.timeLimitMs + MATCH.settleMs + MATCH.graceMs; }
+// online: the result that stands in for one that never came
+export function fallbackResult(last) {
+  return { destroyed: false, shots: last?.shots ?? 0, down: last?.down ?? 0, total: last?.total ?? 1, ms: MATCH.timeLimitMs };
+}
+// online: a result as it goes over the wire (whole ms, tries capped at the codec's 999); both devices record this one
+export function wireResult({ destroyed, shots, ms, down, total }) {
+  return { destroyed, shots: Math.min(shots, 999), ms: Math.round(ms), down, total };
 }
 
 export function standings(duel) {

@@ -138,7 +138,7 @@ const PAIRS = {
   'help.tx.paint': ['Paintball: next colour', 'Paintball: nächste Farbe'],
   'help.tx.jenga': ['Jenga: push the block out', 'Jenga: den Klotz hinausschieben'],
   'help.tx.random': ['Random mode menu: both random, random tool or random object (option: new objects only), Next pair skips one; the next pair at 90 % down, once everything is still', 'Zufallsmodus-Menü: beides zufällig, nur Werkzeug oder nur Objekt zufällig (Schalter: nur neue Objekte), Nächstes Paar überspringt eines; das nächste Paar bei 90 % umgefallen, sobald alles ruhig ist'],
-  'help.tx.contest': ['Contest for two: the same object and tool, 5–10 pairs', 'Wettkampf zu zweit: gleiches Objekt und gleiches Werkzeug, 5–10 Paare'],
+  'help.tx.contest': ['Contest for two: the same object and tool, 5–10 pairs, on one device or online (room code)', 'Wettkampf zu zweit: gleiches Objekt und gleiches Werkzeug, 5–10 Paare, auf einem Gerät oder online (Raumcode)'],
   'help.tx.auto': ['The game plays by itself', 'Das Spiel spielt selbst'],
   'help.tx.reset': ['Reset the object', 'Objekt zurücksetzen'],
   'help.tx.quake': ['Earthquake', 'Erdbeben'],
@@ -217,6 +217,7 @@ const PAIRS = {
   'privacy.stats': ['This game counts visits with Umami, a statistics tool hosted by us on a server in Germany (stats.freaxnx01.ch). It sets no cookies and stores no personal data. The IP address is not stored; it is only used for a moment to look up country and region. Only page views are counted, no game events, names or entries. If the browser sends Do Not Track or an ad blocker stops the script, nothing is counted and the game runs the same.', 'Dieses Spiel zählt Besuche mit Umami, einem Statistik-Werkzeug auf einem eigenen Server in Deutschland (stats.freaxnx01.ch). Es werden keine Cookies gesetzt und keine personenbezogenen Daten gespeichert. Die IP-Adresse wird nicht gespeichert, sondern nur kurz für die Bestimmung von Land und Region verwendet. Gezählt werden nur Seitenaufrufe, keine Spielereignisse, Namen oder Eingaben. Sendet der Browser Do Not Track oder blockiert ein Adblocker das Skript, wird nichts gezählt und das Spiel läuft unverändert.'],
   'privacy.local': ['Your choices (language, hidden tools, items already tried) stay in this browser\'s local storage. They are not sent anywhere.', 'Die Einstellungen (Sprache, ausgeblendete Werkzeuge, schon probierte Objekte) bleiben im lokalen Speicher dieses Browsers. Sie werden nirgends hin gesendet.'],
   'privacy.cdn': ['The code libraries (three.js, physics engine) are loaded from the public servers jsDelivr and esm.sh, and the ⭐ Star button in the bottom bar from GitHub (buttons.github.io, which also asks GitHub for the star count). Like any web server, they see the IP address of the request.', 'Die Code-Bibliotheken (three.js, Physik-Engine) werden von den öffentlichen Servern jsDelivr und esm.sh geladen, der ⭐-Star-Knopf in der unteren Leiste von GitHub (buttons.github.io, der dort auch die Anzahl Sterne abfragt). Wie jeder Webserver sehen diese die IP-Adresse der Anfrage.'],
+  'privacy.online': ['Online contest (🏆 → Online): to connect the two devices, the game uses our relay relay.freaxnx01.ch on a server in Germany, which only passes the room code and the connection codes between them ("Connect without server" does without it), and the STUN servers of Google (stun.l.google.com, stun1.l.google.com), which tell each device its public address. After that the contest runs directly between the two devices: your name, your progress and small pictures of your screen go only to the other player. Like any web server, these servers see the IP address of the request. They are contacted only when you play online.', 'Online-Wettkampf (🏆 → Online): Um die beiden Geräte zu verbinden, nutzt das Spiel unseren Vermittler relay.freaxnx01.ch auf einem Server in Deutschland, der nur den Raumcode und die Verbindungscodes zwischen ihnen weitergibt („Ohne Server verbinden“ kommt ohne ihn aus), und die STUN-Server von Google (stun.l.google.com, stun1.l.google.com), die jedem Gerät seine öffentliche Adresse nennen. Danach läuft der Wettkampf direkt zwischen den beiden Geräten: Dein Name, Dein Fortschritt und kleine Bilder Deines Bildschirms gehen nur an Deinen Mitspieler. Wie jeder Webserver sehen diese Server die IP-Adresse der Anfrage. Sie werden nur kontaktiert, wenn Du online spielst.'],
   // random mode (#115)
   'random.title': ['Random mode: choose what comes at random; the next pair when 90 % is down and everything is still', 'Zufallsmodus: wählen, was zufällig kommt; das nächste Paar, wenn 90 % umgefallen sind und alles ruhig ist'],
   'random.aria': ['Random mode', 'Zufallsmodus'],
@@ -316,6 +317,10 @@ const PAIRS = {
   'net.leave': ['Leave', 'Verlassen'],
   'net.left': ['The other player left', 'Mitspieler ist gegangen'],
   'net.lost': ['Connection lost', 'Verbindung verloren'],
+  'net.oppDone': ['{name} is done: {result}', '{name} ist fertig: {result}'],
+  'net.oppPlaying': ['{name} is playing', '{name} spielt'],
+  'net.waitOpp': ['Waiting for {name}…', 'Warte auf {name}…'],
+  'net.youDone': ['You are done: {result}', 'Du bist fertig: {result}'],
 };
 
 export const LANGS = ['en', 'de'];

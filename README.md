@@ -23,7 +23,7 @@ Press `?` or `F1` (or click the ? button in the top bar) for a panel with all co
 | **Switch tool** | The 💥 button top-left opens the tool list (🎯 for objects), or keys `1`–`9`, `0`, plus `S` (soccerball), `P` (paintball; `P` again cycles the colour; picking Paintball in the list keeps it open for the colour swatches, and the dot next to 💥 shows the colour and cycles it), `L` (lightning), `U` (hurricane), `M` (magneto), `G` (firecracker), `H` (hammer), `T` (tractor tire), `F` (American football), `B` (remote charge), `Y` (cutting charge), `Z` (timed charge), `N` (heavy net) · ⚙ (top left, next to 💥) opens the settings: tick or untick any tool, a whole group, or the "All weapons" row at the top (unticking it keeps only the selected tool), to show or hide it in the list; a hidden tool's key does nothing, at least one tool always stays, and the choice is remembered in the browser |
 | **Switch object** | Grouped buttons top-right — *Stacks:* Barrels / Wooden Barrels / Cards / Bowling / Cones / Tyre Wall / Domino / Vases · *Stone:* Fortress / Colosseum / Pyramid / Gate / Tower Gate / Arch Gate / Double Gate / Castle Gate / Small Castle Gate · *Towers:* Cylinder / Octagon / Pole Tower / Brick Box / Brick Tower / Jenga / Chimney / Demolition Tower / Demolition Block · *Frames:* Spiral Stair / Spiral Tower / Frame Tower / Frame Block / Frame High-rise / Frame Hall / Crosses / Eiffel · *Bridges:* Tower Bridge / Golden Gate · a gold NEW badge marks an object or tool added in the last 30 days until you pick it, and a dot on 🎯 / 💥 says a new one is waiting (hidden tools do not count) |
 | **Random mode** | The 🎲 button in the top bar opens a small menu: *Both random* (a random object and a random tool), *Random tool* (the current object stays), *Random object* (the current tool stays) or *Off*. *New objects only* limits the random objects to those added in the last 30 days. When 90 % of the pieces are down (Jenga: when the tower falls or every block is pulled) and everything has come to rest, "Down!" shows and the next pair comes; the random side never comes twice in a row. Paintball, Magneto, Harpoon and Heavy net are left out. Picking the random side yourself ends the mode, picking the fixed side changes what stays; *Next pair* in the menu (or choosing a variant again) skips a pair, also while it waits for the rest. Works with Auto-Play |
-| **Contest** | 🏆 in the top bar: two players get the same object and tool, 5–10 pairs (a template or Random). Scoring: fewest tries (time breaks ties) or against the clock; a pair ends at 90 % down (once everything has come to rest), 15 tries or 2 minutes. *Same device:* players take turns, each in their half of the screen |
+| **Contest** | 🏆 in the top bar: two players get the same object and tool, 5–10 pairs (a template or Random). Scoring: fewest tries (time breaks ties) or against the clock; a pair ends at 90 % down (once everything has come to rest), 15 tries or 2 minutes. *Same device:* players take turns, each in their half of the screen *Online:* 🏆 → Online → Create a contest gives a room code (BBL-1234) to type on the other device; "Connect without server" swaps codes by hand. Your half is left (top on a phone); the other half shows the other player's screen live (about 2 frames a second) with their tries, pieces down and time. |
 | **Earthquake** | Hold `Shift` or the 🌋 Quake button bottom right to shake the ground; `Shift` starts it after about 0.2 s held alone, so typing `?` (`Shift` + `/`) does not shake |
 | **Pull / Cut** | Hold Space or the 🪝 Pull button to reel a harpoon or net in; `O` or the ✂️ Cut button lets it go. The buttons sit bottom right and show only while a harpoon or net holds something |
 | **Detonate** | `K` or the 💥 Boom button (bottom right, shown while remote and cutting charges are placed, with their count) blows up all placed remote and cutting charges. The small ▸ next to it opens buttons `1`..`6` that blow up just that charge; each placed charge shows its number floating above it |
@@ -141,6 +141,16 @@ Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thund
 - Block-built stone buildings use a lighter, lower-friction `masonry` material, and explosions are tuned for crashcat's stiff stacking, so tools can break walls whose blocks are pinned by the weight above them (#22).
 - Knock-down detection compares each body's quaternion/position against its spawn pose.
 
+## Contest online: how it connects
+
+Two devices find each other through the relay `relay.freaxnx01.ch` (a small server in Germany): the
+host gets a room code (`BBL-1234`), and the relay only passes the connection codes between the two
+devices. Once they are connected, the relay is closed and the game traffic (pairs, progress,
+results, the small screen pictures) goes directly between the devices over WebRTC; Google's public
+STUN servers tell each device its public address. "Connect without server" swaps the codes by hand
+and skips the relay. Why a relay in a game without a server: see
+[`docs/adr/0001-signaling-relay.md`](docs/adr/0001-signaling-relay.md).
+
 ## Running Locally
 
 No build needed. Because it uses ES-module imports, serve it over HTTP rather than
@@ -162,6 +172,10 @@ same notice, in English and German, is in the game: ⚙ settings → **Privacy**
 The game loads three.js from jsDelivr, the physics engine from esm.sh and the ⭐ Star button from
 GitHub (`buttons.github.io`, which also asks GitHub for the star count); those servers see the
 request's IP address like any web server.
+Only when you play the contest online, the game also contacts the relay `relay.freaxnx01.ch` (on a
+server in **Germany**, it passes the room and connection codes) and Google's STUN servers
+(`stun.l.google.com`, `stun1.l.google.com`, they tell each device its public address); your name,
+progress and small pictures of your screen then go directly to the other player only.
 
 ## Credits
 
