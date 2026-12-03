@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MATCH, TEMPLATES, playableTemplates, clampCount, buildRound, playEnd, settledDestroyed, compareResults, combinationWinner,
-  createDuel, recordResult, bothDone, nextStep, standings, starterOf, formatSeconds } from '../match/rounds.js';
+  createDuel, recordResult, bothDone, nextStep, standings, starterOf, formatSeconds, overdue, fallbackResult, wireResult } from '../match/rounds.js';
+import { parseMessage } from '../net/netcodec.js';
 import { RANDOM } from '../ui/random-mode.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -92,4 +93,23 @@ test('starterOf_Alternates', () => assert.deepEqual([0, 1, 2, 3].map(starterOf),
 test('formatSeconds_LocaleDecimal', () => {
   assert.equal(formatSeconds(12345, 'en-US'), '12.3');
   assert.equal(formatSeconds(12345, 'de-DE'), '12,3');
+});
+
+// online (#122 phase 4): the host's watchdog and the result that stands in for a missing one
+test('overdue_PastLimitSettleGrace_True', () => {
+  const limit = MATCH.timeLimitMs + MATCH.settleMs + MATCH.graceMs;
+  assert.equal(overdue(1000, 1000 + limit), false);
+  assert.equal(overdue(1000, 1001 + limit), true);
+});
+test('fallbackResult_LastProgress_NotDestroyedAtLimit', () => {
+  assert.deepEqual(fallbackResult({ k: 0, shots: 4, down: 9, total: 21, ms: 5 }), { destroyed: false, shots: 4, down: 9, total: 21, ms: MATCH.timeLimitMs });
+  assert.deepEqual(fallbackResult(null), { destroyed: false, shots: 0, down: 0, total: 1, ms: MATCH.timeLimitMs });
+});
+// both devices record exactly what goes over the wire, so both compute the same standings
+test('wireResult_RoundsMsClampsShots_ParsesAsDone', () => {
+  assert.deepEqual(wireResult({ destroyed: true, shots: 3, ms: 9123.6, down: 19, total: 21, extra: 1 }), { destroyed: true, shots: 3, ms: 9124, down: 19, total: 21 });
+  assert.equal(wireResult({ destroyed: false, shots: 1500, ms: 1, down: 0, total: 5 }).shots, 999);
+  const ctx = { targets: new Set(), weapons: new Set(), sources: new Set() };
+  const msg = { type: 'done', k: 2, ...wireResult({ destroyed: false, shots: 2000, ms: 119999.7, down: 3, total: 9 }) };
+  assert.deepEqual(parseMessage(JSON.stringify(msg), ctx), msg);
 });

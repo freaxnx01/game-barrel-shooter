@@ -316,6 +316,10 @@ const PAIRS = {
   'net.leave': ['Leave', 'Verlassen'],
   'net.left': ['The other player left', 'Mitspieler ist gegangen'],
   'net.lost': ['Connection lost', 'Verbindung verloren'],
+  'net.oppDone': ['{name} is done: {result}', '{name} ist fertig: {result}'],
+  'net.oppPlaying': ['{name} is playing', '{name} spielt'],
+  'net.waitOpp': ['Waiting for {name}…', 'Warte auf {name}…'],
+  'net.youDone': ['You are done: {result}', 'Du bist fertig: {result}'],
 };
 
 export const LANGS = ['en', 'de'];

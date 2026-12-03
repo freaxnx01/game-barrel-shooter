@@ -95,6 +95,17 @@ export function nextStep(duel, k) {
   return k + 1 < duel.pairs.length ? { go: k + 1 } : { final: true };
 }
 
+// online: the host gives up waiting for a result this long after `go`
+export function overdue(startedAt, now) { return now - startedAt > MATCH.timeLimitMs + MATCH.settleMs + MATCH.graceMs; }
+// online: the result that stands in for one that never came
+export function fallbackResult(last) {
+  return { destroyed: false, shots: last?.shots ?? 0, down: last?.down ?? 0, total: last?.total ?? 1, ms: MATCH.timeLimitMs };
+}
+// online: a result as it goes over the wire (whole ms, tries capped at the codec's 999); both devices record this one
+export function wireResult({ destroyed, shots, ms, down, total }) {
+  return { destroyed, shots: Math.min(shots, 999), ms: Math.round(ms), down, total };
+}
+
 export function standings(duel) {
   const points = [0, 0], shots = [0, 0], ms = [0, 0];
   for (const row of duel.results) {

@@ -186,3 +186,84 @@ test('docs_Phase2_ReadmeRowsAndChangelogFromSpec', () => {
   const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
   assert.ok(unreleased.includes('- ' + texts[2]), 'CHANGELOG Unreleased');
 });
+
+// Phase 4, Task 7: the online contest itself (host-authoritative, my half left, the other player's progress right)
+test('STRINGS_OnlineContestKeysFromSpec_OppDoneToYouDone_ExactTexts', () => {
+  const rows = rowsBetween('net.oppDone', 'net.youDone');
+  assert.equal(rows.length, 4);
+  for (const { key, en, de } of rows) {
+    assert.equal(STRINGS.en[key], en, key);
+    assert.equal(STRINGS.de[key], de, key);
+  }
+});
+test('indexHtml_HostStart_PairsFromTheHostsPoolThenGoZero', () => {
+  const body = handler("byId('duel-net-start').addEventListener('click'");
+  assert.match(body, /canStart\(ONLINE\.lobby\)/);
+  assert.match(body, /hostStartContest\(\)/);
+  const start = fnBody('hostStartContest');
+  assert.match(start, /buildRound\(\{ \.\.\.ONLINE\.lobby\.settings, targets: shownTargets\(\), weapons: weaponPool\(allWeapons\(\), visibleWeapons\(hiddenWeapons\)\), rng: Math\.random \}\)/);
+  assert.match(start, /type: 'start', scoring, pairs: pairs\.map\(\(p\) => \(\{ t: p\.target, w: p\.weapon \}\)\)/);
+  assert.match(start, /startOnlineDuel\(pairs, scoring\);\s*hostGo\(0\);/);
+});
+test('indexHtml_StartOnlineDuel_MyHalfLeftNumbersNotUndefined', () => {
+  const body = fnBody('startOnlineDuel');
+  assert.match(body, /online: true/);
+  assert.match(body, /progAt: 0, goAt: 0, frameAt: 0, frameBusy: false, frameUrl: null, framesUntil: 0/);
+  assert.match(fnBody('beginTurn'), /if \(DUEL\.online\) setViewSide\('left'\);/);
+});
+test('indexHtml_OnGo_OnlyTheNextPairThenTheCountdown', () => {
+  const body = fnBody('onGo');
+  assert.match(body, /k === DUEL\.k \+ 1/);
+  assert.match(body, /beginTurn\(DUEL\.me\);\s*goTurn\(\);/);
+  assert.match(fnBody('hostGo'), /ONLINE\.link\.send\(GUEST, \{ type: 'go', k \}\);\s*onGo\(k\);/);
+});
+test('indexHtml_UpdateDuel_OnlineBeforeThePlayingGuard', () => {
+  const body = fnBody('updateDuel');
+  assert.ok(body.indexOf('if (DUEL.online) updateOnline(now);') < body.indexOf('if (!duelPlaying()) return;'));
+  const online = fnBody('updateOnline');
+  assert.match(online, /frameDue\(now, DUEL\.progAt, PROG_MS\)/);
+  assert.match(online, /if \(ONLINE\.role === 'H'\) watchGuest\(now\);/);
+});
+test('indexHtml_WatchGuest_FallbackAfterOverdueSentWithId', () => {
+  const body = fnBody('watchGuest');
+  assert.match(body, /overdue\(DUEL\.goAt, now\)/);
+  assert.match(body, /fallbackResult\(DUEL\.oppProg\)/);
+  assert.match(body, /\{ type: 'done', k: DUEL\.k, \.\.\.r, id: GUEST \}/);
+});
+test('indexHtml_EndTurn_OnlineSendsTheWireResultNoPicture', () => {
+  const body = fnBody('endTurn');
+  assert.match(body, /DUEL\.online \? wireResult\(result\) : result/);
+  assert.ok(body.indexOf('if (DUEL.online) { onlineTurnDone(k); return; }') < body.indexOf('captureCanvas('));
+  assert.match(fnBody('onlineTurnDone'), /type: 'done', k, \.\.\.DUEL\.duel\.results\[k\]\[DUEL\.me\]/);
+});
+test('indexHtml_OnDone_RunningPairOnlyIdOnlyFromTheHost', () => {
+  const body = fnBody('onDone');
+  assert.match(body, /m\.k !== DUEL\.k/);
+  assert.match(body, /ONLINE\.role === 'G' && m\.id !== undefined \? m\.id : 1 - DUEL\.me/);
+  assert.match(body, /checkStep\(\)/);
+});
+test('indexHtml_NetMessage_UnknownStartMeansAnotherVersion', () => {
+  const body = fnBody('netMessage');
+  assert.match(body, /rawType\(raw\) === 'start'/);
+  assert.match(body, /netBackToDialog\('net\.version'\)/);
+});
+test('indexHtml_PeerGoneMidContest_FinalBoardWithNote', () => {
+  const body = fnBody('onlineGone');
+  assert.match(body, /fallbackResult\(DUEL\.oppProg\)/);
+  assert.match(body, /showFinal\(tr\(key\)\)/);
+  assert.match(body, /netLeave\(\)/);
+  assert.match(fnBody('netPeerState'), /if \(DUEL\.online && DUEL\.active\) \{ onlineGone\(/);
+});
+test('indexHtml_EscapeDuringOnlineContest_DoesNotLeave', () => {
+  assert.match(html, /addEventListener\('keydown', \(e\) => \{ if \(e\.key === 'Escape' && ONLINE\.role && duelLobbyEl\.hidden && !inDuel\(\)\) netLeave\(\); \}\);/);
+});
+test('indexHtml_Rematch_OnlineGoesBackToTheLobbyUnready', () => {
+  const body = fnBody('rematchOnline');
+  assert.match(body, /\{ type: 'back' \}/);
+  assert.match(body, /setGuestReady\(ONLINE\.lobby, false\)/);
+  assert.match(html, /byId\('duel-rematch'\)\.addEventListener\('click', blurAfter\(\(\) => \(DUEL\.online \? rematchOnline\(\) : rematchLocal\(\)\)\)\);/);
+});
+test('indexHtml_OpponentHalf_ProgressPanelMarkup', () => {
+  for (const id of ['duel-other-panel', 'duel-other-name', 'duel-other-nums', 'duel-other-bar', 'duel-board-nextin']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(fnBody('paintOpponent'), /downNeeded\(/);
+});
