@@ -608,7 +608,7 @@ import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
-import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents } from './targets/vases.js';
+import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, SHARD, shouldShatter, vaseShards, shardOpacity, shardsToRetire } from './targets/vases.js';
 import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
@@ -1670,6 +1670,7 @@ function setupVases() {
     const rec = barrels[barrels.length - 1];
     rec.look = v.look;
     vases.push(rec);
+    phys.onCollide(rec.body, (other, speed) => vaseContact(rec, other, speed));   // replaces addTargetBody's: clink + break rule
   }
   for (const b of boardLayout()) {
     const body = phys.addBody({
@@ -1685,12 +1686,81 @@ function setupVases() {
     vaseBoards.push({ body, mesh });
   }
 }
-function updateVases() {
+function updateVases(dt) {
+  for (const rec of shatterQueue.splice(0)) shatterVase(rec);
   for (const b of vaseBoards) { b.mesh.position.copy(b.body.position); b.mesh.quaternion.copy(b.body.quaternion); }
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const s = shards[i];
+    s.age += dt;
+    if (s.age >= SHARD.life) { removeShard(s); shards.splice(i, 1); continue; }
+    s.mesh.position.copy(s.body.position); s.mesh.quaternion.copy(s.body.quaternion);
+    s.mesh.material.opacity = shardOpacity(s.age);
+  }
 }
 function clearVases() {
   for (const b of vaseBoards) { phys.removeBody(b.body); scene.remove(b.mesh); }
   vaseBoards.length = vases.length = 0;   // the vase bodies themselves go with barrels[] in clearTargets
+  for (const s of shards) removeShard(s);
+  shards.length = shatterQueue.length = 0;
+}
+// A hard contact or a beam tool breaks a vase (#127). The callback only queues: shatterVase runs in
+// updateVases after phys.step, outside the contact dispatch, like paintSplat defers its removal.
+const shards = [], shatterQueue = [];
+let shardSeed = 1;
+function vaseContact(rec, other, speed) {
+  targetImpact(rec.body, 'porcelain', other, speed);
+  if (!rec.shattered && shouldShatter(speed, other?.userData?.tool)) queueShatter(rec);
+}
+function queueShatter(rec) { if (!rec.shattered && !shatterQueue.includes(rec)) shatterQueue.push(rec); }
+// Laser, Lightning and Disruptor push bodies without a contact: they report every pushed body here
+function strikeVase(body, tool) {
+  const rec = vases.find(v => v.body === body);
+  if (rec && shouldShatter(0, tool)) queueShatter(rec);
+}
+// like crushColumn: the vase leaves the simulation but stays in barrels[] (the HUD total stays)
+function shatterVase(rec) {
+  if (rec.shattered) return;
+  rec.shattered = rec.down = true;
+  const v = phys.getVelocity(rec.body), p = rec.body.position, q = rec.body.quaternion;
+  spawnShards(rec, { x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z, w: q.w }, v);
+  rec.mesh.visible = false;
+  phys.stopColliding(rec.body);
+  phys.setGravityFactor(rec.body, 0);
+  phys.setVelocity(rec.body, 0, 0, 0);
+  phys.setPosition(rec.body, rec.home.x, -50, rec.home.z);
+  playPorcelainShatter();
+  updateHud();
+}
+const shardQ = new THREE.Quaternion(), shardV = new THREE.Vector3();
+function spawnShards(rec, p, q, v) {
+  const S = TSCALE, pieces = vaseShards(shardSeed++);
+  for (let i = shardsToRetire(shards.length, pieces.length); i > 0; i--) removeShard(shards.shift());
+  shardQ.set(q.x, q.y, q.z, q.w);
+  for (const sh of pieces) {
+    shardV.set(sh.center.x * S, sh.center.y * S, sh.center.z * S).applyQuaternion(shardQ);
+    const body = phys.addBody({
+      shape: { kind: 'hull', points: sh.points.map(c => c * S) }, mass: sh.mass, material: 'porcelain',
+      position: { x: p.x + shardV.x, y: p.y + shardV.y, z: p.z + shardV.z }, quaternion: q, linearDamping: 0.1, angularDamping: 0.2,
+    });
+    const out = Math.hypot(shardV.x, shardV.z) || 1, k = SHARD.burst * (0.5 + Math.random() * 0.5);
+    phys.setVelocity(body, v.x + (shardV.x / out) * k, v.y + SHARD.lift * Math.random(), v.z + (shardV.z / out) * k);
+    phys.setAngularVelocity(body, (Math.random() - 0.5) * SHARD.spin, (Math.random() - 0.5) * SHARD.spin, (Math.random() - 0.5) * SHARD.spin);
+    addImpactSound(body, 'porcelain');
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(sh.faces.positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(sh.faces.normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(sh.faces.uvs, 2));
+    const matl = vaseMatls[rec.look].clone();
+    matl.transparent = true; matl.side = THREE.DoubleSide;
+    const mesh = new THREE.Mesh(geo, matl);
+    mesh.scale.setScalar(S); mesh.castShadow = true;
+    scene.add(mesh);
+    shards.push({ body, mesh, age: 0 });
+  }
+}
+function removeShard(s) {
+  phys.removeBody(s.body); scene.remove(s.mesh);
+  s.mesh.geometry.dispose(); s.mesh.material.dispose();   // the clone, not the shared texture
 }
 
 // Tower Bridge (#116): light Portland stone, blue steel leaves and walkways; turret and roof spikes are
@@ -2506,6 +2576,7 @@ function shootBall(dir, power) {
     position: { x: start.x, y: start.y, z: start.z },
     fast: fastProjectiles.has(type),
     gravityFactor: (type === 'sniper' || type === 'paintball' || isChargeType(type)) ? 0 : undefined,   // straight flight until first contact (#30, #90, #96)
+    userData: { tool: type },   // a vase reads the tool of what hits it (#127)
     angularDamping: orientProjectiles ? 0.9 : (type === 'hammer' ? 0.05 : undefined),
   });
   let speed = 18 + power * 22; // fast & flat
@@ -2908,6 +2979,7 @@ function strikeLightning() {
     phys.wake(b.body);
     const f = (1 - d / R) * 110;
     phys.applyImpulse(b.body, (Math.random() - 0.5) * f, f * 0.5, (Math.random() - 0.5) * f);
+    strikeVase(b.body, 'lightning');
   }
   spawnBolt(point);
   shake = 0.45;
@@ -2949,6 +3021,7 @@ function fireLaser() {
     if (bp.distanceTo(closest) > 1.1 * TSCALE) continue;
     phys.wake(body);
     phys.applyImpulse(body, dir.x * 60, dir.y * 60 + 12, dir.z * 60);
+    strikeVase(body, 'laser');
   }
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([origin, end]),
     new THREE.LineBasicMaterial({ color: '#ff3b6b', transparent: true, opacity: 1 }));
@@ -2982,6 +3055,7 @@ function disruptorBlast() {
     const f = (1 - dist / R) * 130;
     phys.wake(body);
     phys.applyImpulse(body, dx * f, dy * f * 0.4 + 6, dz * f);
+    strikeVase(body, 'disruptor');
   }
   const segs = 40, ringPts = [];
   for (let i = 0; i <= segs; i++) { const a = i / segs * Math.PI * 2; ringPts.push(new THREE.Vector3(point.x + Math.cos(a) * 0.6, point.y + 0.1, point.z + Math.sin(a) * 0.6)); }
@@ -3534,6 +3608,19 @@ function playPorcelainClink(out) {
   }
   noiseHit(ac, out, t, 0.015, 'bandpass', 5000, 1.5, 0.5);
 }
+function playPorcelainShatter() {
+  const ac = ctx(), t = ac.currentTime;
+  const g = ac.createGain(); g.gain.value = 0.9; g.connect(ac.sfxOut);
+  playPorcelainClink(g);
+  for (let i = 0; i < 8; i++) {   // the pieces landing: staggered high ticks and short rings
+    const at = t + 0.04 + i * 0.045 + Math.random() * 0.02;
+    noiseHit(ac, g, at, 0.02, 'bandpass', 3500 + Math.random() * 3000, 2, 0.35);
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 1800 + Math.random() * 2500;
+    const og = ac.createGain(); og.gain.setValueAtTime(0.18, at); og.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
+    o.connect(og).connect(g); o.start(at); o.stop(at + 0.12);
+  }
+  setTimeout(() => g.disconnect(), 800);
+}
 function playCardRustle(out) {
   const ac = ctx(), t = ac.currentTime;
   // soft flick: two or three quick, airy noise brushes
@@ -3702,7 +3789,7 @@ addEventListener('keydown', (e) => {
 });
 recBtn.addEventListener('click', () => { recBtn.blur(); toggleRecord(); });   // blur: a later Space (Pull) must not click the button again
 if (devAudio) window.__bsBridge = {   // ?dev=1: Golden Gate checks (#116): counts for the reset leak check, screen point of a piece to aim at
-  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
+  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, shards: shards.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
   aim: (i, dy = 0, dz = 0) => { const p = new THREE.Vector3().copy(barrels[i].body.position).add({ x: 0, y: dy, z: dz }).project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; },
 };
 if (devAudio) window.__bsRec = { start: startRecord, stop: stopRecord, state: () => ({ state: REC.state, bytes: REC.chunks.reduce((n, c) => n + c.size, 0) }) };   // ?dev=1: headless checks
@@ -4742,7 +4829,7 @@ function animate() {
   if (isDemolitionMode(targetMode)) updateDemolition();
   if (isBridgeMode(targetMode)) updateBridges();
   if (debris.length || dusts.length) updateDebris(dt);
-  if (vaseBoards.length) updateVases(dt);
+  if (vaseBoards.length || shards.length) updateVases(dt);
 
   // sync barrels + detect knocked-over
   let changed = false;
