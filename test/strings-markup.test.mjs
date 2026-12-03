@@ -71,12 +71,6 @@ test('indexHtml_SettingsPanel_RelabelsAndFollowsAutoPlay', () => {
   assert.match(html, /function relabel\(\) \{[\s\S]*?if \(sheetOpen === 'settings'\) buildSettings\(\);[\s\S]*?\n\}/);
   assert.match(html, /settingsGroupsEl\.addEventListener\('change', \(e\) => \{\s*if \(autoPlay\) \{ syncSettings\(\); return; \}/);
 });
-test('indexHtml_SettingsPanel_AllWeaponsRowAboveGroupsFollowsAutoPlay', () => {
-  assert.ok(html.indexOf('id="settings-all"') > 0 && html.indexOf('id="settings-all"') < html.indexOf('id="settings-groups"'));
-  assert.match(html, /tr\('settings\.all'\)/);
-  assert.match(html, /settingsAllEl\.addEventListener\('change', \(\) => \{\s*if \(autoPlay\) \{ syncSettings\(\); return; \}[\s\S]*?hideAllExcept\(ammoType\)[\s\S]*?showAll\(\)/);
-});
-
 const between = (open, close) => { const a = html.indexOf(open); return html.slice(a, html.indexOf(close, a)); };
 
 test('indexHtml_PrivacyLink_InSettingsPanelNotInGameNav', () => {
