@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { IMPACT, impactVolume, createImpactThrottle } from '../audio/impact-throttle.js';
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
-const KINDS = ['metal', 'wood', 'stone', 'pin', 'card', 'rubber'];
+const KINDS = ['metal', 'wood', 'stone', 'pin', 'card', 'rubber', 'porcelain'];
 
 test('IMPACT_EveryKind_HasThresholdBelowFullSpeedAndAVoiceLength', () => {
   for (const k of KINDS) {
@@ -144,3 +144,7 @@ test('reset_ClearsCooldownsAndVoices', () => {
   assert.ok(t.admit('a', 'metal', 6, 1));
 });
 
+
+test('IMPACT_Porcelain_LightClinkFromLowSpeeds', () => {
+  assert.deepEqual(IMPACT.kinds.porcelain, { minSpeed: 0.8, fullSpeed: 6, voiceMs: 320 });
+});

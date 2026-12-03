@@ -13,6 +13,7 @@ const PAIRS = {
   'hud.conesDown': ['Cones down', 'Pylonen umgefallen'],
   'hud.tyresDown': ['Tyres down', 'Reifen umgefallen'],
   'hud.dominoesDown': ['Dominoes down', 'Dominosteine umgefallen'],
+  'hud.vasesDown': ['Vases down', 'Vasen umgefallen'],   // vases (#127)
   'hud.blocksDown': ['Blocks down', 'Blöcke umgefallen'],
   'hud.piecesDown': ['Pieces down', 'Teile umgefallen'],
   'hud.blocksPulled': ['Blocks pulled', 'Klötze gezogen'],
@@ -71,6 +72,7 @@ const PAIRS = {
   'target.cones': ['Cones', 'Pylonen'],
   'target.tyres': ['Tyre Wall', 'Reifenmauer'],
   'target.domino': ['Domino', 'Domino'],
+  'target.vases': ['Vases', 'Vasen'],   // vases (#127)
   'target.towerbridge': ['Tower Bridge', 'Tower Bridge'],
   'target.goldengate': ['Golden Gate', 'Golden Gate'],
   'target.fortress': ['Fortress', 'Festung'],
@@ -167,6 +169,14 @@ const PAIRS = {
   'settings.weapons': ['Weapons shown in the 💥 list', 'Angezeigte Waffen in der 💥-Liste'],
   'settings.close': ['Close', 'Schliessen'],
   'settings.lastOne': ['At least one weapon must stay shown', 'Mindestens eine Waffe muss angezeigt bleiben'],
+  // privacy notice (#123)
+  'privacy.link': ['Privacy', 'Datenschutz'],
+  'privacy.title': ['Privacy', 'Datenschutz'],
+  'privacy.aria': ['Privacy notice', 'Datenschutzhinweis'],
+  'privacy.back': ['Back to settings', 'Zurück zu den Einstellungen'],
+  'privacy.stats': ['This game counts visits with Umami, a statistics tool hosted by us on a server in Germany (stats.freaxnx01.ch). It sets no cookies and stores no personal data. The IP address is not stored; it is only used for a moment to look up country and region. Only page views are counted, no game events, names or entries. If the browser sends Do Not Track or an ad blocker stops the script, nothing is counted and the game runs the same.', 'Dieses Spiel zählt Besuche mit Umami, einem Statistik-Werkzeug auf einem eigenen Server in Deutschland (stats.freaxnx01.ch). Es werden keine Cookies gesetzt und keine personenbezogenen Daten gespeichert. Die IP-Adresse wird nicht gespeichert, sondern nur kurz für die Bestimmung von Land und Region verwendet. Gezählt werden nur Seitenaufrufe, keine Spielereignisse, Namen oder Eingaben. Sendet der Browser Do Not Track oder blockiert ein Adblocker das Skript, wird nichts gezählt und das Spiel läuft unverändert.'],
+  'privacy.local': ['Your choices (language, hidden tools, items already tried) stay in this browser\'s local storage. They are not sent anywhere.', 'Die Einstellungen (Sprache, ausgeblendete Werkzeuge, schon probierte Objekte) bleiben im lokalen Speicher dieses Browsers. Sie werden nirgends hin gesendet.'],
+  'privacy.cdn': ['The code libraries (three.js, physics engine) are loaded from the public servers jsDelivr and esm.sh, and the ⭐ Star button in the bottom bar from GitHub (buttons.github.io, which also asks GitHub for the star count). Like any web server, they see the IP address of the request.', 'Die Code-Bibliotheken (three.js, Physik-Engine) werden von den öffentlichen Servern jsDelivr und esm.sh geladen, der ⭐-Star-Knopf in der unteren Leiste von GitHub (buttons.github.io, der dort auch die Anzahl Sterne abfragt). Wie jeder Webserver sehen diese die IP-Adresse der Anfrage.'],
   // random mode (#115)
   'random.title': ['Random mode: a random object and tool, the next pair when 80 % is down', 'Zufallsmodus: zufälliges Objekt und zufälliges Werkzeug, das nächste Paar, wenn 80 % umgefallen sind'],
   'random.aria': ['Random object and tool', 'Zufälliges Objekt und Werkzeug'],
@@ -285,7 +295,7 @@ export function applyI18n(root, lang) {
 // the HUD counter label per target mode; modes not listed count "Blocks down"
 const COUNTER_KEYS = {
   barrels: 'hud.barrelsDown', woodbarrels: 'hud.barrelsDown', cards: 'hud.cardsDown', bowling: 'hud.pinsDown',
-  cones: 'hud.conesDown', tyres: 'hud.tyresDown', domino: 'hud.dominoesDown', jenga: 'hud.blocksPulled',
+  cones: 'hud.conesDown', tyres: 'hud.tyresDown', domino: 'hud.dominoesDown', vases: 'hud.vasesDown', jenga: 'hud.blocksPulled',
   towerbridge: 'hud.piecesDown', goldengate: 'hud.piecesDown',
 };
 export function counterKey(mode) {

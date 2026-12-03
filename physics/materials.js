@@ -4,7 +4,7 @@
 
 export const DEFAULT_CONTACT = { friction: 0.3, restitution: 0 };
 
-export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga', 'rubber', 'domino'];
+export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga', 'rubber', 'domino', 'porcelain'];
 
 export const CONTACT_PAIRS = [
   ['heavy', 'ground', { friction: 0.6, restitution: 0.15 }],
@@ -45,6 +45,12 @@ export const CONTACT_PAIRS = [
   ['domino', 'domino', { friction: 0.25, restitution: 0.0 }],
   ['domino', 'ball', { friction: 0.4, restitution: 0.2 }],
   ['domino', 'heavy', { friction: 0.5, restitution: 0.05 }],
+  // porcelain vases (#127): hard and a little bouncy; the boards between the rows are 'stone'
+  ['porcelain', 'ground', { friction: 0.5, restitution: 0.25 }],
+  ['porcelain', 'porcelain', { friction: 0.4, restitution: 0.2 }],
+  ['porcelain', 'stone', { friction: 0.5, restitution: 0.1 }],
+  ['porcelain', 'ball', { friction: 0.4, restitution: 0.3 }],
+  ['porcelain', 'heavy', { friction: 0.4, restitution: 0.1 }],
 ];
 
 const lookup = new Map();

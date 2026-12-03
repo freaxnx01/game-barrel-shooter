@@ -7,6 +7,8 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Vases object (Stacks group): a 4-3-2-1 pyramid of ten large porcelain vases, blue-and-white, turquoise and terracotta, each row on a wooden board; they clink when they knock together; a vase that falls hard, or is hit by the Spyglass, the Laser, the Lightning or the Disruptor, shatters into shards with a clink, a gentle tip-over leaves it whole (#127)
+- Privacy notice (English and German): ⚙ settings → Privacy / Datenschutz opens a sheet that names Umami and the server location (Germany), says no cookies and no personal data are used and only page views are counted, and names the CDNs the code libraries come from (#123)
 - - Duel for two on one device: ⚔ in the top bar, the same target and weapon for both, 5–10 combinations from a template or at random, scored by fewest shots or against the clock, with a board after each combination and a final scoreboard (#122)
 - NEW badge: targets and weapons added in the last 30 days carry a gold NEW (German NEU) badge in the 🎯 and 💥 lists, and a dot on the 🎯 / 💥 buttons says a new one has not been tried yet; picking it (click, key or random mode) removes the badge for good, weapons hidden in ⚙ do not count, and it is remembered in the browser (#120)
 - Tower Bridge target (new Bridges group): two tall, slim stone towers with pointed turrets, the high walkway between them, two bascule leaves held down only by the tower weight on their ends, and short side spans; a cannonball into a tower topples it, often taking its leaf into the river (#116)
