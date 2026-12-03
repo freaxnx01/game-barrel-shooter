@@ -545,6 +545,7 @@
       <button data-mode="cones" data-i18n="target.cones">Cones</button>
       <button data-mode="tyres" data-i18n="target.tyres">Tyre Wall</button>
       <button data-mode="domino" data-i18n="target.domino">Domino</button>
+      <button data-mode="vases" data-i18n="target.vases">Vases</button>
     </div>
   </div>
   <div class="target-group">
@@ -621,6 +622,7 @@ import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
+import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, SHARD, shouldShatter, vaseShards, shardOpacity, shardsToRetire } from './targets/vases.js';
 import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
 import { JENGA, jengaTower, blockAxis, pushSign, pushForce, isPulled, hasFallen } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
@@ -1609,6 +1611,172 @@ function setupDomino() {
   }
 }
 
+// Porcelain vases on wooden boards (#127): a lathe of VASE.profile per vase, the hull body with the
+// same origin (the centre); three looks in turn. Boards are dynamic boxes outside barrels[], so
+// the counter counts vases only; they are synced in updateVases and removed in clearVases.
+// the drawn lathe follows a smooth spline through VASE.profile (the hull keeps the six stations),
+// spaced by arc length so the texture is not stretched on the belly
+const vaseGeo = (() => {
+  const curve = new THREE.SplineCurve(VASE.profile.map(([r, y]) => new THREE.Vector2(r, y)));
+  const g = new THREE.LatheGeometry(curve.getSpacedPoints(48), 32);
+  g.translate(0, -VASE.height / 2, 0);
+  return g;
+})();
+// blue-and-white (canvas top = lip, bottom = foot): cobalt rim, a scalloped collar on the shoulder,
+// four flowers on vines around the belly, lotus panels above the foot
+function makeMingTexture() {
+  const W = 256, c = document.createElement('canvas');
+  c.width = W; c.height = W;
+  const g = c.getContext('2d');
+  const cobalt = '#1d3a8a', wash = '#4a6fc0';
+  g.fillStyle = '#f6f3ea'; g.fillRect(0, 0, W, W);
+  g.fillStyle = cobalt;
+  for (const [y, h] of [[0, 12], [18, 3], [66, 3], [196, 3], [244, 12]]) g.fillRect(0, y, W, h);
+  g.strokeStyle = cobalt; g.lineWidth = 3;
+  for (let i = 0; i < 8; i++) {   // collar: hanging scallops with a dot each
+    g.beginPath(); g.arc(16 + i * 32, 24, 13, 0, Math.PI); g.stroke();
+    g.beginPath(); g.arc(16 + i * 32, 46, 4, 0, Math.PI * 2); g.fill();
+  }
+  g.lineWidth = 2.5;   // a wavy vine around the belly
+  g.beginPath();
+  for (let x = 0; x <= W; x += 4) { const y = 132 + 26 * Math.sin((x / W) * Math.PI * 8); x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  for (let i = 0; i < 4; i++) {   // flowers: washed petals, cobalt outline and heart
+    const cx = 32 + i * 64, cy = 106;
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      g.beginPath(); g.ellipse(cx + 13 * Math.cos(a), cy + 13 * Math.sin(a), 10, 6, a, 0, Math.PI * 2);
+      g.fillStyle = wash; g.fill(); g.strokeStyle = cobalt; g.lineWidth = 1.5; g.stroke();
+    }
+    g.fillStyle = cobalt; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill();
+    for (const [dx, dy] of [[32, 66], [-6, 70]]) {   // leaves on the vine below
+      g.beginPath(); g.ellipse(cx + dx, cy + dy, 9, 4, 0.6, 0, Math.PI * 2); g.fillStyle = wash; g.fill();
+    }
+  }
+  g.fillStyle = cobalt;
+  for (let i = 0; i < 8; i++) {   // lotus panels: pointed arches over the foot band
+    const x = i * 32;
+    g.beginPath(); g.moveTo(x + 3, 242); g.quadraticCurveTo(x + 4, 212, x + 16, 204); g.quadraticCurveTo(x + 28, 212, x + 29, 242); g.closePath();
+    g.lineWidth = 2.5; g.strokeStyle = cobalt; g.stroke();
+    g.beginPath(); g.arc(x + 16, 228, 4, 0, Math.PI * 2); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+// glossy glaze: a clear coat over the colour gives the porcelain its highlights without an environment map;
+// double-sided so the open lip shows the inside, back faces cast the shadow (no acne on the belly)
+const glaze = { roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide, shadowSide: THREE.BackSide };
+const vaseMatls = {
+  ming: new THREE.MeshPhysicalMaterial({ map: makeMingTexture(), ...glaze }),
+  turquoise: new THREE.MeshPhysicalMaterial({ color: '#2aa7a0', ...glaze }),
+  terracotta: new THREE.MeshPhysicalMaterial({ color: '#b5593a', ...glaze, roughness: 0.4 }),
+};
+const boardMatl = new THREE.MeshStandardMaterial({ color: '#8a5a2b', roughness: 0.85 });
+const vases = [], vaseBoards = [];
+function setupVases() {
+  const S = TSCALE;
+  const hull = { kind: 'hull', points: vaseHullPoints().map(v => v * S), halfExtents: vaseHalfExtents().map(v => v * S) };
+  for (const v of vaseLayout()) {
+    const mesh = new THREE.Mesh(vaseGeo, vaseMatls[v.look]);
+    mesh.scale.setScalar(S);
+    addTargetBody(hull, mesh, VASE.mass, [v.x * S, v.y * S, v.z * S], null, 'porcelain', 'porcelain');
+    const rec = barrels[barrels.length - 1];
+    rec.look = v.look;
+    vases.push(rec);
+    phys.onCollide(rec.body, (other, speed) => vaseContact(rec, other, speed));   // replaces addTargetBody's: clink + break rule
+  }
+  for (const b of boardLayout()) {
+    const body = phys.addBody({
+      shape: { kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] }, mass: BOARD.mass, material: 'stone', startAsleep: true,
+      position: { x: b.x * S, y: b.y * S, z: b.z * S }, linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+    });
+    addImpactSound(body, 'wood');
+    const mesh = new THREE.Mesh(unitBoxGeo, boardMatl);
+    mesh.scale.set(2 * b.hx * S, 2 * b.hy * S, 2 * b.hz * S);
+    mesh.position.copy(body.position);
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    vaseBoards.push({ body, mesh });
+  }
+}
+function updateVases(dt) {
+  for (const rec of shatterQueue.splice(0)) shatterVase(rec);
+  for (const b of vaseBoards) { b.mesh.position.copy(b.body.position); b.mesh.quaternion.copy(b.body.quaternion); }
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const s = shards[i];
+    s.age += dt;
+    if (s.age >= SHARD.life) { removeShard(s); shards.splice(i, 1); continue; }
+    s.mesh.position.copy(s.body.position); s.mesh.quaternion.copy(s.body.quaternion);
+    s.mesh.material.opacity = shardOpacity(s.age);
+  }
+}
+function clearVases() {
+  for (const b of vaseBoards) { phys.removeBody(b.body); scene.remove(b.mesh); }
+  vaseBoards.length = vases.length = 0;   // the vase bodies themselves go with barrels[] in clearTargets
+  for (const s of shards) removeShard(s);
+  shards.length = shatterQueue.length = 0;
+}
+// A hard contact or a beam tool breaks a vase (#127). The callback only queues: shatterVase runs in
+// updateVases after phys.step, outside the contact dispatch, like paintSplat defers its removal.
+const shards = [], shatterQueue = [];
+let shardSeed = 1;
+function vaseContact(rec, other, speed) {
+  targetImpact(rec.body, 'porcelain', other, speed);
+  if (!rec.shattered && shouldShatter(speed, other?.userData?.tool)) queueShatter(rec);
+}
+function queueShatter(rec) { if (!rec.shattered && !shatterQueue.includes(rec)) shatterQueue.push(rec); }
+// Laser, Lightning and Disruptor push bodies without a contact: they report every pushed body here
+function strikeVase(body, tool) {
+  const rec = vases.find(v => v.body === body);
+  if (rec && shouldShatter(0, tool)) queueShatter(rec);
+}
+// like crushColumn: the vase leaves the simulation but stays in barrels[] (the HUD total stays)
+function shatterVase(rec) {
+  if (rec.shattered) return;
+  rec.shattered = rec.down = true;
+  const v = phys.getVelocity(rec.body), p = rec.body.position, q = rec.body.quaternion;
+  spawnShards(rec, { x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z, w: q.w }, v);
+  rec.mesh.visible = false;
+  phys.stopColliding(rec.body);
+  phys.setGravityFactor(rec.body, 0);
+  phys.setVelocity(rec.body, 0, 0, 0);
+  phys.setPosition(rec.body, rec.home.x, -50, rec.home.z);
+  playPorcelainShatter();
+  updateHud();
+}
+const shardQ = new THREE.Quaternion(), shardV = new THREE.Vector3();
+function spawnShards(rec, p, q, v) {
+  const S = TSCALE, pieces = vaseShards(shardSeed++);
+  for (let i = shardsToRetire(shards.length, pieces.length); i > 0; i--) removeShard(shards.shift());
+  shardQ.set(q.x, q.y, q.z, q.w);
+  for (const sh of pieces) {
+    shardV.set(sh.center.x * S, sh.center.y * S, sh.center.z * S).applyQuaternion(shardQ);
+    const body = phys.addBody({
+      shape: { kind: 'hull', points: sh.points.map(c => c * S) }, mass: sh.mass, material: 'porcelain',
+      position: { x: p.x + shardV.x, y: p.y + shardV.y, z: p.z + shardV.z }, quaternion: q, linearDamping: 0.1, angularDamping: 0.2,
+    });
+    const out = Math.hypot(shardV.x, shardV.z) || 1, k = SHARD.burst * (0.5 + Math.random() * 0.5);
+    phys.setVelocity(body, v.x + (shardV.x / out) * k, v.y + SHARD.lift * Math.random(), v.z + (shardV.z / out) * k);
+    phys.setAngularVelocity(body, (Math.random() - 0.5) * SHARD.spin, (Math.random() - 0.5) * SHARD.spin, (Math.random() - 0.5) * SHARD.spin);
+    addImpactSound(body, 'porcelain');
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(sh.faces.positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(sh.faces.normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(sh.faces.uvs, 2));
+    const matl = vaseMatls[rec.look].clone();
+    matl.transparent = true; matl.side = THREE.DoubleSide;
+    const mesh = new THREE.Mesh(geo, matl);
+    mesh.scale.setScalar(S); mesh.castShadow = true;
+    scene.add(mesh);
+    shards.push({ body, mesh, age: 0 });
+  }
+}
+function removeShard(s) {
+  phys.removeBody(s.body); scene.remove(s.mesh);
+  s.mesh.geometry.dispose(); s.mesh.material.dispose();   // the clone, not the shared texture
+}
+
 // Tower Bridge (#116): light Portland stone, blue steel leaves and walkways; turret and roof spikes are
 // mesh-only pyramids on box bodies
 const bridgeStoneMatls = ['#cfc5b2', '#c3b9a5', '#d8cfbd'].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true }));
@@ -1806,6 +1974,7 @@ let targetMode = 'barrels';
 const targetEl = document.getElementById('target');
 function clearTargets() {
   clearBridge();   // rope joints before the bodies they tie (#116)
+  clearVases();
   for (const b of barrels) { phys.removeBody(b.body); scene.remove(b.mesh); }
   barrels.length = 0;
   impactThrottle.reset();
@@ -1829,6 +1998,7 @@ const camCfg = {
   cones:     { r: 7.5,  ty: 1.0, tz: -6.3, plat: false, build: setupCones },
   tyres:     { r: 9,    ty: 0.8, tz: -5.7, plat: false, build: setupTyres },
   domino:    { r: 12,   ty: 0.6, tz: -5.9, plat: false, build: setupDomino },
+  vases:     { r: 6,    ty: 1.0, tz: -6, plat: false, build: setupVases },
   cylinder:  { r: 22,   ty: 3.5, tz: -6, plat: false, build: setupCylinder },
   spiraltower:     { r: 26, ty: 6,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.spiralTower(), -6) },
   frametower:      { r: 22, ty: 4,   tz: -6, plat: false, build: () => placeLayout(LAYOUTS.frameTower(), -6) },
@@ -2420,6 +2590,7 @@ function shootBall(dir, power) {
     position: { x: start.x, y: start.y, z: start.z },
     fast: fastProjectiles.has(type),
     gravityFactor: (type === 'sniper' || type === 'paintball' || isChargeType(type)) ? 0 : undefined,   // straight flight until first contact (#30, #90, #96)
+    userData: { tool: type },   // a vase reads the tool of what hits it (#127)
     angularDamping: orientProjectiles ? 0.9 : (type === 'hammer' ? 0.05 : undefined),
   });
   let speed = 18 + power * 22; // fast & flat
@@ -2822,6 +2993,7 @@ function strikeLightning() {
     phys.wake(b.body);
     const f = (1 - d / R) * 110;
     phys.applyImpulse(b.body, (Math.random() - 0.5) * f, f * 0.5, (Math.random() - 0.5) * f);
+    strikeVase(b.body, 'lightning');
   }
   spawnBolt(point);
   shake = 0.45;
@@ -2863,6 +3035,7 @@ function fireLaser() {
     if (bp.distanceTo(closest) > 1.1 * TSCALE) continue;
     phys.wake(body);
     phys.applyImpulse(body, dir.x * 60, dir.y * 60 + 12, dir.z * 60);
+    strikeVase(body, 'laser');
   }
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([origin, end]),
     new THREE.LineBasicMaterial({ color: '#ff3b6b', transparent: true, opacity: 1 }));
@@ -2896,6 +3069,7 @@ function disruptorBlast() {
     const f = (1 - dist / R) * 130;
     phys.wake(body);
     phys.applyImpulse(body, dx * f, dy * f * 0.4 + 6, dz * f);
+    strikeVase(body, 'disruptor');
   }
   const segs = 40, ringPts = [];
   for (let i = 0; i <= segs; i++) { const a = i / segs * Math.PI * 2; ringPts.push(new THREE.Vector3(point.x + Math.cos(a) * 0.6, point.y + 0.1, point.z + Math.sin(a) * 0.6)); }
@@ -3433,6 +3607,34 @@ function playPinClack(out) {
   }
   noiseHit(ac, out, t, 0.02, 'bandpass', 3000, 1.2, 0.8);
 }
+function playPorcelainClink(out) {
+  const ac = ctx(), t = ac.currentTime;
+  // thin porcelain: a short, high ring of three inharmonic partials and a tiny tick
+  const base = 2200 + Math.random() * 500;
+  for (const [ratio, amp, dec] of [[1, 0.5, 0.18], [1.62, 0.3, 0.12], [2.9, 0.2, 0.07]]) {
+    const o = ac.createOscillator();
+    o.type = 'sine'; o.frequency.value = base * ratio;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(amp, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dec);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + dec + 0.03);
+  }
+  noiseHit(ac, out, t, 0.015, 'bandpass', 5000, 1.5, 0.5);
+}
+function playPorcelainShatter() {
+  const ac = ctx(), t = ac.currentTime;
+  const g = ac.createGain(); g.gain.value = 0.9; g.connect(ac.sfxOut);
+  playPorcelainClink(g);
+  for (let i = 0; i < 8; i++) {   // the pieces landing: staggered high ticks and short rings
+    const at = t + 0.04 + i * 0.045 + Math.random() * 0.02;
+    noiseHit(ac, g, at, 0.02, 'bandpass', 3500 + Math.random() * 3000, 2, 0.35);
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 1800 + Math.random() * 2500;
+    const og = ac.createGain(); og.gain.setValueAtTime(0.18, at); og.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
+    o.connect(og).connect(g); o.start(at); o.stop(at + 0.12);
+  }
+  setTimeout(() => g.disconnect(), 800);
+}
 function playCardRustle(out) {
   const ac = ctx(), t = ac.currentTime;
   // soft flick: two or three quick, airy noise brushes
@@ -3455,6 +3657,7 @@ const IMPACT_VOICES = {
   pin: playPinClack,
   card: playCardRustle,
   rubber: playRubberThud,
+  porcelain: playPorcelainClink,
 };
 const impactGains = new Map();   // voice id → its gain node, so the throttle can cut it
 const devAudio = new URLSearchParams(location.search).get('dev') === '1' ? (window.__bsAudio = { impacts: [], hum: [] }) : null;
@@ -3600,7 +3803,7 @@ addEventListener('keydown', (e) => {
 });
 recBtn.addEventListener('click', () => { recBtn.blur(); toggleRecord(); });   // blur: a later Space (Pull) must not click the button again
 if (devAudio) window.__bsBridge = {   // ?dev=1: Golden Gate checks (#116): counts for the reset leak check, screen point of a piece to aim at
-  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
+  stats: () => ({ bodies: phys.bodyCount(), joints: phys.jointCount(), barrels: barrels.length, down: barrels.filter(b => b.down).length, shards: shards.length, scene: scene.children.length, ropes: bridge ? bridge.ropes.filter(r => !r.snapped).length : null, spans: bridge ? bridge.spans.filter(s => !s.snapped).length : null, moved: barrels.flatMap((b, i) => Math.hypot(b.body.position.x - b.home.x, b.body.position.y - b.home.y, b.body.position.z - b.home.z) > 0.2 ? [i] : []) }),
   aim: (i, dy = 0, dz = 0) => { const p = new THREE.Vector3().copy(barrels[i].body.position).add({ x: 0, y: dy, z: dz }).project(camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; },
 };
 if (devAudio) window.__bsRec = { start: startRecord, stop: stopRecord, state: () => ({ state: REC.state, bytes: REC.chunks.reduce((n, c) => n + c.size, 0) }) };   // ?dev=1: headless checks
@@ -4648,6 +4851,7 @@ function animate() {
   if (isDemolitionMode(targetMode)) updateDemolition();
   if (isBridgeMode(targetMode)) updateBridges();
   if (debris.length || dusts.length) updateDebris(dt);
+  if (vaseBoards.length || shards.length) updateVases(dt);
 
   // sync barrels + detect knocked-over
   let changed = false;
