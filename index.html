@@ -4233,13 +4233,13 @@ addEventListener('keyup', (e) => {
   if (e.key === 'Shift') quakeActive = false;
 });
 // Holding Shift = earthquake, but only once Shift was held alone for a moment: Shift+? opens help, no quake (#129).
-// animate() starts the quake when quakeShouldStart() says so.
+// animate() starts the quake when quakeShouldStart() says so. e.timeStamp: when the key was pressed, not when a busy frame let us see it.
 let shiftState = SHIFT_IDLE;
 addEventListener('keydown', (e) => {
   if (e.key === 'Shift' && (inDuel() || isTyping(e) || autoPlay)) return;   // the cases the key handler above skips
-  shiftState = shiftAfter(shiftState, e, performance.now());
+  shiftState = shiftAfter(shiftState, e, e.timeStamp);
 });
-addEventListener('keyup', (e) => { shiftState = shiftAfter(shiftState, e, performance.now()); });
+addEventListener('keyup', (e) => { shiftState = shiftAfter(shiftState, e, e.timeStamp); });
 
 // ---------- Mobile mode (#37): list sheets, the ? help panel (#129), hold buttons ----------
 const mobileQuery = matchMedia('(max-width: 900px), (pointer: coarse)');
