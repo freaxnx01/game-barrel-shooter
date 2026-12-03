@@ -37,3 +37,13 @@ test('sheetAfter_SettingsOpenAndCloseEvents_Close', () => {
 test('sheetAfter_SettingsOpenAndPickKeepOpen_StaysOpen', () => {
   assert.equal(sheetAfter('settings', 'pick-keep-open'), 'settings');
 });
+test('sheetAfter_OpenPrivacy_ShowsPrivacyFromSettingsOrClosed', () => {
+  assert.equal(sheetAfter('settings', 'open-privacy'), 'privacy');
+  assert.equal(sheetAfter(null, 'open-privacy'), 'privacy');
+});
+test('sheetAfter_PrivacyOpenAndCloseEvents_Close', () => {
+  for (const ev of ['close', 'backdrop', 'escape', 'layout-change']) assert.equal(sheetAfter('privacy', ev), null, ev);
+});
+test('sheetAfter_PrivacyThenOpenSettings_GoesBackToSettings', () => {
+  assert.equal(sheetAfter('privacy', 'open-settings'), 'settings');
+});
