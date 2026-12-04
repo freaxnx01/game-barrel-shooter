@@ -808,6 +808,7 @@ import { createCrashcatBackend } from './physics/backend-crashcat.js';
 import { nudgeOrbit, heldNudge, fitOrbitRadius, canvasNeedsResize, wheelZoomDelta } from './camera/orbit.js';
 import { touchPair, pairNudge } from './camera/gestures.js';
 import { LAYOUTS, massFor } from './targets/apk-layouts.js';
+import { fortressLayout, pyramidLayout } from './targets/stone-layouts.js';
 import { CHIMNEY, chimneyLayout, isSoot, brickFaceRects, wedgeProfile, wedgeFaces } from './targets/chimney.js';
 import { DEMO, DEMO_GRIDS, isDemolitionMode, demolitionLayout, slabLanded, debrisChunks, stepChunk, chunkScale, dustPuff, columnsToCrush } from './targets/demolition.js';
 import { TIRE, tireLaunch, rollingStep, axleTilt, shouldTip, tipSpin, leanStep, restHeight } from './weapons/tire.js';
@@ -827,6 +828,7 @@ import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, 
 import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
 import { JENGA, jengaTower, blockAxis, pushForce, isPulled, hasFallen, JENGA_DIRS, nextDir, holdSign } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
+import { catapultTarget, catapultLaunch } from './weapons/catapult.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
 import { IMPACT, createImpactThrottle } from './audio/impact-throttle.js';
 import { createMagnetoHum } from './audio/magneto-hum.js';
@@ -1192,7 +1194,7 @@ const stoneMatls = ['#a39a88', '#968d7c', '#ada393'].map(c =>
 // could break a stone building; lighter blocks keep them destructible (#22)
 const MASONRY_MASS_SCALE = 0.25;
 
-function addBlock(hx, hy, hz, matl3, mass, x, y, z, ry, rz, geo = unitBoxGeo) {
+function addBlock(hx, hy, hz, matl3, mass, x, y, z, ry, rz, geo = unitBoxGeo, material = 'masonry') {
   const S = TSCALE;
   hx *= S; hy *= S; hz *= S; x *= S; y *= S; z *= S;
   mass *= MASONRY_MASS_SCALE;
@@ -1200,7 +1202,7 @@ function addBlock(hx, hy, hz, matl3, mass, x, y, z, ry, rz, geo = unitBoxGeo) {
     shape: { kind: 'box', halfExtents: [hx, hy, hz] },
     mass,
     startAsleep: true,
-    material: 'masonry',
+    material,
     position: { x, y, z },
     quaternion: fromEulerXYZ(0, ry, rz),
     linearDamping: 0.15, angularDamping: 0.3,
@@ -1228,52 +1230,10 @@ function fromEulerXYZ(x, y, z) {
   };
 }
 
-function setupFortress() {
-  const F = 3, zC = -8, S = 2.2 * F;
-  const BL = 1.1 * F, BH = 0.5 * F, BD = 0.42 * F;
-  const courses = 4;
+function setupFortress() {   // layout in targets/stone-layouts.js; dry-stone so the walls do not hold each other in (#162)
   let mi = 0;
   const m = () => stoneMatls[mi++ % stoneMatls.length];
-  const xs = [-1.65 * F, -0.55 * F, 0.55 * F, 1.65 * F];
-  // nothing may overlap (#9) — the gate lintel spans the whole course instead of
-  // cutting into its end bricks, side-wall bricks fit between the front and back walls,
-  // and the corner towers stand clear of the wall ends
-  const sideBL = (2 * S - BD - 0.004) / 4;
-  const lintelHalf = 2 * BL;
-  for (let c = 0; c < courses; c++) {
-    const y = BH / 2 + c * (BH + 0.02);
-    // front wall (+z) with gate opening + lintel
-    for (let j = 0; j < 4; j++) {
-      const mid = j === 1 || j === 2;
-      if (mid && c < 3) continue; // gate opening
-      if (c === 2) continue;      // the lintel replaces course 2
-      addBlock(BL / 2, BH / 2, BD / 2, m(), 60, xs[j], y, zC + S, 0, 0);
-    }
-    if (c === 2) addBlock(lintelHalf, BH / 2, BD / 2, m(), 90, 0, y, zC + S, 0, 0);
-    // back, left, right walls
-    for (let j = 0; j < 4; j++) {
-      const sideZ = (j - 1.5) * sideBL;
-      addBlock(BL / 2, BH / 2, BD / 2, m(), 60, xs[j], y, zC - S, 0, 0);
-      addBlock(sideBL / 2, BH / 2, BD / 2, m(), 60, -S, y, zC + sideZ, Math.PI / 2, 0);
-      addBlock(sideBL / 2, BH / 2, BD / 2, m(), 60, S, y, zC + sideZ, Math.PI / 2, 0);
-    }
-  }
-  // battlements: cubes on wall tops, every other brick
-  const topY = courses * (BH + 0.02) + 0.45 + 0.02;
-  for (const p of [-1.65 * F, 0.55 * F]) {
-    addBlock(0.45, 0.45, 0.45, m(), 12, p, topY, zC + S, 0, 0);
-    addBlock(0.45, 0.45, 0.45, m(), 12, p, topY, zC - S, 0, 0);
-    addBlock(0.45, 0.45, 0.45, m(), 12, -S, topY, zC + p, 0, 0);
-    addBlock(0.45, 0.45, 0.45, m(), 12, S, topY, zC + p, 0, 0);
-  }
-  // corner towers
-  const T = S + BD / 2 + 1.5 + 0.002;
-  for (const [tx, tz] of [[-T, -T], [T, -T], [-T, T], [T, T]]) {
-    for (let k = 0; k < 4; k++) {
-      addBlock(1.5, 1.08, 1.5, m(), 100, tx, 1.08 + k * (2.16 + 0.02), zC + tz, 0, 0);
-    }
-    addBlock(0.78, 0.78, 0.78, m(), 30, tx, 4 * (2.16 + 0.02) + 0.78 + 0.03, zC + tz, Math.PI / 4, 0);
-  }
+  for (const b of fortressLayout()) addBlock(b.hx, b.hy, b.hz, m(), b.mass, b.x, b.y, b.z, b.ry, 0, unitBoxGeo, 'drystone');
 }
 
 function setupColosseum() {
@@ -1333,24 +1293,10 @@ function brickRowPitch(bh) {
   return bh + 0.001;
 }
 
-function setupPyramid() {
-  const b = 1.1, gap = 0.02, zC = -6, levels = 8;
-  let mi = 0; const m = () => stoneMatls[mi++ % stoneMatls.length];
-  // a single ring would rest half on the ring below and half over the hollow; a second,
-  // inner ring gives every block full support (#9)
-  const rings = 2;
-  for (let i = 0; i < levels; i++) {
-    const n = levels - i;            // blocks per side, shrinks each step
-    const y = b / 2 + i * (b + gap);
-    const half = (n - 1) / 2;
-    for (let a = 0; a < n; a++) {
-      for (let c = 0; c < n; c++) {
-        const edge = Math.min(a, c, n - 1 - a, n - 1 - c) < rings;
-        if (n > 1 && !edge) continue; // hollow ring, solid single cube on top
-        addBlock(b / 2, b / 2, b / 2, m(), 45, (a - half) * (b + gap), y, zC + (c - half) * (b + gap), 0, 0);
-      }
-    }
-  }
+function setupPyramid() {   // layout in targets/stone-layouts.js: 6 dry-stone levels (#163)
+  let mi = 0;
+  const m = () => stoneMatls[mi++ % stoneMatls.length];
+  for (const b of pyramidLayout()) addBlock(b.hx, b.hy, b.hz, m(), b.mass, b.x, b.y, b.z, b.ry, 0, unitBoxGeo, 'drystone');
 }
 
 function setupTowerGate() {
@@ -2200,9 +2146,9 @@ const camCfg = {
   barrels:   { r: 15.5, ty: 2.8, tz: -6, plat: true,  build: setupBarrels, support: true },
   woodbarrels: { r: 15.5, ty: 2.8, tz: -6, plat: true, build: setupWoodBarrels, support: true },
   cards:     { r: 15.5, ty: 2.8, tz: -6, plat: true,  build: setupCards },
-  fortress:  { r: 34,   ty: 5,   tz: -8, plat: false, build: setupFortress },
+  fortress:  { r: 28,   ty: 4,   tz: -8, plat: false, build: setupFortress },
   colosseum: { r: 34,   ty: 5,   tz: -8, plat: false, build: setupColosseum },
-  pyramid:   { r: 22,   ty: 4,   tz: -6, plat: false, build: setupPyramid },
+  pyramid:   { r: 18,   ty: 3,   tz: -6, plat: false, build: setupPyramid },
   towergate: { r: 18,   ty: 3,   tz: -6, plat: false, build: setupTowerGate },
   gate:      { r: 18,   ty: 3,   tz: -6, plat: false, build: setupGate },
   spiral:    { r: 24,   ty: 4.5, tz: -6, plat: false, build: setupSpiral },
@@ -2814,15 +2760,20 @@ function shootBall(dir, power) {
     position: { x: start.x, y: start.y, z: start.z },
     fast: fastProjectiles.has(type),
     gravityFactor: (type === 'sniper' || type === 'paintball' || isChargeType(type)) ? 0 : undefined,   // straight flight until first contact (#30, #90, #96)
+    linearDamping: type === 'catapult' ? 0 : undefined,   // a 3 s lob must not fall short (#164)
     userData: { tool: type },   // a vase reads the tool of what hits it (#127)
     angularDamping: orientProjectiles ? 0.9 : (type === 'hammer' ? 0.05 : undefined),
   });
   let speed = 18 + power * 22; // fast & flat
   let vdir = dir;
   if (type === 'catapult') {
-    // high lobbed arc
-    vdir = dir.clone().add(new THREE.Vector3(0, 0.65, 0)).normalize();
-    speed = 13 + power * 12;
+    // lands on the piece or ground point along dir; the power sets the arc height, not the range (#164)
+    catapultRay.set(camera.position, dir);
+    const hit = catapultRay.intersectObjects(barrels.map(b => b.mesh), true)[0];
+    const launch = catapultLaunch(start, catapultTarget(camera.position, dir, hit ? hit.point : null, TSCALE), power, TSCALE);
+    const v = launch.velocity;
+    speed = Math.hypot(v.x, v.y, v.z);
+    vdir = new THREE.Vector3(v.x / speed, v.y / speed, v.z / speed);
   } else if (type === 'slingshot') {
     speed = 30 + power * 15;
   } else if (type === 'f16') {
@@ -3073,6 +3024,7 @@ function shootBall(dir, power) {
     if (isChargeType(type) && !rec.exploded) chargeStick(rec, other);
     if (type === 'spear' || type === 'f16' || type === 'harpoon') rec.hit = true;
     if (type === 'football') rec.hit = true;   // the first touch ends the spiral; from then on it hops freely
+    if (type === 'catapult') rec.hit = true;   // the fit hook's flight ends here (#164)
     if (Math.abs(impactSpeed) < 1.5) return;
     if (!other) return;
     if (other.material === 'barrel') (other.userData && other.userData.wood ? playWoodKnock : playClank)(Math.abs(impactSpeed));
@@ -4333,6 +4285,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 // ---------- Aiming ----------
 const raycaster = new THREE.Raycaster();
 const sniperRay = new THREE.Raycaster();   // the sniper's aim ray from the camera along the shot direction (#36)
+const catapultRay = new THREE.Raycaster();   // the catapult's aim ray along the throw direction (#164)
 const mouseNDC = new THREE.Vector2(0, 0);
 let charging = false, chargeStart = 0;
 let harpoonLink = null, netLink = null, pulling = false;   // harpoon / heavy net tethers; hold Space to reel in
@@ -5101,12 +5054,14 @@ addEventListener('resize', () => { if (!randomMenu.hidden) placeRandomMenu(); })
 if (devAudio) window.__bsRandom = { state: () => ({ on: randomMode, vary: randomVary, settling: Boolean(randomSettle), advancing: randomAdvancing, newOnly: randomNewOnly, target: targetMode, weapon: ammoType, down: barrels.filter((b) => b.down).length, total: barrels.length, maxSpeed: piecesMaxSpeed() }) };   // ?dev=1: headless checks
 // ?dev=1&fit=1 (#142): test/harness/pair-fit.html measures which tool fits which object through this.
 // One try = aim at the standing piece nearest to the centre of the standing pieces, full power.
-// fitFlights: the thrown tool and its launch speed, until it first loses 30 % of it (landed or hit)
+// fitFlights: the thrown tool and its launch speed, until it first loses 30 % of it (landed or hit); a catapult rock until its first contact
 const fitFlights = new Map();
 const speedOf = (body) => { const v = phys.getVelocity(body); return Math.hypot(v.x, v.y, v.z); };
 function updateFitFlights() {
   for (const [b, launch] of fitFlights) {
-    if (!balls.includes(b) || b.body.position.y < -5 || speedOf(b.body) < 0.7 * launch) fitFlights.delete(b);
+    if (!balls.includes(b) || b.body.position.y < -5) { fitFlights.delete(b); continue; }
+    if (b.type === 'catapult') { if (b.hit) fitFlights.delete(b); continue; }   // a lob slows at its apex (#164)
+    if (speedOf(b.body) < 0.7 * launch) fitFlights.delete(b);
   }
 }
 if (devAudio && /[?&]fit=1\b/.test(location.search)) window.__bsFit = {

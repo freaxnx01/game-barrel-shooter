@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Catapult</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Catapult harness (#164): the game's rock (sphere r 0.4, 10 kg, 'heavy', fast, linearDamping 0, as
+     shootBall in index.html) on the real crashcat backend, launched with catapultLaunch at power 0,
+     0.5 and 1, lands within 0.5 x S m of the target (15 m and 40 m at scale 1, 50 m at scale 2).
+     Title becomes CATAPULT PASS/FAIL. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { catapultLaunch } from '../../weapons/catapult.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, R = 0.4;
+let cc;
+async function landing(start, target, power, S) {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const rock = phys.addBody({ shape: { kind: 'sphere', radius: R }, mass: 10, material: 'heavy', position: start, fast: true, linearDamping: 0 });
+  const aim = { x: target.x, y: R, z: target.z };   // the rock's centre when it touches the ground there
+  const l = catapultLaunch(start, aim, power, S);
+  phys.setVelocity(rock, l.velocity.x, l.velocity.y, l.velocity.z);
+  // the landing is the first contact (like the game's rec.hit), not a height: a rock that comes in
+  // at a slant can touch at y a little above R and roll on before it dips under R + 0.02
+  let peak = start.y, t = 0, landed = false;
+  phys.onCollide(rock, () => { landed = true; });
+  while (!landed && t < l.time + 2) { phys.step(DT); t += DT; peak = Math.max(peak, rock.position.y); }
+  const p = rock.position, err = Math.hypot(p.x - target.x, p.z - target.z);
+  phys.destroy();
+  return { err, t, peak, l };
+}
+async function main() {
+  const cases = [
+    { name: 'near-s1', start: { x: 0, y: 6.5, z: 9 }, target: { x: 0, y: 0, z: -6 }, S: 1 },
+    { name: 'far-s1', start: { x: 0, y: 13, z: 25 }, target: { x: 2, y: 0, z: -15 }, S: 1 },
+    { name: 'far-s2', start: { x: 0, y: 16, z: 20 }, target: { x: 0, y: 0, z: -30 }, S: 2 },
+  ];
+  for (const c of cases) for (const power of [0, 0.5, 1]) {
+    const r = await landing(c.start, c.target, power, c.S);
+    row(r.err < 0.5 * c.S, `${c.name}-p${power}`, `lands ${r.err.toFixed(2)} m from the target (< ${0.5 * c.S}), after ${r.t.toFixed(2)} s (solver ${r.l.time.toFixed(2)}), apex ${r.peak.toFixed(2)} (solver ${r.l.apexY.toFixed(2)})`);
+  }
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'CATAPULT PASS' : 'CATAPULT FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'CATAPULT FAIL'; });
+</script>
+</body>
+</html>

@@ -80,6 +80,16 @@ test('index_FitHook_StateReportsAToolInFlight', () => {
   assert.match(html, /speedOf\(b\.body\) < 0\.7 \* launch/);
   assert.match(html, /toolFlying: fitFlights\.size > 0,/);
 });
+// #164: a lob slows down near its apex, so a catapult rock is in flight until its first contact
+test('index_FitHook_CatapultInFlightUntilFirstContact', () => {
+  assert.match(html, /if \(b\.type === 'catapult'\) \{ if \(b\.hit\) fitFlights\.delete\(b\); continue; \}/);
+  assert.match(html, /if \(type === 'catapult'\) rec\.hit = true;/);
+});
+test('index_Catapult_SolvesTheLaunchForTheAimPoint', () => {
+  assert.match(html, /import \{ catapultTarget, catapultLaunch \} from '\.\/weapons\/catapult\.js';/);
+  assert.match(html, /const launch = catapultLaunch\(start, catapultTarget\(camera\.position, dir, hit \? hit\.point : null, TSCALE\), power, TSCALE\);/);
+  assert.match(html, /linearDamping: type === 'catapult' \? 0 : undefined,/);
+});
 test('index_FitHook_BusyCoversWellsAndBeamer', () => {
   assert.match(html, /busy: hurricanes\.length > 0 \|\| wells\.length > 0 \|\| transits\.length > 0 \|\|/);
 });
@@ -127,8 +137,8 @@ const types = [...html.matchAll(/<button data-type="([a-z0-9]+)"/g)].map((m) => 
 const measuredTools = types.filter((t) => !RANDOM.excludedWeapons.includes(t));
 const objs = PAIR_FIT_DATA.objects;
 // objects or tools the measurement left thin, each with its follow-up issue (keep empty if none)
-const THIN_OBJECTS = { fortress: '#162', pyramid: '#163' };
-const UNFIT_TOOLS = { catapult: '#164' };   // lobs far behind every object at full power
+const THIN_OBJECTS = {};
+const UNFIT_TOOLS = {};
 
 test('data_EveryObjectAndToolMeasured_RunPairFitRunForNewIds', () => {
   for (const o of modes) {

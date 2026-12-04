@@ -55,6 +55,10 @@ All notable changes to this project are documented here, following
 - Paintball colours: pick one of seven colours or 🎲 random, where every shot has a different colour; P cycles them. A paintball flies straight to the crosshair and only colours the piece it hits: almost no force, so stone stays standing, and no splash blob (#54, #82, #96)
 
 ### Changed
+- Catapult: the rock now lands where you aim (the piece under the crosshair, else the ground); the power sets how high the arc goes instead of how far, so a full-power throw no longer flies past the object (#164)
+- Fortress: built a little smaller from dry-stone blocks that slide off each other more easily, with slimmer corner towers, so more tools can bring it down (#162)
+- Pyramid: six steps instead of eight, built from dry-stone blocks that slide off each other more easily, so more tools can bring it down (#163)
+- Random mode and the contest know the new Catapult, Fortress and Pyramid: their pairs were measured again, so the Catapult is drawn like any other tool and the Fortress and Pyramid come up with more tools (#162, #163, #164)
 - Online contest: Copy next to the room code copies an invite link; opened on the other device it goes straight to 🏆 → Online with the room filled in, one tap on Join connects; on a phone a Share button sends it (#153)
 - Online contest: the board after each pair stays until both players pressed Next; a ✔ shows who is ready, and Leave on the board ends the contest (#154)
 - Online contest: the other player's half is sharper and smoother: their frames are twice as wide (up to 640 px) and come about 3 times a second, the picture quality adapts so the data stays small (#155)

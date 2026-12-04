@@ -42,4 +42,10 @@ test('contactFor_Porcelain_HardAndALittleBouncy', () => {
   assert.deepEqual(contactFor('ball', 'porcelain'), { friction: 0.4, restitution: 0.3 });
   assert.deepEqual(contactFor('heavy', 'porcelain'), { friction: 0.4, restitution: 0.1 });
 });
-test('CONTACT_PAIRS_HasThirtySixPairs', () => assert.equal(CONTACT_PAIRS.length, 36));
+test('CONTACT_PAIRS_HasFortyPairs', () => assert.equal(CONTACT_PAIRS.length, 40));
+test('contactFor_Drystone_SlipperierThanMasonry', () => {   // #162/#163: looser Fortress and Pyramid
+  assert.deepEqual(contactFor('drystone', 'drystone'), { friction: 0.15, restitution: 0.0 });
+  assert.deepEqual(contactFor('drystone', 'ground'), { friction: 0.3, restitution: 0.0 });
+  assert.deepEqual(contactFor('drystone', 'ball'), contactFor('masonry', 'ball'));
+  assert.deepEqual(contactFor('drystone', 'heavy'), contactFor('masonry', 'heavy'));
+});
