@@ -97,7 +97,7 @@ irregular bounces, mass and barrels per hit (title `FOOTBALL PASS`/`FAIL`).
 `test/harness/beamer.html` checks the Beamer: the beamed box hops above its column, falls again, the boxes above it collapse, contacts return after the transit and a reset leaves no body behind (title `BEAMER PASS`/`FAIL`).
 `test/harness/tractor.html` checks the tractor beam: a light box floats to the beam end, follows it sideways, a 100 kg box is only dragged, the box falls when let go and the reel stops at the minimum distance (title `TRACTOR PASS`/`FAIL`).
 `test/harness/gravity-well.html` checks the gravity well: boxes on a ring are drawn into the air around the centre, fall back when it ends, and a box out of reach stays put (title `GRAVITY PASS`/`FAIL`).
-`test/harness/wave.html` checks the wave: a full-height wave knocks at least 80 % of the barrel pyramid down and brings the chimney down, and a reset leaves no body behind (title `WAVE PASS`/`FAIL`).
+`test/harness/wave.html` checks the wave: a full-height wave knocks at least 17 of the 21 barrels of the pyramid down and brings the chimney down, and a reset leaves no body behind (title `WAVE PASS`/`FAIL`).
 
 ## Game Content
 
