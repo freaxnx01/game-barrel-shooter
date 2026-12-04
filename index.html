@@ -583,7 +583,7 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
       <div id="duel-net-roles" class="duel-actions"><button id="duel-net-host" type="button" class="duel-primary" data-i18n="net.host">Create a contest</button><button id="duel-net-join" type="button" data-i18n="net.join">Join a contest</button></div>
       <div id="duel-net-roombox" class="duel-net-box" hidden>
         <div id="duel-net-roomlabel" class="duel-net-label"></div>
-        <div class="duel-net-roomrow"><output id="duel-net-roomcode" class="duel-net-room" hidden></output><button id="duel-net-roomcopy" type="button" data-i18n="net.copyLink" hidden>Copy invite link</button>
+        <div class="duel-net-roomrow"><output id="duel-net-roomcode" class="duel-net-room" hidden></output><button id="duel-net-roomcopy" type="button" data-i18n="net.copyLink" hidden>Copy invite link</button><button id="duel-net-roomshare" type="button" data-i18n="net.share" hidden>Share</button>
         <input id="duel-net-roomfield" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="BBL-0000" aria-label="Room code" data-i18n-aria="net.roomField" hidden><button id="duel-net-roomjoin" type="button" class="duel-primary" data-i18n="net.roomJoin" hidden>Join</button></div>
       </div>
       <button id="duel-net-manual" type="button" data-i18n="net.manual" hidden>Connect without server</button>
@@ -5598,17 +5598,20 @@ function netRelayOpen(onEvent) {
   ONLINE.relay = openRelay({ url: RELAY_URL, game: RELAY_GAME, prefix: RELAY_PREFIX, onEvent });
   return ONLINE.relay;
 }
+// #153: the OS share sheet on phones and tablets; desktop browsers with navigator.share keep plain Copy
+function canShare() { return typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches; }
 function netShowRoomCode(code) {
   ONLINE.room = code;
   byId('duel-net-roomlabel').textContent = tr('net.roomLabel');
   byId('duel-net-roomcode').textContent = code;
   byId('duel-net-roomcopy').textContent = tr('net.copyLink');
   netShow(['duel-net-roomcode', 'duel-net-roomcopy', 'duel-net-roombox'], true);
+  byId('duel-net-roomshare').hidden = !canShare();
   netShow(['duel-net-roomfield', 'duel-net-roomjoin'], false);
 }
 function netShowRoomField() {
   byId('duel-net-roomlabel').textContent = tr('net.roomField');
-  netShow(['duel-net-roomcode', 'duel-net-roomcopy'], false);
+  netShow(['duel-net-roomcode', 'duel-net-roomcopy', 'duel-net-roomshare'], false);
   netShow(['duel-net-roomfield', 'duel-net-roomjoin', 'duel-net-roombox'], true);
 }
 
@@ -6293,6 +6296,10 @@ function netCopy(text, btn) {
   navigator.clipboard.writeText(text).then(() => { btn.textContent = '✔ ' + tr(btn.dataset.i18n); }, () => {});
 }
 byId('duel-net-roomcopy').addEventListener('click', (e) => netCopy(joinLinkFor(location.origin, location.pathname, ONLINE.room || ''), e.currentTarget));
+byId('duel-net-roomshare').addEventListener('click', () => {
+  if (!ONLINE.room) return;
+  navigator.share({ title: document.title, text: tr('net.shareText', { code: ONLINE.room }), url: joinLinkFor(location.origin, location.pathname, ONLINE.room) }).catch(() => {});
+});
 byId('duel-net-copy').addEventListener('click', (e) => netCopy(byId('duel-net-code').value, e.currentTarget));
 byId('duel-net-copylink').addEventListener('click', (e) => netCopy(joinLinkFor(location.origin, location.pathname, byId('duel-net-code').value), e.currentTarget));
 byId('duel-net-back').addEventListener('click', () => { netLeave(); duelEl.hidden = true; });

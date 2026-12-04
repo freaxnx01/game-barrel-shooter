@@ -334,3 +334,15 @@ test('indexHtml_NetGuestJoin_TakesTheNameIfStillEditable', () => {
   assert.match(linked, /ONLINE\.role = 'G';/);
   assert.match(linked, /byId\('duel-net-roomfield'\)\.value = room;/);
 });
+test('indexHtml_RoomShare_PhonesOnlyWithTheSameLink', () => {
+  assert.match(html, /<button id="duel-net-roomshare" type="button" data-i18n="net\.share" hidden>Share<\/button>/);
+  assert.match(fnBody('canShare'), /typeof navigator\.share === 'function' && matchMedia\('\(pointer: coarse\)'\)\.matches/);
+  assert.match(fnBody('netShowRoomCode'), /byId\('duel-net-roomshare'\)\.hidden = !canShare\(\);/);
+  assert.match(fnBody('netShowRoomField'), /'duel-net-roomshare'/);
+  const h = handler("byId('duel-net-roomshare').addEventListener('click'");
+  assert.match(h, /navigator\.share\(\{ title: document\.title, text: tr\('net\.shareText', \{ code: ONLINE\.room \}\), url: joinLinkFor\(location\.origin, location\.pathname, ONLINE\.room\) \}\)\.catch\(/);   // handler() stops at the first '});'
+});
+test('STRINGS_ShareKeys_EnAndDe', () => {
+  assert.deepEqual([STRINGS.en['net.share'], STRINGS.de['net.share']], ['Share', 'Teilen']);
+  assert.equal(STRINGS.de['net.shareText'], 'Mach mit bei meinem Wettkampf in Barrel Blast, Raum {code}');
+});

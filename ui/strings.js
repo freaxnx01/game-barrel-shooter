@@ -314,6 +314,8 @@ const PAIRS = {
   'net.makeAnswer': ['Make my answer', 'Meine Antwort erzeugen'],
   'net.accept': ['Connect', 'Verbinden'],
   'net.copyLink': ['Copy invite link', 'Einladungslink kopieren'],
+  'net.share': ['Share', 'Teilen'],
+  'net.shareText': ['Join my Barrel Blast contest, room {code}', 'Mach mit bei meinem Wettkampf in Barrel Blast, Raum {code}'],
   'net.connecting': ['Connecting…', 'Verbinde…'],
   'net.relayDown': ['Relay not reachable, use "Connect without server"', 'Vermittler nicht erreichbar, nutze „Ohne Server verbinden“'],
   'net.noRoom': ['No contest with this code', 'Kein Wettkampf mit diesem Code'],
