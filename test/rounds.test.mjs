@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MATCH, TEMPLATES, playableTemplates, clampCount, buildRound, playEnd, settledDestroyed, compareResults, combinationWinner,
-  createDuel, recordResult, bothDone, nextStep, standings, starterOf, formatSeconds, overdue, fallbackResult, wireResult } from '../match/rounds.js';
+  createDuel, recordResult, bothDone, nextStep, boardStep, standings, starterOf, formatSeconds, overdue, fallbackResult, wireResult } from '../match/rounds.js';
 import { parseMessage } from '../net/netcodec.js';
 import { RANDOM } from '../ui/random-mode.js';
 
@@ -136,3 +136,22 @@ test('buildRound_TemplateWithFits_Unfiltered', () => {
 test('rounds_ImportsPairFit', () => {
   assert.match(readFileSync(new URL('../match/rounds.js', import.meta.url), 'utf8'), /import \{ fits as pairFits \} from '\.\.\/ui\/pair-fit\.js';/);
 });
+
+// #154: online the board of a pair waits for both players' Next
+test('boardStep_WaitsForBothMarks_ThenNextStep', () => {
+  const pairs = [{ target: 'barrels', weapon: 'basketball' }, { target: 'cards', weapon: 'tennisball' }];
+  const r = { destroyed: true, shots: 3, ms: 9000, down: 21, total: 21 };
+  let d = createDuel({ scoring: 'shots', pairs });
+  d = recordResult(recordResult(d, 0, 0, r), 0, 1, r);
+  assert.equal(boardStep(d, 0, [false, false]), null);
+  assert.equal(boardStep(d, 0, [true, false]), null);
+  assert.equal(boardStep(d, 0, [false, true]), null);
+  assert.deepEqual(boardStep(d, 0, [true, true]), { go: 1 });
+  d = recordResult(recordResult(d, 1, 0, r), 1, 1, r);
+  assert.deepEqual(boardStep(d, 1, [true, true]), { final: true });
+});
+test('boardStep_MissingResult_NoStepEvenWithBothMarks', () => {
+  const d = recordResult(createDuel({ scoring: 'clock', pairs: [{ target: 'barrels', weapon: 'basketball' }] }), 0, 0, { destroyed: false, shots: 1, ms: 1, down: 0, total: 21 });
+  assert.equal(boardStep(d, 0, [true, true]), null);
+});
+test('MATCH_NoBoardTimer', () => assert.equal('boardMs' in MATCH, false));

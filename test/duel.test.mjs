@@ -140,7 +140,7 @@ const backticked = (block) => [...block.matchAll(/`(\| \*\*Contest[\s\S]*?\|)`|C
 
 test('STRINGS_DuelKeysFromSpec_BoardToHints_ExactTexts', () => {
   const rows = rowsBetween('duel.board', 'hint.duel.touch');
-  assert.equal(rows.length, 13);
+  assert.equal(rows.length, 12);
   for (const { key, en, de } of rows) {
     assert.equal(STRINGS.en[key], en, key);
     assert.equal(STRINGS.de[key], de, key);
@@ -276,13 +276,20 @@ test('indexHtml_OnlineTab_ReleasedNoDevGate', () => {
 });
 test('indexHtml_Frames_SentWhileIPlayAndShortlyAfter', () => {
   const online = fnBody('updateOnline');
-  assert.match(online, /if \(\(duelPlaying\(\) \|\| now < DUEL\.framesUntil\) && frameDue\(now, DUEL\.frameAt, FRAME_MS\) && !DUEL\.frameBusy\) sendFrame\(now\);/);
-  assert.match(fnBody('sendFrame'), /captureCanvas\(FRAME_W, /);
-  assert.match(fnBody('sendFrame'), /toDataURL\('image\/jpeg', 0\.6\)/);   // toBlob waits for idle time: ~1.2 s per frame in the live check
-  assert.match(fnBody('onlineTurnDone'), /DUEL\.framesUntil = performance\.now\(\) \+ FRAME_TAIL_MS;/);
-  const send = fnBody('sendJpeg');
-  assert.match(send, /buf\.byteLength > FRAME_MAX/);
-  assert.match(send, /sendPose\(oppPeer\(\), buf\)/);
+  assert.match(online, /if \(\(duelPlaying\(\) \|\| now < DUEL\.framesUntil\) && frameDue\(now, DUEL\.frameAt, FRAME\.ms\) && !DUEL\.frameBusy\) sendFrame\(now\);/);
+  const send = fnBody('sendFrame');
+  assert.match(send, /captureCanvas\(FRAME\.w, /);
+  assert.match(send, /toDataURL\('image\/jpeg', DUEL\.frameQ\)/);   // toBlob waits for idle time: ~1.2 s per frame in the #122 live check
+  assert.match(send, /DUEL\.frameQ = nextFrameQuality\(DUEL\.frameQ, buf\.byteLength\);/);
+  assert.match(fnBody('onlineTurnDone'), /DUEL\.framesUntil = performance\.now\(\) \+ FRAME\.tailMs;/);
+  const jpeg = fnBody('sendJpeg');
+  assert.match(jpeg, /buf\.byteLength > FRAME_MAX/);
+  assert.match(jpeg, /sendPose\(oppPeer\(\), buf\)/);
+  assert.ok(!/FRAME_MS|FRAME_W\b|FRAME_TAIL_MS/.test(html), 'the old constants are gone');
+});
+test('indexHtml_FrameStats_CountedPerContest', () => {
+  assert.match(fnBody('startOnlineDuel'), /frameQ: FRAME\.q, frameStats: \{ tx: 0, txBytes: 0, encMs: 0, rx: 0, rxBytes: 0 \}/);
+  assert.match(fnBody('onFrame'), /DUEL\.frameStats\.rx\+\+; DUEL\.frameStats\.rxBytes \+= buf\.byteLength;/);
 });
 test('indexHtml_OnFrame_OnlyJpegFromTheOtherPlayerOldUrlRevoked', () => {
   const body = fnBody('onFrame');
@@ -311,4 +318,76 @@ test('indexHtml_PaintFinal_LeftBeforeAnyPair_NoteIsTheTitle', () => {
   assert.match(body, /const none = !DUEL\.duel\.results\.some\(\(row\) => row\.every\(Boolean\)\);/);
   assert.match(body, /DUEL\.note && none \? DUEL\.note : st\.winner === null \? tr\('duel\.draw'\)/);
   assert.match(body, /byId\('duel-final-note'\)\.hidden = !DUEL\.note \|\| none;/);
+});
+
+// #153: the room code's Copy copies an invite link; the link opens Online → Join with the room filled in
+test('indexHtml_RoomCopy_CopiesTheInviteLink', () => {
+  assert.match(html, /<button id="duel-net-roomcopy" type="button" data-i18n="net\.copyLink" hidden>/);
+  assert.match(html, /byId\('duel-net-roomcopy'\)\.addEventListener\('click', \(e\) => netCopy\(joinLinkFor\(location\.origin, location\.pathname, ONLINE\.room \|\| ''\), e\.currentTarget\)\);/);
+  assert.match(fnBody('netCopy'), /tr\(btn\.dataset\.i18n\)/);
+});
+test('indexHtml_JoinLink_RoomFirstThenManualNoAutoConnect', () => {
+  const body = fnBody('openJoinLink');
+  assert.match(body, /const linked = readJoinHash\(location\.hash\);/);
+  assert.match(body, /if \(inDuel\(\) \|\| JG\.active \|\| ONLINE\.role\) return;/);
+  assert.ok(body.indexOf('normalizeRoom(linked, RELAY_PREFIX)') < body.indexOf('netGuestManual()'));
+  assert.ok(!/netRelayOpen|netGuestJoin/.test(body + fnBody('netGuestLinked')), 'the link alone never connects');
+  assert.match(html, /addEventListener\('hashchange', openJoinLink\);/);
+  assert.ok(!/location\.(href|search)[^;]*joinLinkFor|joinLinkFor\([^)]*location\.(href|search)/.test(html));
+});
+test('indexHtml_NetGuestJoin_TakesTheNameIfStillEditable', () => {
+  assert.match(fnBody('netGuestJoin'), /if \(!byId\('duel-net-name'\)\.disabled\) netTakeName\(\);/);
+  const linked = fnBody('netGuestLinked');
+  assert.match(linked, /ONLINE\.role = 'G';/);
+  assert.match(linked, /byId\('duel-net-roomfield'\)\.value = room;/);
+});
+test('indexHtml_RoomShare_PhonesOnlyWithTheSameLink', () => {
+  assert.match(html, /<button id="duel-net-roomshare" type="button" data-i18n="net\.share" hidden>Share<\/button>/);
+  assert.match(fnBody('canShare'), /typeof navigator\.share === 'function' && matchMedia\('\(pointer: coarse\)'\)\.matches/);
+  assert.match(fnBody('netShowRoomCode'), /byId\('duel-net-roomshare'\)\.hidden = !canShare\(\);/);
+  assert.match(fnBody('netShowRoomField'), /'duel-net-roomshare'/);
+  const h = handler("byId('duel-net-roomshare').addEventListener('click'");
+  assert.match(h, /navigator\.share\(\{ title: document\.title, text: tr\('net\.shareText', \{ code: ONLINE\.room \}\), url: joinLinkFor\(location\.origin, location\.pathname, ONLINE\.room\) \}\)\.catch\(/);   // handler() stops at the first '});'
+});
+test('STRINGS_ShareKeys_EnAndDe', () => {
+  assert.deepEqual([STRINGS.en['net.share'], STRINGS.de['net.share']], ['Share', 'Teilen']);
+  assert.equal(STRINGS.de['net.shareText'], 'Mach mit bei meinem Wettkampf in Barrel Blast, Raum {code}');
+});
+
+// #154: online the board waits until both pressed Next; ✔ per player; Leave on the board
+test('indexHtml_CheckStep_ShowsTheBoardNoTimer', () => {
+  const body = fnBody('checkStep');
+  assert.match(body, /showBoard\(\);/);
+  assert.ok(!/duelLater|boardMs|hostGo|showFinal/.test(body), body);
+  assert.ok(!html.includes('function countNextIn('));
+  assert.ok(!html.includes("'duel.nextIn'"));
+});
+test('indexHtml_Next_LocalOneButtonOnlineMarks', () => {
+  assert.match(html, /byId\('duel-board-next'\)\.addEventListener\('click', blurAfter\(\(\) => \(DUEL\.online \? onlineNext\(\) : nextCombination\(\)\)\)\);/);
+  const mine = fnBody('onlineNext');
+  assert.match(mine, /DUEL\.nextMarks\[DUEL\.me\] = true;/);
+  assert.match(mine, /netSend\(\{ type: 'next', k: DUEL\.k \}\);/);
+  assert.match(mine, /advanceBoard\(\);/);
+  const theirs = fnBody('onNext');
+  assert.match(theirs, /!DUEL\.online \|\| !DUEL\.active \|\| m\.k !== DUEL\.k/);
+  assert.match(theirs, /DUEL\.nextMarks\[1 - DUEL\.me\] = true;/);
+  assert.match(fnBody('netHostMessage'), /msg\.type === 'next'\) \{ onNext\(msg\); return; \}/);
+  assert.match(fnBody('netGuestMessage'), /msg\.type === 'next'\) \{ onNext\(msg\); return; \}/);
+});
+test('indexHtml_AdvanceBoard_FinalOnBothGoOnlyFromTheHost', () => {
+  const body = fnBody('advanceBoard');
+  assert.match(body, /const step = boardStep\(DUEL\.duel, DUEL\.k, DUEL\.nextMarks\);/);
+  assert.match(body, /if \(step\.final\) \{ showFinal\(''\); return; \}/);
+  assert.match(body, /if \(ONLINE\.role === 'H'\) hostGo\(step\.go\);/);
+  assert.match(fnBody('onGo'), /nextMarks: \[false, false\]/);
+  assert.match(fnBody('startOnlineDuel'), /nextMarks: \[false, false\]/);
+});
+test('indexHtml_PaintBoard_TicksWaitAndLeaveOnlineOnly', () => {
+  const body = fnBody('paintBoard');
+  assert.match(body, /DUEL\.online && DUEL\.nextMarks\[p\] \? ' ✔' : ''/);
+  assert.match(body, /tr\('net\.waitOpp', \{ name: playerName\(1 - DUEL\.me\) \}\)/);
+  assert.match(body, /byId\('duel-board-leave'\)\.hidden = !DUEL\.online;/);
+  assert.match(body, /byId\('duel-board-next'\)\.disabled = DUEL\.online && DUEL\.nextMarks\[DUEL\.me\];/);
+  assert.match(html, /<button id="duel-board-leave" type="button" data-i18n="net\.leave" hidden>Leave<\/button>/);
+  assert.match(html, /byId\('duel-board-leave'\)\.addEventListener\('click', blurAfter\(\(\) => \{ duelConfirmEl\.hidden = false; \}\)\);/);
 });

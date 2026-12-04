@@ -8,7 +8,6 @@ export const MATCH = Object.freeze({
   shotLimit: 15,        // 'shots': the turn ends here once the pieces had settleMs to fall
   timeLimitMs: 120000,  // both scorings
   settleMs: 3000, countdownMs: 3000,
-  boardMs: 4000,        // online: the combination board before the next one starts
   graceMs: 10000,       // online: how long the host waits past the limit for a missing result
 });
 export const SCORINGS = Object.freeze(['shots', 'clock']);
@@ -96,6 +95,10 @@ export function bothDone(duel, k) {
 export function nextStep(duel, k) {
   if (!bothDone(duel, k)) return null;
   return k + 1 < duel.pairs.length ? { go: k + 1 } : { final: true };
+}
+// online (#154): the board of pair k waits for both players; marks[p] = player p pressed Next there
+export function boardStep(duel, k, marks) {
+  return marks[0] && marks[1] ? nextStep(duel, k) : null;
 }
 
 // online: the host gives up waiting for a result this long after `go`

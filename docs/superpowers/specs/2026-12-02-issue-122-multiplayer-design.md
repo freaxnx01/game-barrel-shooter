@@ -205,6 +205,7 @@ The left half is my live game. The right half (bottom in portrait) is the oppone
   channel. On arrival it goes through `isJpegFrame(buf)`: an ArrayBuffer of 4–48 000 bytes that
   starts with `FF D8 FF`. Then it becomes `<img src=blob:…>`, and the previous object URL is
   revoked. A lost or late frame is just skipped. That is about 40 KB/s in each direction.
+  Since #155: up to 640 px, every 300 ms, adaptive JPEG quality 0.4–0.75 near 18 KB a frame (docs/superpowers/specs/2026-12-04-issue-155-sharper-frames-design.md).
 - **Without frames** (old browser, `toBlob` missing, nothing arriving) the panel shows the
   numbers over a dimmed card. The duel itself never depends on frames.
 
@@ -489,7 +490,6 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `duel.board` | Pair {k} / {n} | Paar {k} / {n} |
 | `duel.points` | Points | Punkte |
 | `duel.nextBtn` | Next | Weiter |
-| `duel.nextIn` | Next in {s} s | Weiter in {s} s |
 | `duel.wins` | 🏆 {name} wins! | 🏆 {name} gewinnt! |
 | `duel.draw` | Draw! | Unentschieden! |
 | `duel.totals` | Tries · time | Versuche · Zeit |
@@ -503,7 +503,7 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `net.dice` | Roll a random name | Zufälligen Namen würfeln |
 | `net.host` | Create a contest | Wettkampf erstellen |
 | `net.join` | Join a contest | Wettkampf beitreten |
-| `net.roomLabel` | Room code, tell it to the other player | Raumcode, sag ihn Deinem Mitspieler |
+| `net.roomLabel` | Room code: tell it to the other player or send the link | Raumcode: sag ihn Deinem Mitspieler oder schick den Link |
 | `net.roomField` | Room code | Raumcode |
 | `net.roomJoin` | Join | Beitreten |
 | `net.copy` | Copy | Kopieren |
@@ -514,6 +514,8 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `net.makeAnswer` | Make my answer | Meine Antwort erzeugen |
 | `net.accept` | Connect | Verbinden |
 | `net.copyLink` | Copy invite link | Einladungslink kopieren |
+| `net.share` | Share | Teilen |
+| `net.shareText` | Join my Barrel Blast contest, room {code} | Mach mit bei meinem Wettkampf in Barrel Blast, Raum {code} |
 | `net.connecting` | Connecting… | Verbinde… |
 | `net.relayDown` | Relay not reachable, use "Connect without server" | Vermittler nicht erreichbar, nutze „Ohne Server verbinden" |
 | `net.noRoom` | No contest with this code | Kein Wettkampf mit diesem Code |
@@ -551,7 +553,7 @@ Phase 2 (Task 4):
 
 Phase 4 (Task 8):
 
-- README, the Contest row: append ` *Online:* 🏆 → Online → Create a contest gives a room code (BBL-1234) to type on the other device; "Connect without server" swaps codes by hand. Your half is left (top on a phone); the other half shows the other player's screen live (about 2 frames a second) with their tries, pieces down and time.`
+- README, the Contest row: append ` *Online:* 🏆 → Online → Create a contest gives a room code (BBL-1234) to type on the other device, or an invite link that opens it there; "Connect without server" swaps codes by hand. Your half is left (top on a phone); the other half shows the other player's screen live (about 3 frames a second) with their tries, pieces down and time.`
 - Add a section `## Contest online: how it connects`: the relay `relay.freaxnx01.ch` only passes connection codes; game traffic goes directly between the devices (WebRTC, Google STUN); see `docs/adr/0001-signaling-relay.md`.
 - CHANGELOG: `- Online contest: two devices connect with a room code (or codes by hand); each plays the same pair in their half while the other half shows the other player's screen and progress live (#122)`
 
