@@ -1,6 +1,7 @@
 // Duel rules (#122): combinations, turn end, result order, points, standings. Pure: no DOM, no THREE.
 // Spec: docs/superpowers/specs/2026-12-02-issue-122-multiplayer-design.md
 import { nextPair, isDestroyed } from '../ui/random-mode.js';
+import { fits as pairFits } from '../ui/pair-fit.js';
 
 export const MATCH = Object.freeze({
   minPairs: 5, maxPairs: 10, defaultCount: 7,
@@ -31,18 +32,19 @@ export function clampCount(n) {
   return Math.min(MATCH.maxPairs, Math.max(MATCH.minPairs, n));
 }
 
-// source: a template id or 'random' (pairs follow #115: no target or weapon twice in a row)
-export function buildRound({ source, count, targets, weapons, rng }) {
-  if (source === 'random') return randomPairs(clampCount(count), targets, weapons, rng);
+// source: a template id or 'random' (pairs follow #115: no target or weapon twice in a row).
+// #142: random pairs only fit (ui/pair-fit.js); templates are checked by test/pair-fit.test.mjs
+export function buildRound({ source, count, targets, weapons, rng, fits = pairFits }) {
+  if (source === 'random') return randomPairs(clampCount(count), targets, weapons, rng, fits);
   const tpl = TEMPLATES.find((x) => x.id === source);
   if (!tpl) throw new Error('duel: unknown combinations ' + source);
   return tpl.pairs.map(([target, weapon]) => ({ target, weapon }));
 }
 
-function randomPairs(count, targets, weapons, rng) {
+function randomPairs(count, targets, weapons, rng, fits) {
   const pairs = [];
   let last;
-  for (let i = 0; i < count; i++) { last = nextPair({ targets, weapons, last, rng }); pairs.push(last); }
+  for (let i = 0; i < count; i++) { last = nextPair({ targets, weapons, last, rng, fits }); pairs.push(last); }
   return pairs;
 }
 

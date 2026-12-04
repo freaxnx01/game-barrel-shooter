@@ -791,6 +791,7 @@ import { SHIFT_IDLE, shiftAfter, quakeShouldStart } from './ui/quake-key.js';
 import { MAX_SECONDS, pickRecordFormat, recordFileName, recordBitrate, recordKeyAction, recordNext, recordElapsed, formatClock } from './ui/record.js';
 import { visibleActions, CUT_KEY, shownNumbers, numberRowShown } from './ui/actions.js';
 import { RANDOM, nextPair, weaponPool, isDestroyed, manualPickEnds, startSettle, settleStep, standingMaxSpeed, objectPool, hasNewObjects, loadNewOnly, saveNewOnly } from './ui/random-mode.js';
+import { fits as pairFits } from './ui/pair-fit.js';
 import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon, groupWeapons, groupState, canHideGroup, hideGroup, showGroup, selectionAfter, loadHidden, saveHidden } from './ui/weapon-visibility.js';
 import { STORAGE_KEYS, TARGETS_ADDED, WEAPONS_ADDED, todayIso, isNew, withSeen, loadSeen, saveSeen } from './ui/whats-new.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
@@ -4896,7 +4897,8 @@ autoPlayEl.addEventListener('click', () => {
 // by themselves. 🎲 opens a menu (#136): both sides random, only the tool or only the object. A manual
 // pick of the random side ends the mode, of the fixed side it changes what stays fixed (randomManualPick).
 // The picks made here go through selectTarget/setAmmo directly. #135: at 90 % the collapse settles
-// first (settleStep), then the banner. #137: New objects only cuts the target pool.
+// first (settleStep), then the banner. #137: New objects only cuts the target pool. #142: only pairs
+// that fit (ui/pair-fit.js).
 let randomMode = false, randomVary = 'both', randomAdvancing = false, randomSettle = null, randomTimer = 0, randomMsgTimer = 0;
 let randomNewOnly = loadNewOnly(safeStorage());
 const randomBtn = document.getElementById('mob-random');
@@ -4922,7 +4924,7 @@ function nextRandomPair() {
   randomSettle = null;
   const last = { target: targetMode, weapon: ammoType };
   const targets = objectPool(shownTargets(), { newOnly: randomNewOnly, today: todayIso(), added: TARGETS_ADDED });
-  const pair = nextPair({ targets, weapons: weaponPool(allWeapons(), shownWeapons()), last, rng: Math.random, vary: randomVary });
+  const pair = nextPair({ targets, weapons: weaponPool(allWeapons(), shownWeapons()), last, rng: Math.random, vary: randomVary, fits: pairFits });
   setAmmo(pair.weapon);
   selectTarget(pair.target);
   if (pair.target === 'jenga') { jengaShoot = true; syncJengaToggle(); }   // the random weapon, not push mode

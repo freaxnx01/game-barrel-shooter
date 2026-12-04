@@ -2,6 +2,7 @@
 // Spec: docs/superpowers/specs/2026-12-03-issue-142-pair-fit-design.md
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { FIT, runTries, meanTries, isMeasured, fits, fittingTools, fittingObjects } from '../ui/pair-fit.js';
 import { PAIR_FIT_DATA } from '../ui/pair-fit-data.js';
 
@@ -39,4 +40,13 @@ test('PAIR_FIT_DATA_Shape_EveryRunANonZeroInteger', () => {
       for (const r of runs) assert.ok(Number.isInteger(r) && r !== 0, `${o}+${t}: ${r}`);
     }
   }
+});
+
+// ---- wiring in index.html (text checks, like test/whats-new.test.mjs) ----
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+test('index_ImportsFits', () => {
+  assert.match(html, /import \{ fits as pairFits \} from '\.\/ui\/pair-fit\.js';/);
+});
+test('index_NextRandomPair_PassesFits', () => {
+  assert.match(html, /function nextRandomPair\(\) \{[\s\S]*?nextPair\(\{[^}]*fits: pairFits[^}]*\}\)/);
 });
