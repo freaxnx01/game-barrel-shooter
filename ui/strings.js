@@ -67,6 +67,7 @@ const PAIRS = {
   'weapon.beamer': ['Beamer', 'Beamer'],
   'weapon.tractor': ['Tractor beam', 'Traktorstrahl'],
   'weapon.gravity': ['Gravity well', 'Schwerkraft-Anomalie'],
+  'weapon.wave': ['Wave', 'Welle'],
   // targets: target.<data-mode>
   'target.barrels': ['Barrels', 'Fässer'],
   'target.woodbarrels': ['Wooden Barrels', 'Holzfässer'],
@@ -129,6 +130,7 @@ const PAIRS = {
   'help.in.pinch': ['Pinch', 'Spreizen'],
   'help.in.holdBlockTouch': ['Hold a block', 'Klotz halten'],
   'help.in.tapSpot': ['Tap a spot', 'Eine Stelle antippen'],
+  'help.in.holdSpot': ['Hold a spot', 'Eine Stelle halten'],
   'help.in.tapPiece': ['Tap a piece', 'Ein Teil antippen'],
   'help.in.holdPieceTouch': ['Hold a piece', 'Teil halten'],
   'help.tx.aim': ['Aim: the tool flies toward the cursor', 'Zielen: das Werkzeug fliegt zum Mauszeiger'],
@@ -149,6 +151,7 @@ const PAIRS = {
   'help.tx.tractor': ['Tractor beam: lift or carry the piece, Space draws it in, let go to drop it', 'Traktorstrahl: das Teil heben oder tragen, Leertaste zieht es heran, loslassen lässt es fallen'],
   'help.tx.tractorTouch': ['Tractor beam: carry the piece, Pull draws it in, let go to drop it', 'Traktorstrahl: das Teil tragen, Ziehen holt es heran, loslassen lässt es fallen'],
   'help.tx.gravity': ['Gravity well: a vortex draws every piece nearby together for a few seconds, then drops them', 'Schwerkraft-Anomalie: ein Wirbel zieht ein paar Sekunden alle Teile in der Nähe zusammen und lässt sie dann fallen'],
+  'help.tx.wave': ['Wave: a wall of water rolls in from the side you click, breaks over the object and sweeps the pieces away; hold longer for a higher wave', 'Welle: eine Wasserwand rollt von der angeklickten Seite heran, bricht über dem Objekt und spült die Teile weg; länger halten macht sie höher'],
   'help.tx.random': ['Random mode menu: both random, random tool or random object (option: new objects only), Next pair skips one; the next pair at 90 % down, once everything is still; only pairs that fit', 'Zufallsmodus-Menü: beides zufällig, nur Werkzeug oder nur Objekt zufällig (Schalter: nur neue Objekte), Nächstes Paar überspringt eines; das nächste Paar bei 90 % umgefallen, sobald alles ruhig ist; nur Paare, die passen'],
   'help.tx.contest': ['Contest for two: the same object and tool, 5–10 pairs, on one device or online (room code)', 'Wettkampf zu zweit: gleiches Objekt und gleiches Werkzeug, 5–10 Paare, auf einem Gerät oder online (Raumcode)'],
   'help.tx.auto': ['The game plays by itself', 'Das Spiel spielt selbst'],

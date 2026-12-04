@@ -31,6 +31,7 @@ const DESK = [
     lit(',', 'help.tx.beamer'),
     gesture('help.in.holdPiece', 'help.tx.tractor'),
     lit('.', 'help.tx.gravity'),
+    lit('-', 'help.tx.wave'),
   ]),
   group('modes', [
     lit('🎲', 'help.tx.random'),
@@ -62,6 +63,7 @@ const TOUCH = [
     gesture('help.in.tapPiece', 'help.tx.beamer'),
     gesture('help.in.holdPieceTouch', 'help.tx.tractorTouch'),
     gesture('help.in.tapSpot', 'help.tx.gravity'),
+    gesture('help.in.holdSpot', 'help.tx.wave'),
   ]),
   group('modes', [
     lit('🎲', 'help.tx.random'),
