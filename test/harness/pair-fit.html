@@ -37,7 +37,13 @@
        on light objects (frame-locked waits for the 60 Hz display); heavy ones are bound by crashcat.
      Calibration (--calibrate --workers 3, 2026-12-04): barrels 208 fps, goldengate 128, chimney 10.5
        game frames per second; 15.5 s per pair with page start -> 1044 pairs 4.5 h on one worker,
-       1.5 h with 3 (under the 2 h limit, so the full run went ahead). -->
+       1.5 h with 3 (under the 2 h limit, so the full run went ahead).
+     Full run (2026-12-04, 3 workers, 2 GB cap each, foreground slices with --max-minutes): 1044
+       pairs, 352 pages, 141 pairs in stage 2, 371 stopped early in stage 1; 170 min wall (7.2 h of
+       page time). The extrapolation was low: the heavy objects (Tyre wall, Chimney, Double gate,
+       Frame hall) run at 3-15 game frames per second once their pieces are awake, the Laser and the
+       Spyglass slow every object down (shattered pieces), and stage 2 on heavy objects took 3-10 min
+       per pair. 526 of 1044 pairs fit. -->
 <pre id="out">running…</pre>
 <iframe id="game" width="1280" height="720"></iframe>
 <script type="module">

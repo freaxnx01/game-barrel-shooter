@@ -16,7 +16,8 @@ A worker is `systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 pytho
 one headless Chromium, one page (test/harness/pair-fit.html), one object x a chunk of tools, the
 results as one JSON line on stdout. Exit 137 = the cap was hit: fewer --workers, never a higher cap.
 Resumable: the results are saved after every page and pairs already done are skipped (--redo
-measures the selected pairs again).
+measures the selected pairs again); --max-minutes N starts no new page after N minutes, so a long
+measurement can run in foreground slices of a few minutes each.
 """
 import argparse, asyncio, datetime, json, os, re, subprocess, sys, time
 from pathlib import Path
@@ -130,6 +131,7 @@ async def measure(a, data, objects, tools):
 
         async def worker():
             while not jobs.empty():
+                if a.max_minutes and time.time() - started > a.max_minutes * 60: return   # no new page; rerun to resume
                 o, chunk = jobs.get_nowait()
                 res, real_s = await run_page(a, o, chunk, runs, cap)
                 for t in chunk:
@@ -188,7 +190,8 @@ async def main(a):
         time.sleep(1)
         if a.equiv: await equiv(a, data); return
         wall = await measure(a, data, objects, tools)
-        print(f'done in {wall / 60:.1f} min with {a.workers} workers', flush=True)
+        left = sum(1 for o in objects for t in tools if stage_of(data['pairs'].get(o, {}).get(t)) != 'done')
+        print(f'{"done" if not left else f"stopped, {left} pairs left,"} in {wall / 60:.1f} min with {a.workers} workers', flush=True)
         data.setdefault('runsLog', []).append({'date': datetime.date.today().isoformat(), 'objects': len(objects), 'tools': len(tools),
                                                'workers': a.workers, 'wallMin': round(wall / 60, 1), 'calibrate': bool(a.calibrate)})
         save(data)
@@ -205,6 +208,7 @@ if __name__ == '__main__':
     ap.add_argument('--port', type=int, default=8795); ap.add_argument('--timeout', type=int, default=3600)
     ap.add_argument('--redo', action='store_true'); ap.add_argument('--calibrate', action='store_true')
     ap.add_argument('--equiv', action='store_true'); ap.add_argument('--no-cap', action='store_true')
+    ap.add_argument('--max-minutes', type=float, help='start no new page after this long (the run resumes on the next call)')
     ap.add_argument('--write-module', action='store_true'); ap.add_argument('--write-only', action='store_true')
     # worker mode (started by the orchestrator)
     ap.add_argument('--page', action='store_true'); ap.add_argument('--object'); ap.add_argument('--page-tools')
