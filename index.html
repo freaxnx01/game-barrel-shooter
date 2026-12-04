@@ -827,6 +827,7 @@ import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, 
 import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
 import { JENGA, jengaTower, blockAxis, pushForce, isPulled, hasFallen, JENGA_DIRS, nextDir, holdSign } from './targets/jenga.js';
 import { SNIPER, sniperSpeed, isOutOfRange, streakLength, sniperAimPoint, sniperLaunchDir } from './weapons/sniper.js';
+import { catapultTarget, catapultLaunch } from './weapons/catapult.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
 import { IMPACT, createImpactThrottle } from './audio/impact-throttle.js';
 import { createMagnetoHum } from './audio/magneto-hum.js';
@@ -2814,15 +2815,20 @@ function shootBall(dir, power) {
     position: { x: start.x, y: start.y, z: start.z },
     fast: fastProjectiles.has(type),
     gravityFactor: (type === 'sniper' || type === 'paintball' || isChargeType(type)) ? 0 : undefined,   // straight flight until first contact (#30, #90, #96)
+    linearDamping: type === 'catapult' ? 0 : undefined,   // a 3 s lob must not fall short (#164)
     userData: { tool: type },   // a vase reads the tool of what hits it (#127)
     angularDamping: orientProjectiles ? 0.9 : (type === 'hammer' ? 0.05 : undefined),
   });
   let speed = 18 + power * 22; // fast & flat
   let vdir = dir;
   if (type === 'catapult') {
-    // high lobbed arc
-    vdir = dir.clone().add(new THREE.Vector3(0, 0.65, 0)).normalize();
-    speed = 13 + power * 12;
+    // lands on the piece or ground point along dir; the power sets the arc height, not the range (#164)
+    catapultRay.set(camera.position, dir);
+    const hit = catapultRay.intersectObjects(barrels.map(b => b.mesh), true)[0];
+    const launch = catapultLaunch(start, catapultTarget(camera.position, dir, hit ? hit.point : null, TSCALE), power, TSCALE);
+    const v = launch.velocity;
+    speed = Math.hypot(v.x, v.y, v.z);
+    vdir = new THREE.Vector3(v.x / speed, v.y / speed, v.z / speed);
   } else if (type === 'slingshot') {
     speed = 30 + power * 15;
   } else if (type === 'f16') {
@@ -3073,6 +3079,7 @@ function shootBall(dir, power) {
     if (isChargeType(type) && !rec.exploded) chargeStick(rec, other);
     if (type === 'spear' || type === 'f16' || type === 'harpoon') rec.hit = true;
     if (type === 'football') rec.hit = true;   // the first touch ends the spiral; from then on it hops freely
+    if (type === 'catapult') rec.hit = true;   // the fit hook's flight ends here (#164)
     if (Math.abs(impactSpeed) < 1.5) return;
     if (!other) return;
     if (other.material === 'barrel') (other.userData && other.userData.wood ? playWoodKnock : playClank)(Math.abs(impactSpeed));
@@ -4333,6 +4340,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 // ---------- Aiming ----------
 const raycaster = new THREE.Raycaster();
 const sniperRay = new THREE.Raycaster();   // the sniper's aim ray from the camera along the shot direction (#36)
+const catapultRay = new THREE.Raycaster();   // the catapult's aim ray along the throw direction (#164)
 const mouseNDC = new THREE.Vector2(0, 0);
 let charging = false, chargeStart = 0;
 let harpoonLink = null, netLink = null, pulling = false;   // harpoon / heavy net tethers; hold Space to reel in
@@ -5101,12 +5109,14 @@ addEventListener('resize', () => { if (!randomMenu.hidden) placeRandomMenu(); })
 if (devAudio) window.__bsRandom = { state: () => ({ on: randomMode, vary: randomVary, settling: Boolean(randomSettle), advancing: randomAdvancing, newOnly: randomNewOnly, target: targetMode, weapon: ammoType, down: barrels.filter((b) => b.down).length, total: barrels.length, maxSpeed: piecesMaxSpeed() }) };   // ?dev=1: headless checks
 // ?dev=1&fit=1 (#142): test/harness/pair-fit.html measures which tool fits which object through this.
 // One try = aim at the standing piece nearest to the centre of the standing pieces, full power.
-// fitFlights: the thrown tool and its launch speed, until it first loses 30 % of it (landed or hit)
+// fitFlights: the thrown tool and its launch speed, until it first loses 30 % of it (landed or hit); a catapult rock until its first contact
 const fitFlights = new Map();
 const speedOf = (body) => { const v = phys.getVelocity(body); return Math.hypot(v.x, v.y, v.z); };
 function updateFitFlights() {
   for (const [b, launch] of fitFlights) {
-    if (!balls.includes(b) || b.body.position.y < -5 || speedOf(b.body) < 0.7 * launch) fitFlights.delete(b);
+    if (!balls.includes(b) || b.body.position.y < -5) { fitFlights.delete(b); continue; }
+    if (b.type === 'catapult') { if (b.hit) fitFlights.delete(b); continue; }   // a lob slows at its apex (#164)
+    if (speedOf(b.body) < 0.7 * launch) fitFlights.delete(b);
   }
 }
 if (devAudio && /[?&]fit=1\b/.test(location.search)) window.__bsFit = {
