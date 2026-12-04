@@ -5128,10 +5128,12 @@ if (devAudio && /[?&]fit=1\b/.test(location.search)) window.__bsFit = {
   advance(n = 1) { for (let i = 0; i < n; i++) { window.__fitClock.tick(); animate(); } },
   state() {
     const down = barrels.filter((b) => b.down).length;
+    const speedOf = (body) => { const v = phys.getVelocity(body); return Math.hypot(v.x, v.y, v.z); };
     return {
       shots, down, total: barrels.length,
       destroyed: isDestroyed({ mode: targetMode, down, total: barrels.length, towerFell: jengaOver }),
       maxSpeed: piecesMaxSpeed(),
+      toolMoving: balls.some((b) => b.body.position.y > -5 && speedOf(b.body) > 1),   // a try does not end before the throw lands
       busy: hurricanes.length > 0 || wells.length > 0 || transits.length > 0 || balls.some((b) => (b.type === 'grenade' || b.type === 'timedcharge') && !b.exploded),
     };
   },

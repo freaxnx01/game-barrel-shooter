@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FIT, runTries, meanTries, isMeasured, fits, fittingTools, fittingObjects } from '../ui/pair-fit.js';
 import { PAIR_FIT_DATA } from '../ui/pair-fit-data.js';
+import { EARLY_STOP, stopEarly, runValue } from './harness/pair-fit-rules.js';
 
 // fixture: o1+t1 easy, o1+t2 never down in 10, o1+t3 borderline that misses, o2+t1 exactly 10
 const DATA = { measured: '2026-12-04', objects: { o1: { t1: [3], t2: [-10], t3: [8, 12, -15] }, o2: { t1: [10, 10, 10], t2: [5] } } };
@@ -70,6 +71,9 @@ test('index_FitHook_FastForwardAndAdvance', () => {
   assert.match(html, /fastForward\(\) \{ fitFastForward = true; window\.__fitClock\.stopFrames\(\); \}/);
   assert.match(html, /advance\(n = 1\) \{ for \(let i = 0; i < n; i\+\+\) \{ window\.__fitClock\.tick\(\); animate\(\); \} \}/);
 });
+test('index_FitHook_StateReportsAThrownToolStillMoving', () => {
+  assert.match(html, /toolMoving: balls\.some\(\(b\) => b\.body\.position\.y > -5 && speedOf\(b\.body\) > 1\),/);
+});
 test('index_FitHook_BusyCoversWellsAndBeamer', () => {
   assert.match(html, /busy: hurricanes\.length > 0 \|\| wells\.length > 0 \|\| transits\.length > 0 \|\|/);
 });
@@ -78,4 +82,35 @@ test('index_Animate_NoRescheduleInFastForward', () => {
 });
 test('index_Animate_SkipsRenderInFitMode', () => {
   assert.match(html, /if \(fitNoRender\) scene\.updateMatrixWorld\(\);[^\n]*\n\s*else renderer\.render\(scene, camera\);/);
+});
+
+// ---- the measurement's early stop (test/harness/pair-fit-rules.js, user decision 2026-12-04) ----
+test('EARLY_STOP_Spec_ThreeTriesTenPercentJengaExempt', () => {
+  assert.deepEqual({ ...EARLY_STOP, exempt: [...EARLY_STOP.exempt] }, { afterTries: 3, belowShare: 0.1, exempt: ['jenga'] });
+});
+test('stopEarly_ThreeTriesBelowTenPercent_Stops', () => {
+  assert.equal(stopEarly({ object: 'chimney', tries: 3, share: 0 }), true);
+  assert.equal(stopEarly({ object: 'gate', tries: 3, share: 0.099 }), true);
+  assert.equal(stopEarly({ object: 'gate', tries: 7, share: 0.05 }), true);
+});
+test('stopEarly_FewerThanThreeTries_GoesOn', () => {
+  assert.equal(stopEarly({ object: 'chimney', tries: 2, share: 0 }), false);
+});
+test('stopEarly_TenPercentOrMoreDown_GoesOn', () => {
+  assert.equal(stopEarly({ object: 'chimney', tries: 3, share: 0.1 }), false);
+  assert.equal(stopEarly({ object: 'chimney', tries: 9, share: 0.5 }), false);
+});
+test('stopEarly_Jenga_NeverStops', () => {   // pulled blocks say nothing about a tower that falls at once
+  assert.equal(stopEarly({ object: 'jenga', tries: 9, share: 0 }), false);
+});
+test('runValue_Down_Tries', () => {
+  assert.equal(runValue({ destroyed: true, tries: 4, cap: 10, stopped: false }), 4);
+});
+test('runValue_NotDownAtCap_MinusTries', () => {
+  assert.equal(runValue({ destroyed: false, tries: 10, cap: 10, stopped: false }), -10);
+});
+test('runValue_StoppedEarly_CountsLikeTheWholeCap_NeverFits', () => {
+  assert.equal(runValue({ destroyed: false, tries: 3, cap: 10, stopped: true }), -10);
+  assert.equal(runValue({ destroyed: false, tries: 3, cap: 15, stopped: true }), -15);
+  assert.equal(fits('o', 't', { objects: { o: { t: [runValue({ destroyed: false, tries: 3, cap: 10, stopped: true })] } } }), false);
 });
