@@ -10,14 +10,14 @@ import { STRINGS } from '../ui/strings.js';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const fnBody = (name) => { const i = html.indexOf(`function ${name}(`); assert.ok(i >= 0, name); return html.slice(i, html.indexOf('\n}', i)); };
 
-test('weaponGroups_Powers_EndsWithGravity', () => {
+test('weaponGroups_Powers_GravityAfterTractorBeforeWave', () => {   // #152 appends the wave after it
   const powers = WEAPON_GROUPS.find((g) => g.id === 'powers').weapons;
-  assert.equal(powers.at(-1), 'gravity');
-  assert.equal(powers.at(-2), 'tractor');
+  assert.equal(powers.at(-2), 'gravity');
+  assert.equal(powers.at(-3), 'tractor');
 });
-test('indexHtml_GravityButton_LastInPowers_KeyDot', () => {
-  const m = html.match(/<button data-type="gravity">.*?<span class="nm" data-i18n="weapon.gravity">Gravity well<\/span> <span style="opacity:0.5">\.<\/span><\/button>\n  <\/div>/);
-  assert.ok(m, 'gravity button closes the Powers group with key .');
+test('indexHtml_GravityButton_BeforeTheWave_KeyDot', () => {
+  const m = html.match(/<button data-type="gravity">.*?<span class="nm" data-i18n="weapon.gravity">Gravity well<\/span> <span style="opacity:0.5">\.<\/span><\/button>\n    <button data-type="wave">/);
+  assert.ok(m, 'gravity button with key ., followed by the wave (#152)');
 });
 test('indexHtml_DotKey_PicksGravity', () => {
   assert.match(html, /if \(k === '\.'\) pickAmmo\('gravity'\);/);

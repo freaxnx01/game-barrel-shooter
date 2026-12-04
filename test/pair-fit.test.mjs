@@ -147,10 +147,10 @@ test('data_EveryObjectAndToolMeasured_RunPairFitRunForNewIds', () => {
     }
   }
 });
-test('data_PoolToolsAsOfDecember_AllMeasured', () => {   // user decision 2026-12-04: Beamer and Gravity well in, Tractor out
-  assert.ok(measuredTools.includes('beamer') && measuredTools.includes('gravity'));
+test('data_PoolToolsAsOfDecember_AllMeasured', () => {   // user decision 2026-12-04: Beamer, Gravity well and Wave (#152) in, Tractor out
+  assert.ok(measuredTools.includes('beamer') && measuredTools.includes('gravity') && measuredTools.includes('wave'));
   assert.ok(!measuredTools.includes('tractor'));
-  assert.equal(measuredTools.length, 29);
+  assert.equal(measuredTools.length, 30);
 });
 test('data_NoStaleIds', () => {
   for (const o of Object.keys(objs)) {

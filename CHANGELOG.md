@@ -7,6 +7,7 @@ All notable changes to this project are documented here, following
 ## [Unreleased]
 
 ### Added
+- Wave tool (Powers group, key -): hold to charge the height, release and a curved wall of water with a white crest rolls in from the side you clicked (from the far horizon when you click a piece), breaks over the object and sweeps the pieces away; afterwards foam and wet-looking pieces stay for a few seconds; vases shatter only when the water throws them into something (#152)
 - Random mode and the contest's random rounds only draw pairs that fit: every object and tool pair (36 x 29) was measured in a headless run with the real physics (aimed at the middle, full power), and a pair fits when the tool brings the object to 90 % down in at most 10 tries on average, so Chimney + Slingshot or Gate + Soccerball no longer come up; Next pair rolls under the same rule. Contest templates now use only fitting pairs: Stacks warm-up Wooden Barrels + Medicine ball, Cards + Soccerball, Tyre Wall + Bomb; Stone and gates Fortress + Hurricane, Colosseum + Dynamite, Pyramid + Disruptor, Gate + Wrecking ball, Tower Gate + Timed charge, Castle Gate + Bomb; Demolition Demolition Tower + Disruptor, Demolition Block + Gravity well; Frames and towers Frame Block + Tube monitor; Bridges Tower Bridge + Remote charge, Golden Gate + Dynamite, Tower Bridge + Gravity well, Golden Gate + Hurricane (#142)
 - Online Jenga for two: in the online contest lobby the host picks 🧱 Jenga; both see the same tower full screen, take turns taking one block out (push or pull, 60 s per turn), the turn passes once the tower is still again, and whoever makes it fall or runs out of time loses (#141)
 - Gravity well tool (Powers group, key .): a click sets a glowing violet vortex above the aim point that draws every piece nearby toward its centre for a few seconds, lifts them into a clump and lets them fall when it fades; works on every material, also on vases, domino tiles and bridge decks (#145)
@@ -77,6 +78,7 @@ All notable changes to this project are documented here, following
 - Brighter scene on every device: stronger sky and sun light, a lighter sky, fog and ground; shadows and barrel colours stay as they were (#40)
 
 ### Fixed
+- Online contest: the "You are done" notice no longer sits half behind the board; it hides while the board is open, which shows the same result (#166)
 - Powers tools show their own small icon in the 💥 list and the ⚙ panel instead of a ball-like dot: a bolt for Lightning, a spiral for Hurricane, a horseshoe for Magneto, a beam with a dot for Laser, a beam with pulse rings for Disruptor, a lens with crosshair for Spyglass, a sparkle column for Beamer and a cone with a box for Tractor beam; Balls and the other groups keep their dots. A future gravity well (#145) needs its own icon too, e.g. a vortex or ring (#157)
 - The harpoon now holds where it strikes a barrel instead of sinking to the barrel's centre (#78)
 - Zoom (camera pad + / −, mouse wheel) works again on Windows with display scaling (125 %, 150 %); the camera was re-fitted every frame and the zoom undone (#76)
