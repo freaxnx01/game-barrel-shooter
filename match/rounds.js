@@ -8,7 +8,6 @@ export const MATCH = Object.freeze({
   shotLimit: 15,        // 'shots': the turn ends here once the pieces had settleMs to fall
   timeLimitMs: 120000,  // both scorings
   settleMs: 3000, countdownMs: 3000,
-  boardMs: 4000,        // online: the combination board before the next one starts
   graceMs: 10000,       // online: how long the host waits past the limit for a missing result
 });
 export const SCORINGS = Object.freeze(['shots', 'clock']);

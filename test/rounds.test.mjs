@@ -154,3 +154,4 @@ test('boardStep_MissingResult_NoStepEvenWithBothMarks', () => {
   const d = recordResult(createDuel({ scoring: 'clock', pairs: [{ target: 'barrels', weapon: 'basketball' }] }), 0, 0, { destroyed: false, shots: 1, ms: 1, down: 0, total: 21 });
   assert.equal(boardStep(d, 0, [true, true]), null);
 });
+test('MATCH_NoBoardTimer', () => assert.equal('boardMs' in MATCH, false));

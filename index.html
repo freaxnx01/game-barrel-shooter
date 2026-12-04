@@ -322,7 +322,7 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
   }
   /* online (#122 phase 4): the other player's live numbers over their frames, above #game-nav */
   #duel-other-panel { position: absolute; left: 10px; right: 10px; bottom: calc(46px + var(--sa-b)); padding: 8px 12px; border-radius: 10px; background: rgba(26,22,17,0.82); border: 1px solid rgba(245,239,228,0.3); color: #f5efe4; }
-  #duel-other-panel[hidden], #duel-board-nextin[hidden], #duel-board-next[hidden] { display: none; }
+  #duel-other-panel[hidden], #duel-board-nextin[hidden], #duel-board-next[hidden], #duel-board-leave[hidden] { display: none; }
   .duel-other-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 15px; font-variant-numeric: tabular-nums; }
   #duel-other-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .duel-other-track { height: 8px; margin-top: 6px; border-radius: 4px; background: rgba(245,239,228,0.18); overflow: hidden; }
@@ -622,7 +622,7 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
     <div id="duel-board-row1" class="duel-row"><span class="duel-cup"></span><span class="duel-name"></span><span class="duel-res"></span></div>
     <div class="duel-points"><span data-i18n="duel.points">Points</span> <span id="duel-board-points"></span></div>
     <div id="duel-board-nextin" class="duel-sub" hidden></div>
-    <div class="duel-actions"><button id="duel-board-next" type="button" class="duel-primary" data-i18n="duel.nextBtn">Next</button></div>
+    <div class="duel-actions"><button id="duel-board-leave" type="button" data-i18n="net.leave" hidden>Leave</button><button id="duel-board-next" type="button" class="duel-primary" data-i18n="duel.nextBtn">Next</button></div>
   </div>
 </div>
 <div id="duel-final" class="duel-overlay" role="dialog" aria-modal="true" aria-labelledby="duel-final-title" hidden>
@@ -842,7 +842,7 @@ import { WEAPON_GROUPS, visibleWeapons, isWeaponVisible, isLocked, toggleWeapon,
 import { STORAGE_KEYS, TARGETS_ADDED, WEAPONS_ADDED, todayIso, isNew, withSeen, loadSeen, saveSeen } from './ui/whats-new.js';
 import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
-import { MATCH, playableTemplates, buildRound, playEnd, settledDestroyed, combinationWinner, createDuel, recordResult, nextStep, standings, starterOf, formatSeconds } from './match/rounds.js';
+import { MATCH, playableTemplates, buildRound, playEnd, settledDestroyed, combinationWinner, createDuel, recordResult, nextStep, boardStep, standings, starterOf, formatSeconds } from './match/rounds.js';
 // online contest (#122 phase 3): relay, WebRTC link, names (verbatim Rhyflitzer copies), our codec and lobby rules
 import { TEMPLATES, bothDone, overdue, fallbackResult, wireResult } from './match/rounds.js';
 import { frameDue } from './ui/split-layout.js';
@@ -5409,12 +5409,15 @@ function paintBoard() {
   for (const p of [0, 1]) {
     const el = byId(`duel-board-row${p}`);
     el.querySelector('.duel-cup').textContent = winner === p ? '🏆' : '';
-    el.querySelector('.duel-name').textContent = playerName(p);
+    el.querySelector('.duel-name').textContent = playerName(p) + (DUEL.online && DUEL.nextMarks[p] ? ' ✔' : '');
     el.querySelector('.duel-res').textContent = resultLine(row[p]);
   }
   byId('duel-board-points').textContent = standings(DUEL.duel).points.join(' : ');
-  byId('duel-board-next').hidden = DUEL.online;   // online, the host goes on after boardMs
-  byId('duel-board-nextin').hidden = !DUEL.online;
+  const waiting = DUEL.online && DUEL.nextMarks[DUEL.me] && !DUEL.nextMarks[1 - DUEL.me];
+  byId('duel-board-next').disabled = DUEL.online && DUEL.nextMarks[DUEL.me];
+  byId('duel-board-leave').hidden = !DUEL.online;
+  byId('duel-board-nextin').hidden = !waiting;
+  byId('duel-board-nextin').textContent = waiting ? tr('net.waitOpp', { name: playerName(1 - DUEL.me) }) : '';
 }
 function nextCombination() {
   duelBoardEl.hidden = true;
@@ -5509,7 +5512,8 @@ duelGoBtn.addEventListener('click', blurAfter(goTurn));
 byId('duel-quit').addEventListener('click', blurAfter(() => { duelConfirmEl.hidden = false; }));
 byId('duel-leave-no').addEventListener('click', () => { duelConfirmEl.hidden = true; });
 byId('duel-leave-yes').addEventListener('click', quitDuel);
-byId('duel-board-next').addEventListener('click', blurAfter(nextCombination));
+byId('duel-board-next').addEventListener('click', blurAfter(() => (DUEL.online ? onlineNext() : nextCombination())));
+byId('duel-board-leave').addEventListener('click', blurAfter(() => { duelConfirmEl.hidden = false; }));
 byId('duel-rematch').addEventListener('click', blurAfter(() => (DUEL.online ? rematchOnline() : rematchLocal())));
 byId('duel-final-leave').addEventListener('click', quitDuel);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !inDuel() && !duelEl.hidden) duelEl.hidden = true; });
@@ -5770,6 +5774,7 @@ function netHostMessage(msg) {
   if (msg.type === 'bye') { if (JG.active) { jgGone('net.left'); return; } if (DUEL.online && DUEL.active) onlineGone('net.left'); else netGuestGone('net.left'); return; }
   if (msg.type === 'jhold') { jgOnHold(msg); return; }
   if (msg.type === 'prog') { onProgress(msg); return; }
+  if (msg.type === 'next') { onNext(msg); return; }
   if (msg.type === 'done') onDone(msg);
 }
 function netHostHello(msg) {
@@ -5804,6 +5809,7 @@ function netGuestMessage(msg) {
   if (msg.type === 'jturn') { jgOnTurn(msg); return; }
   if (msg.type === 'jover') { jgShowOver(msg.loser, msg.why); return; }
   if (msg.type === 'go') { onGo(msg.k); return; }
+  if (msg.type === 'next') { onNext(msg); return; }
   if (msg.type === 'prog') { onProgress(msg); return; }
   if (msg.type === 'done') { onDone(msg); return; }
   if (msg.type === 'back') { if (JG.active) { jgEnd(); openLobby(); return; } guestBack(); }
@@ -5920,7 +5926,7 @@ function startOnlineDuel(pairs, scoring) {
   const { players } = lobbyView();
   const names = [HOST, GUEST].map((id) => players.find((p) => p.id === id)?.name || '');
   DUEL = { ...DUEL, active: true, online: true, phase: 'ready', settle: null, names, scoring, duel: createDuel({ scoring, pairs }), k: 0, player: me, me,
-    pictures: pairs.map(() => [null, null]), timers: [], note: '', oppProg: null, progAt: 0, goAt: 0, frameAt: 0, frameBusy: false, frameUrl: null, framesUntil: 0 };
+    pictures: pairs.map(() => [null, null]), timers: [], note: '', oppProg: null, progAt: 0, goAt: 0, frameAt: 0, frameBusy: false, frameUrl: null, framesUntil: 0, nextMarks: [false, false] };
   document.body.classList.add('duel');
   applySheet('close');
   for (const el of [duelEl, duelLobbyEl, duelFinalEl, duelBoardEl, duelConfirmEl, duelOtherImg]) el.hidden = true;
@@ -5941,7 +5947,7 @@ function onGo(k) {
   DUEL.timers.forEach(clearTimeout);
   DUEL.timers = [];
   duelBoardEl.hidden = true;
-  Object.assign(DUEL, { k, oppProg: null, goAt: performance.now(), progAt: 0, framesUntil: 0 });
+  Object.assign(DUEL, { k, oppProg: null, goAt: performance.now(), progAt: 0, framesUntil: 0, nextMarks: [false, false] });
   duelOtherImg.hidden = true;   // the last pair's picture goes; the new frames follow
   beginTurn(DUEL.me);
   goTurn();
@@ -6025,18 +6031,31 @@ function stopMyTurn() {
   duelCount = '';
   DUEL.phase = 'wait';
 }
-// both results in: the board for boardMs, then the host sends the next `go` (or both show the final board)
+// both results in: the board; it stays until both pressed Next (#154)
 function checkStep() {
   if (!bothDone(DUEL.duel, DUEL.k) || DUEL.phase === 'board' || DUEL.phase === 'final') return;
-  const step = nextStep(DUEL.duel, DUEL.k);
   showBoard();
-  countNextIn();
-  if (step.final) duelLater(() => showFinal(''), MATCH.boardMs);
-  else if (ONLINE.role === 'H') duelLater(() => hostGo(step.go), MATCH.boardMs);
 }
-function countNextIn() {
-  const steps = Math.round(MATCH.boardMs / 1000);
-  for (let i = 0; i < steps; i++) duelLater(() => { byId('duel-board-nextin').textContent = tr('duel.nextIn', { s: steps - i }); }, i * 1000);
+// my Next on the online board: mark, tell the other player, go on if they are ready too
+function onlineNext() {
+  if (!DUEL.online || DUEL.phase !== 'board' || DUEL.nextMarks[DUEL.me]) return;
+  DUEL.nextMarks[DUEL.me] = true;
+  netSend({ type: 'next', k: DUEL.k });
+  paintBoard();
+  advanceBoard();
+}
+// the other player's Next, for the running pair only (it may come before my board opens)
+function onNext(m) {
+  if (!DUEL.online || !DUEL.active || m.k !== DUEL.k || DUEL.phase === 'final') return;
+  DUEL.nextMarks[1 - DUEL.me] = true;
+  if (DUEL.phase === 'board') { paintBoard(); advanceBoard(); }
+}
+// both marks: the final board on both devices, or the host starts the next pair (the guest waits for `go`)
+function advanceBoard() {
+  const step = boardStep(DUEL.duel, DUEL.k, DUEL.nextMarks);
+  if (!step) return;
+  if (step.final) { showFinal(''); return; }
+  if (ONLINE.role === 'H') hostGo(step.go);
 }
 // the other half: their frames (Task 8), and over them name, pieces down, tries, time and a bar toward 90 %
 function paintOpponent() {

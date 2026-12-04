@@ -283,7 +283,6 @@ const PAIRS = {
   'duel.board': ['Pair {k} / {n}', 'Paar {k} / {n}'],
   'duel.points': ['Points', 'Punkte'],
   'duel.nextBtn': ['Next', 'Weiter'],
-  'duel.nextIn': ['Next in {s} s', 'Weiter in {s} s'],
   'duel.wins': ['🏆 {name} wins!', '🏆 {name} gewinnt!'],
   'duel.draw': ['Draw!', 'Unentschieden!'],
   'duel.totals': ['Tries · time', 'Versuche · Zeit'],

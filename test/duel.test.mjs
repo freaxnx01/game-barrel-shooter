@@ -140,7 +140,7 @@ const backticked = (block) => [...block.matchAll(/`(\| \*\*Contest[\s\S]*?\|)`|C
 
 test('STRINGS_DuelKeysFromSpec_BoardToHints_ExactTexts', () => {
   const rows = rowsBetween('duel.board', 'hint.duel.touch');
-  assert.equal(rows.length, 13);
+  assert.equal(rows.length, 12);
   for (const { key, en, de } of rows) {
     assert.equal(STRINGS.en[key], en, key);
     assert.equal(STRINGS.de[key], de, key);
@@ -345,4 +345,42 @@ test('indexHtml_RoomShare_PhonesOnlyWithTheSameLink', () => {
 test('STRINGS_ShareKeys_EnAndDe', () => {
   assert.deepEqual([STRINGS.en['net.share'], STRINGS.de['net.share']], ['Share', 'Teilen']);
   assert.equal(STRINGS.de['net.shareText'], 'Mach mit bei meinem Wettkampf in Barrel Blast, Raum {code}');
+});
+
+// #154: online the board waits until both pressed Next; ✔ per player; Leave on the board
+test('indexHtml_CheckStep_ShowsTheBoardNoTimer', () => {
+  const body = fnBody('checkStep');
+  assert.match(body, /showBoard\(\);/);
+  assert.ok(!/duelLater|boardMs|hostGo|showFinal/.test(body), body);
+  assert.ok(!html.includes('function countNextIn('));
+  assert.ok(!html.includes("'duel.nextIn'"));
+});
+test('indexHtml_Next_LocalOneButtonOnlineMarks', () => {
+  assert.match(html, /byId\('duel-board-next'\)\.addEventListener\('click', blurAfter\(\(\) => \(DUEL\.online \? onlineNext\(\) : nextCombination\(\)\)\)\);/);
+  const mine = fnBody('onlineNext');
+  assert.match(mine, /DUEL\.nextMarks\[DUEL\.me\] = true;/);
+  assert.match(mine, /netSend\(\{ type: 'next', k: DUEL\.k \}\);/);
+  assert.match(mine, /advanceBoard\(\);/);
+  const theirs = fnBody('onNext');
+  assert.match(theirs, /!DUEL\.online \|\| !DUEL\.active \|\| m\.k !== DUEL\.k/);
+  assert.match(theirs, /DUEL\.nextMarks\[1 - DUEL\.me\] = true;/);
+  assert.match(fnBody('netHostMessage'), /msg\.type === 'next'\) \{ onNext\(msg\); return; \}/);
+  assert.match(fnBody('netGuestMessage'), /msg\.type === 'next'\) \{ onNext\(msg\); return; \}/);
+});
+test('indexHtml_AdvanceBoard_FinalOnBothGoOnlyFromTheHost', () => {
+  const body = fnBody('advanceBoard');
+  assert.match(body, /const step = boardStep\(DUEL\.duel, DUEL\.k, DUEL\.nextMarks\);/);
+  assert.match(body, /if \(step\.final\) \{ showFinal\(''\); return; \}/);
+  assert.match(body, /if \(ONLINE\.role === 'H'\) hostGo\(step\.go\);/);
+  assert.match(fnBody('onGo'), /nextMarks: \[false, false\]/);
+  assert.match(fnBody('startOnlineDuel'), /nextMarks: \[false, false\]/);
+});
+test('indexHtml_PaintBoard_TicksWaitAndLeaveOnlineOnly', () => {
+  const body = fnBody('paintBoard');
+  assert.match(body, /DUEL\.online && DUEL\.nextMarks\[p\] \? ' ✔' : ''/);
+  assert.match(body, /tr\('net\.waitOpp', \{ name: playerName\(1 - DUEL\.me\) \}\)/);
+  assert.match(body, /byId\('duel-board-leave'\)\.hidden = !DUEL\.online;/);
+  assert.match(body, /byId\('duel-board-next'\)\.disabled = DUEL\.online && DUEL\.nextMarks\[DUEL\.me\];/);
+  assert.match(html, /<button id="duel-board-leave" type="button" data-i18n="net\.leave" hidden>Leave<\/button>/);
+  assert.match(html, /byId\('duel-board-leave'\)\.addEventListener\('click', blurAfter\(\(\) => \{ duelConfirmEl\.hidden = false; \}\)\);/);
 });
