@@ -50,3 +50,32 @@ test('index_ImportsFits', () => {
 test('index_NextRandomPair_PassesFits', () => {
   assert.match(html, /function nextRandomPair\(\) \{[\s\S]*?nextPair\(\{[^}]*fits: pairFits[^}]*\}\)/);
 });
+
+// ---- the dev fit mode (?dev=1&fit=1): virtual clock, fast-forward, no drawing ----
+// the first script of the page (after the charset meta, which must stay in the first 1024 bytes)
+test('index_FitClock_FirstScriptInHead_OnlyWithDevAndFit', () => {
+  const head = html.slice(html.indexOf('<meta charset="UTF-8">'), html.indexOf('<title>'));
+  assert.ok(html.indexOf('<meta charset="UTF-8">') < html.indexOf('<script'));
+  assert.match(head, /<script>[\s\S]*fit=1[\s\S]*dev=1[\s\S]*performance\.now = \(\) => v;[\s\S]*<\/script>/);
+  assert.match(head, /Date\.now = \(\) => dateStart \+ v;/);
+  assert.match(head, /window\.setTimeout = /);
+  assert.match(head, /window\.setInterval = /);
+  assert.match(head, /v \+= 1000 \/ 30;/);
+  assert.match(head, /if \(t !== lastT\) \{ lastT = t; window\.__fitClock\.tick\(\); \}/);
+});
+test('index_FitHook_DevOnly', () => {
+  assert.match(html, /if \(devAudio && \/\[\?&\]fit=1\\b\/\.test\(location\.search\)\) window\.__bsFit = \{/);
+});
+test('index_FitHook_FastForwardAndAdvance', () => {
+  assert.match(html, /fastForward\(\) \{ fitFastForward = true; window\.__fitClock\.stopFrames\(\); \}/);
+  assert.match(html, /advance\(n = 1\) \{ for \(let i = 0; i < n; i\+\+\) \{ window\.__fitClock\.tick\(\); animate\(\); \} \}/);
+});
+test('index_FitHook_BusyCoversWellsAndBeamer', () => {
+  assert.match(html, /busy: hurricanes\.length > 0 \|\| wells\.length > 0 \|\| transits\.length > 0 \|\|/);
+});
+test('index_Animate_NoRescheduleInFastForward', () => {
+  assert.match(html, /function animate\(\) \{\s*if \(!fitFastForward\) requestAnimationFrame\(animate\);/);
+});
+test('index_Animate_SkipsRenderInFitMode', () => {
+  assert.match(html, /if \(fitNoRender\) scene\.updateMatrixWorld\(\);[^\n]*\n\s*else renderer\.render\(scene, camera\);/);
+});

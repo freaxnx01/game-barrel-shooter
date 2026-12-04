@@ -4,6 +4,52 @@
 <link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+// ?dev=1&fit=1 (#142): the pair-fit harness (test/harness/pair-fit.html) runs the game on a virtual
+// clock. performance.now(), Date.now() and the page's timers (setTimeout, setInterval) follow it, so
+// throws, fuses, the hurricane, the gravity well, the beamer, the 12 s projectile cull and the
+// settle waits run in simulated time at any speed. Frame-locked: every animation frame is exactly
+// 1/30 s of game time (callbacks of one frame share its timestamp, so the clock advances once).
+// Fast-forward: __bsFit.fastForward() calls stopFrames() and __bsFit.advance(n) ticks per frame.
+if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) {
+  let v = 0, lastT = -1, framesOn = true, nextId = 1;
+  const timers = new Map();   // id -> { at, fn, args, every }
+  const raf = window.requestAnimationFrame.bind(window);
+  const dateStart = Date.now();
+  performance.now = () => v;
+  Date.now = () => dateStart + v;
+  const addTimer = (fn, ms, args, every) => {
+    const id = nextId++;
+    timers.set(id, { at: v + Math.max(0, Number(ms) || 0), fn, args, every });
+    return id;
+  };
+  window.setTimeout = (fn, ms, ...args) => addTimer(fn, ms, args, 0);
+  window.setInterval = (fn, ms, ...args) => addTimer(fn, ms, args, Math.max(1, Number(ms) || 0));
+  window.clearTimeout = window.clearInterval = (id) => { timers.delete(id); };
+  const nextDue = () => {   // the earliest due timer; ties keep the order they were set (Map order)
+    let due = null;
+    for (const [id, t] of timers) if (t.at <= v && (!due || t.at < due[1].at)) due = [id, t];
+    return due;
+  };
+  const runDue = () => {
+    for (let due = nextDue(); due; due = nextDue()) {
+      const [id, t] = due;
+      if (t.every) t.at += t.every; else timers.delete(id);
+      try { if (typeof t.fn === 'function') t.fn(...t.args); } catch (e) { reportError(e); }   // like a real timer: logged, the clock goes on
+    }
+  };
+  window.__fitClock = {
+    now: () => v,
+    tick() { v += 1000 / 30; runDue(); },
+    stopFrames() { framesOn = false; },
+  };
+  window.requestAnimationFrame = (cb) => raf((t) => {
+    if (!framesOn) return;
+    if (t !== lastT) { lastT = t; window.__fitClock.tick(); }
+    cb(v);
+  });
+}
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3b4356">
 <meta name="mobile-web-app-capable" content="yes">
@@ -5053,6 +5099,43 @@ addEventListener('pointerdown', (e) => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !randomMenu.hidden) closeRandomMenu(); });
 addEventListener('resize', () => { if (!randomMenu.hidden) placeRandomMenu(); });
 if (devAudio) window.__bsRandom = { state: () => ({ on: randomMode, vary: randomVary, settling: Boolean(randomSettle), advancing: randomAdvancing, newOnly: randomNewOnly, target: targetMode, weapon: ammoType, down: barrels.filter((b) => b.down).length, total: barrels.length, maxSpeed: piecesMaxSpeed() }) };   // ?dev=1: headless checks
+// ?dev=1&fit=1 (#142): test/harness/pair-fit.html measures which tool fits which object through this.
+// One try = aim at the standing piece nearest to the centre of the standing pieces, full power.
+if (devAudio && /[?&]fit=1\b/.test(location.search)) window.__bsFit = {
+  pick(object, tool) {
+    if (!targetEl.querySelector(`button[data-mode="${object}"]`)) throw new Error('pair-fit: unknown object ' + object);
+    if (!ammoEl.querySelector(`button[data-type="${tool}"]`)) throw new Error('pair-fit: unknown tool ' + tool);
+    stopRandomMode(); stopAutoPlay();
+    setAmmo(tool);
+    selectTarget(object);   // resets: fresh object, shots 0
+    if (object === 'jenga') { jengaShoot = true; syncJengaToggle(); }   // throw, not push, like random mode
+  },
+  aimPoint() {
+    const up = barrels.filter((b) => !b.down);
+    const pts = (up.length ? up : barrels).map((b) => new THREE.Vector3(b.body.position.x, b.body.position.y, b.body.position.z));
+    const centre = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+    return pts.reduce((best, p) => (p.distanceTo(centre) < best.distanceTo(centre) ? p : best));
+  },
+  throwAt() {
+    const p = window.__bsFit.aimPoint();
+    const ndc = p.clone().project(camera);
+    mouseNDC.set(ndc.x, ndc.y);   // Lightning, Hurricane, Laser, Disruptor, Beamer and Gravity well aim with the mouse ray
+    shootBall(p.clone().sub(camera.position).normalize(), 1);
+  },
+  boom: () => detonateRemoteCharges(),
+  render(on) { fitNoRender = !on; },
+  fastForward() { fitFastForward = true; window.__fitClock.stopFrames(); },
+  advance(n = 1) { for (let i = 0; i < n; i++) { window.__fitClock.tick(); animate(); } },
+  state() {
+    const down = barrels.filter((b) => b.down).length;
+    return {
+      shots, down, total: barrels.length,
+      destroyed: isDestroyed({ mode: targetMode, down, total: barrels.length, towerFell: jengaOver }),
+      maxSpeed: piecesMaxSpeed(),
+      busy: hurricanes.length > 0 || wells.length > 0 || transits.length > 0 || balls.some((b) => (b.type === 'grenade' || b.type === 'timedcharge') && !b.exploded),
+    };
+  },
+};
 
 // ---------- Canvas capture (#122): WebGL pixels are only readable right after the render ----------
 let captureWanted = null;
@@ -6299,8 +6382,9 @@ function placeChargeLabel(b) {
   label.position.copy(b.mesh.worldToLocal(labelWorld));
 }
 
+let fitNoRender = false, fitFastForward = false;   // ?dev=1&fit=1 (#142): __bsFit.render(false), __bsFit.fastForward()
 function animate() {
-  requestAnimationFrame(animate);
+  if (!fitFastForward) requestAnimationFrame(animate);
   resize();
   const dt = Math.min(clock.getDelta(), 1 / 30);
   const now = performance.now();
@@ -6599,7 +6683,8 @@ function animate() {
   renderer.shadowMap.needsUpdate = true;   // one shadow pass per frame, whichever render comes first (#91)
   const scoped = scopeActive();
   if (scoped) renderScope();
-  renderer.render(scene, camera);
+  if (fitNoRender) scene.updateMatrixWorld();   // raycasts (Lightning, Beamer …) still need the matrices
+  else renderer.render(scene, camera);
   if (scoped) drawScopeDisc();
   runCapture();
 }
