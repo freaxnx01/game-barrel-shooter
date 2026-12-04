@@ -3816,7 +3816,7 @@ vec3 waveAt(vec2 q) {   // the sheet: x across, y the water profile of weapons/w
 }
 `;
 function waveMaterial() {   // standard shading and fog; only the vertex stage is patched
-  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false });
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.8, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });   // one pass: half the fill of a two-sided transparent sheet
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uTime: { value: 0 }, uCurl: { value: 0.3 }, uHeight: { value: 1 }, uWidth: { value: 1 }, uS: { value: 1 }, uStretch: { value: 1 } });
     shader.vertexShader = WAVE_GLSL + shader.vertexShader

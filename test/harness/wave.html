@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Wave</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Wave harness (#152): the barrel pyramid (body spec of test/harness/barrel-support.html, S = 1) and
+     the brick chimney (body spec of test/harness/chimney.html, S = 2) on the real crashcat backend,
+     swept by the bodies-only part of updateWave in index.html (waveState, wavePush, applyForce,
+     v.y × WAVE.damping each frame) with the wave travelling along +z through the object centre, then
+     SETTLE s of settling. Checks: a full-height wave brings at least 80 % of the 21 barrels down
+     (tilted > 45° or moved > 1 m from home) (pyramid), the chimney's top course ends below 50 % of
+     its home height (chimney), the lowest wave's share as INFO for the pair fit (lowWave), and
+     clearing the pieces during a wave and rebuilding leaves the body count unchanged (reset).
+     Title becomes WAVE PASS/FAIL.
+     Measured 2026-12-04 with the spec values (start 16, speed 7, height 2.5-5, drag 6, buoyancy 1.5,
+     damping 0.96), no tuning needed: pyramid 100 % of 21 down, 0 off the world; chimney top course
+     mean y 0.95 of home 29.75, 99 % of 516 bricks down; lowWave (power 0) 90 % of the pyramid down;
+     reset 23 → 23 bodies.
+     Frame cost (index.html?dev=1&fit=1, headless Chromium, mean over the 120 game frames after the
+     throw, 1280×720): without drawing, Barrels wave 1.6 ms vs hurricane 1.7 ms, Chimney wave 69 ms vs
+     hurricane 67-82 ms (both bound by the physics of 516 bricks); with SwiftShader software drawing,
+     Chimney wave 371-373 ms vs hurricane 388-394 ms, Barrels wave 350 ms vs hurricane 230-287 ms (the
+     run-out sheet covers most of the view, which a software rasteriser pays per pixel). -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { WAVE, waveHeight, waveState, wavePush } from '../../weapons/wave.js';
+import { CHIMNEY, chimneyLayout } from '../../targets/chimney.js';
+import { massFor } from '../../targets/apk-layouts.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, ZC = -6, SETTLE = 4;
+let cc;
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  return { phys, pieces: [] };
+}
+
+// the oil-barrel pyramid of test/harness/barrel-support.html (S = 1)
+const BARREL_R = 0.45, BARREL_H = 1.1, PLAT_H = 0.5, ROWS = [6, 5, 4, 3, 2, 1];
+function buildPlatform(ctx) {
+  ctx.phys.addBody({ shape: { kind: 'box', halfExtents: [4, PLAT_H / 2, 1.5] }, mass: 0, material: 'ground', position: { x: 0, y: PLAT_H / 2, z: ZC }, isStatic: true });
+}
+function buildPyramid(ctx) {
+  const baseY = PLAT_H + BARREL_H / 2 + 0.01, gap = BARREL_R * 2.3;
+  ROWS.forEach((count, r) => {
+    const y = baseY + r * (BARREL_H + 0.02), x0 = -((count - 1) * gap) / 2;
+    for (let i = 0; i < count; i++) {
+      const home = { x: x0 + i * gap, y, z: ZC };
+      const body = ctx.phys.addBody({
+        shape: { kind: 'cylinder', radiusTop: BARREL_R * 1.05, radiusBottom: BARREL_R * 1.05, height: BARREL_H, segments: 12 },
+        mass: 8, material: 'barrel', position: home, startAsleep: true,
+      });
+      ctx.pieces.push({ home, body });
+    }
+  });
+}
+// the brick chimney of test/harness/chimney.html (S = 2)
+const MASONRY_MASS_SCALE = 0.25;
+const quatY = (ry) => ({ x: 0, y: Math.sin(ry / 2), z: 0, w: Math.cos(ry / 2) });
+function buildChimney(ctx, S) {
+  for (const b of chimneyLayout()) {
+    const home = { x: b.x * S, y: b.y * S, z: b.z * S + ZC };
+    const body = ctx.phys.addBody({
+      shape: { kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] },
+      mass: massFor(b) * MASONRY_MASS_SCALE, material: 'masonry', startAsleep: true,
+      position: home, quaternion: quatY(b.ry),
+      linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+    });
+    ctx.pieces.push({ home, body, course: b.course });
+  }
+}
+
+function pushWave(ctx, w, S) {   // the game's pushWave
+  for (const body of ctx.phys.bodies()) {
+    if (body.mass <= 0) continue;
+    const v = ctx.phys.getVelocity(body);
+    const f = wavePush(body.position, v, body.mass, w, S);
+    if (!f) continue;
+    ctx.phys.wake(body);
+    ctx.phys.applyForce(body, f.x, f.y, f.z);
+    ctx.phys.setVelocity(body, v.x, v.y * WAVE.damping, v.z);
+  }
+}
+const newWave = (power) => ({ centre: { x: 0, z: ZC }, dir: { x: 0, z: 1 }, height: waveHeight(power), age: 0 });
+function waveFrames(ctx, w, S, seconds = Infinity) {   // the game's updateWave, bodies only
+  for (let t = 0; t < seconds; t += DT) {
+    w.age += DT; Object.assign(w, waveState(w.age));
+    if (w.phase === 'done') return;
+    pushWave(ctx, w, S);
+    ctx.phys.step(DT);
+  }
+}
+function runWave(ctx, power, S) {
+  waveFrames(ctx, newWave(power), S);
+  for (let f = 0; f < SETTLE / DT; f++) ctx.phys.step(DT);
+}
+const up = (q) => 1 - 2 * (q.x * q.x + q.z * q.z);   // y of the body's up axis: cos(tilt)
+const isDown = (p) => up(p.body.quaternion) < Math.cos(Math.PI / 4) || Math.hypot(p.body.position.x - p.home.x, p.body.position.z - p.home.z) > 1;
+const shareDown = (ctx) => ctx.pieces.filter(isDown).length / ctx.pieces.length;
+
+async function checkPyramid(power, name, required) {
+  const ctx = await fresh(); buildPlatform(ctx); buildPyramid(ctx);
+  const t0 = performance.now();
+  runWave(ctx, power, 1);
+  const share = shareDown(ctx);
+  const flown = ctx.pieces.filter((p) => p.body.position.y < -5).length;
+  row(share >= 0.8, name, `${(share * 100).toFixed(0)} % of ${ctx.pieces.length} barrels down after a power ${power} wave (≥ 80 %), ${flown} off the world, ${(performance.now() - t0).toFixed(0)} ms`, required);
+  ctx.phys.destroy();
+}
+async function checkChimney() {
+  const S = 2, ctx = await fresh(); buildChimney(ctx, S);
+  const top = ctx.pieces.filter((p) => p.course === CHIMNEY.shaftCourses - 1);
+  const home = top.reduce((s, p) => s + p.home.y, 0) / top.length;
+  const t0 = performance.now();
+  runWave(ctx, 1, S);
+  const now = top.reduce((s, p) => s + p.body.position.y, 0) / top.length;
+  row(now < 0.5 * home, 'chimney', `top course mean y ${now.toFixed(2)} of home ${home.toFixed(2)} after a full wave (< 50 %), ${(shareDown(ctx) * 100).toFixed(0)} % of ${ctx.pieces.length} bricks down, ${(performance.now() - t0).toFixed(0)} ms`);
+  ctx.phys.destroy();
+}
+async function checkReset() {
+  const ctx = await fresh(); buildPlatform(ctx); buildPyramid(ctx);
+  const n0 = ctx.phys.bodyCount();
+  waveFrames(ctx, newWave(1), 1, 2.6);   // past the break: the pieces are in the water
+  for (const p of ctx.pieces) ctx.phys.removeBody(p.body);
+  ctx.pieces.length = 0;
+  buildPyramid(ctx);
+  row(ctx.phys.bodyCount() === n0, 'reset', `bodies ${n0} → ${ctx.phys.bodyCount()} after clear during a wave and rebuild`);
+  ctx.phys.destroy();
+}
+async function main() {
+  await checkPyramid(1, 'pyramid', true);
+  await checkChimney();
+  await checkPyramid(0, 'lowWave', false);   // INFO: how much the lowest wave does, for the pair fit (#142)
+  await checkReset();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'WAVE PASS' : 'WAVE FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'WAVE FAIL'; });
+</script>
+</body>
+</html>
