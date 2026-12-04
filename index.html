@@ -5101,11 +5101,20 @@ addEventListener('resize', () => { if (!randomMenu.hidden) placeRandomMenu(); })
 if (devAudio) window.__bsRandom = { state: () => ({ on: randomMode, vary: randomVary, settling: Boolean(randomSettle), advancing: randomAdvancing, newOnly: randomNewOnly, target: targetMode, weapon: ammoType, down: barrels.filter((b) => b.down).length, total: barrels.length, maxSpeed: piecesMaxSpeed() }) };   // ?dev=1: headless checks
 // ?dev=1&fit=1 (#142): test/harness/pair-fit.html measures which tool fits which object through this.
 // One try = aim at the standing piece nearest to the centre of the standing pieces, full power.
+// fitFlights: the thrown tool and its launch speed, until it first loses 30 % of it (landed or hit)
+const fitFlights = new Map();
+const speedOf = (body) => { const v = phys.getVelocity(body); return Math.hypot(v.x, v.y, v.z); };
+function updateFitFlights() {
+  for (const [b, launch] of fitFlights) {
+    if (!balls.includes(b) || b.body.position.y < -5 || speedOf(b.body) < 0.7 * launch) fitFlights.delete(b);
+  }
+}
 if (devAudio && /[?&]fit=1\b/.test(location.search)) window.__bsFit = {
   pick(object, tool) {
     if (!targetEl.querySelector(`button[data-mode="${object}"]`)) throw new Error('pair-fit: unknown object ' + object);
     if (!ammoEl.querySelector(`button[data-type="${tool}"]`)) throw new Error('pair-fit: unknown tool ' + tool);
     stopRandomMode(); stopAutoPlay();
+    fitFlights.clear();
     setAmmo(tool);
     selectTarget(object);   // resets: fresh object, shots 0
     if (object === 'jenga') { jengaShoot = true; syncJengaToggle(); }   // throw, not push, like random mode
@@ -5120,20 +5129,22 @@ if (devAudio && /[?&]fit=1\b/.test(location.search)) window.__bsFit = {
     const p = window.__bsFit.aimPoint();
     const ndc = p.clone().project(camera);
     mouseNDC.set(ndc.x, ndc.y);   // Lightning, Hurricane, Laser, Disruptor, Beamer and Gravity well aim with the mouse ray
+    const before = new Set(balls);
     shootBall(p.clone().sub(camera.position).normalize(), 1);
+    for (const b of balls) if (!before.has(b)) fitFlights.set(b, speedOf(b.body));
   },
   boom: () => detonateRemoteCharges(),
   render(on) { fitNoRender = !on; },
   fastForward() { fitFastForward = true; window.__fitClock.stopFrames(); },
   advance(n = 1) { for (let i = 0; i < n; i++) { window.__fitClock.tick(); animate(); } },
-  state() {
+  state() {   // polled every frame by the harness, which also keeps fitFlights current
+    updateFitFlights();
     const down = barrels.filter((b) => b.down).length;
-    const speedOf = (body) => { const v = phys.getVelocity(body); return Math.hypot(v.x, v.y, v.z); };
     return {
       shots, down, total: barrels.length,
       destroyed: isDestroyed({ mode: targetMode, down, total: barrels.length, towerFell: jengaOver }),
       maxSpeed: piecesMaxSpeed(),
-      toolMoving: balls.some((b) => b.body.position.y > -5 && speedOf(b.body) > 1),   // a try does not end before the throw lands
+      toolFlying: fitFlights.size > 0,   // a try does not end before the throw lands
       busy: hurricanes.length > 0 || wells.length > 0 || transits.length > 0 || balls.some((b) => (b.type === 'grenade' || b.type === 'timedcharge') && !b.exploded),
     };
   },

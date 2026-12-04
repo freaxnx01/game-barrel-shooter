@@ -19,7 +19,7 @@
      Disruptor, Beamer, Gravity well aim with the mouse ray), throw at full power; remote and cutting
      charges go off 1 s later (Boom). The try ends when the object is down, or when nothing is busy,
      no new piece went down for 0.5 s and every standing piece is slower than SETTLE.restSpeed (at
-     least 0.8 s after the throw, no thrown tool faster than 1 m/s), at the latest 6 s after the throw. A run ends at 90 % down, at the
+     least 0.8 s after the throw, the thrown tool has landed: lost 30 % of its launch speed), at the latest 6 s after the throw. A run ends at 90 % down, at the
      cap, or early (stopEarly in pair-fit-rules.js: < 10 % down after 3 tries, Jenga exempt; stored
      as -cap). After the cap the run waits 3 s more (pieces still falling count). All times are game
      time on the virtual clock.
@@ -28,7 +28,16 @@
      drive=raf (reference): the game's own requestAnimationFrame loop, one 1/30 s frame per animation
      frame; the waits poll the virtual clock.
      The stage rules (which pairs get more runs) live in pair-fit-run.py. Title PAIR-FIT PASS/FAIL,
-     results in window.__fitResults. -->
+     results in window.__fitResults.
+     Equivalence (pair-fit-run.py --equiv, 2026-12-04, 3 runs per driver, tries per run):
+       barrels+basketball  raf 8 7 9 (mean 8.0, 59 fps)  ff 8 8 9 (mean 8.3, 216 fps)
+       chimney+slingshot   raf -10 -10 -10, all stopped after 3 tries, 0 % down (9.7 fps)  ff the same (10.2 fps)
+       pyramid+cannonball  raf -10 -10 -10, stopped after 3, 6-8 % down (20 fps)  ff the same, 8-9 % (21 fps)
+       Same verdicts, mean tries within 0.3: fast-forward measures what frame-locked measures. ff gains
+       on light objects (frame-locked waits for the 60 Hz display); heavy ones are bound by crashcat.
+     Calibration (--calibrate --workers 3, 2026-12-04): barrels 208 fps, goldengate 128, chimney 10.5
+       game frames per second; 15.5 s per pair with page start -> 1044 pairs 4.5 h on one worker,
+       1.5 h with 3 (under the 2 h limit, so the full run went ahead). -->
 <pre id="out">running…</pre>
 <iframe id="game" width="1280" height="720"></iframe>
 <script type="module">
@@ -80,7 +89,7 @@ async function oneTry(tool) {
   while (simNow() - t0 < 6) {
     const s = fit.state();
     if (s.destroyed) return;
-    if (s.down !== lastDown || s.busy || s.toolMoving || s.maxSpeed >= SETTLE.restSpeed) { lastDown = s.down; quietSince = simNow(); }
+    if (s.down !== lastDown || s.busy || s.toolFlying || s.maxSpeed >= SETTLE.restSpeed) { lastDown = s.down; quietSince = simNow(); }
     else if (simNow() - t0 >= 0.8 && simNow() - quietSince >= 0.5) return;
     await nextFrame();
   }

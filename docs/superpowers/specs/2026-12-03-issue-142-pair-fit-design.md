@@ -110,8 +110,9 @@ The harness drives the real game in `index.html?dev=1&fit=1` through a dev-only 
   hurricane, a gravity well or a beamer transit lives or a firecracker / timed charge has not gone off.
 
 A try ends when the object is down, or when nothing is busy and the standing pieces are slower than
-`SETTLE.restSpeed` with no new piece down for 0.5 s (at least 0.8 s after the throw, and no thrown
-tool faster than 1 m/s: `state().toolMoving`, so a slow lob is not cut off before it lands), at the latest
+`SETTLE.restSpeed` with no new piece down for 0.5 s (at least 0.8 s after the throw, and the thrown
+tool has landed, i.e. lost 30 % of its launch speed once: `state().toolFlying`, so a slow lob is not
+cut off before it lands), at the latest
 6 s after the throw. After the last allowed try the harness waits 3 s more (pieces still falling
 count, like `MATCH.settleMs`).
 

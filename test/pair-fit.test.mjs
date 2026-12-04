@@ -71,8 +71,12 @@ test('index_FitHook_FastForwardAndAdvance', () => {
   assert.match(html, /fastForward\(\) \{ fitFastForward = true; window\.__fitClock\.stopFrames\(\); \}/);
   assert.match(html, /advance\(n = 1\) \{ for \(let i = 0; i < n; i\+\+\) \{ window\.__fitClock\.tick\(\); animate\(\); \} \}/);
 });
-test('index_FitHook_StateReportsAThrownToolStillMoving', () => {
-  assert.match(html, /toolMoving: balls\.some\(\(b\) => b\.body\.position\.y > -5 && speedOf\(b\.body\) > 1\),/);
+// a try waits for the throw to land: in flight until the tool first loses 30 % of its launch speed
+test('index_FitHook_StateReportsAToolInFlight', () => {
+  assert.match(html, /const fitFlights = new Map\(\);/);
+  assert.match(html, /if \(!before\.has\(b\)\) fitFlights\.set\(b, speedOf\(b\.body\)\);/);
+  assert.match(html, /speedOf\(b\.body\) < 0\.7 \* launch/);
+  assert.match(html, /toolFlying: fitFlights\.size > 0,/);
 });
 test('index_FitHook_BusyCoversWellsAndBeamer', () => {
   assert.match(html, /busy: hurricanes\.length > 0 \|\| wells\.length > 0 \|\| transits\.length > 0 \|\|/);
