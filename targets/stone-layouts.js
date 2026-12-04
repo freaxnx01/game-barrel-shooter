@@ -45,3 +45,26 @@ export function fortressLayout({ F = FORTRESS.F, towerHalf = FORTRESS.towerHalf,
   }
   return boxes;
 }
+
+// 6 levels of 2.2 m cubes (TSCALE 2) instead of 8: half the blocks, so a hit takes a larger share (#163).
+// A single ring would rest half on the ring below and half over the hollow; a second, inner ring gives
+// every block full support (#9).
+export const PYRAMID = Object.freeze({ levels: 6, b: 1.1, gap: 0.02, rings: 2, mass: 45 });
+
+export function pyramidLayout({ levels = PYRAMID.levels } = {}) {
+  const { b, gap, rings, mass } = PYRAMID, zC = -6;
+  const boxes = [];
+  for (let i = 0; i < levels; i++) {
+    const n = levels - i;              // blocks per side, shrinks each step
+    const y = b / 2 + i * (b + gap);
+    const half = (n - 1) / 2;
+    for (let a = 0; a < n; a++) {
+      for (let c = 0; c < n; c++) {
+        const edge = Math.min(a, c, n - 1 - a, n - 1 - c) < rings;
+        if (n > 1 && !edge) continue;  // hollow rings, a solid single cube on top
+        boxes.push({ hx: b / 2, hy: b / 2, hz: b / 2, x: (a - half) * (b + gap), y, z: zC + (c - half) * (b + gap), ry: 0, mass });
+      }
+    }
+  }
+  return boxes;
+}

@@ -808,7 +808,7 @@ import { createCrashcatBackend } from './physics/backend-crashcat.js';
 import { nudgeOrbit, heldNudge, fitOrbitRadius, canvasNeedsResize, wheelZoomDelta } from './camera/orbit.js';
 import { touchPair, pairNudge } from './camera/gestures.js';
 import { LAYOUTS, massFor } from './targets/apk-layouts.js';
-import { fortressLayout } from './targets/stone-layouts.js';
+import { fortressLayout, pyramidLayout } from './targets/stone-layouts.js';
 import { CHIMNEY, chimneyLayout, isSoot, brickFaceRects, wedgeProfile, wedgeFaces } from './targets/chimney.js';
 import { DEMO, DEMO_GRIDS, isDemolitionMode, demolitionLayout, slabLanded, debrisChunks, stepChunk, chunkScale, dustPuff, columnsToCrush } from './targets/demolition.js';
 import { TIRE, tireLaunch, rollingStep, axleTilt, shouldTip, tipSpin, leanStep, restHeight } from './weapons/tire.js';
@@ -1293,24 +1293,10 @@ function brickRowPitch(bh) {
   return bh + 0.001;
 }
 
-function setupPyramid() {
-  const b = 1.1, gap = 0.02, zC = -6, levels = 8;
-  let mi = 0; const m = () => stoneMatls[mi++ % stoneMatls.length];
-  // a single ring would rest half on the ring below and half over the hollow; a second,
-  // inner ring gives every block full support (#9)
-  const rings = 2;
-  for (let i = 0; i < levels; i++) {
-    const n = levels - i;            // blocks per side, shrinks each step
-    const y = b / 2 + i * (b + gap);
-    const half = (n - 1) / 2;
-    for (let a = 0; a < n; a++) {
-      for (let c = 0; c < n; c++) {
-        const edge = Math.min(a, c, n - 1 - a, n - 1 - c) < rings;
-        if (n > 1 && !edge) continue; // hollow ring, solid single cube on top
-        addBlock(b / 2, b / 2, b / 2, m(), 45, (a - half) * (b + gap), y, zC + (c - half) * (b + gap), 0, 0);
-      }
-    }
-  }
+function setupPyramid() {   // layout in targets/stone-layouts.js: 6 dry-stone levels (#163)
+  let mi = 0;
+  const m = () => stoneMatls[mi++ % stoneMatls.length];
+  for (const b of pyramidLayout()) addBlock(b.hx, b.hy, b.hz, m(), b.mass, b.x, b.y, b.z, b.ry, 0, unitBoxGeo, 'drystone');
 }
 
 function setupTowerGate() {
@@ -2162,7 +2148,7 @@ const camCfg = {
   cards:     { r: 15.5, ty: 2.8, tz: -6, plat: true,  build: setupCards },
   fortress:  { r: 28,   ty: 4,   tz: -8, plat: false, build: setupFortress },
   colosseum: { r: 34,   ty: 5,   tz: -8, plat: false, build: setupColosseum },
-  pyramid:   { r: 22,   ty: 4,   tz: -6, plat: false, build: setupPyramid },
+  pyramid:   { r: 18,   ty: 3,   tz: -6, plat: false, build: setupPyramid },
   towergate: { r: 18,   ty: 3,   tz: -6, plat: false, build: setupTowerGate },
   gate:      { r: 18,   ty: 3,   tz: -6, plat: false, build: setupGate },
   spiral:    { r: 24,   ty: 4.5, tz: -6, plat: false, build: setupSpiral },
