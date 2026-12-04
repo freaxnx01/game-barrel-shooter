@@ -1,6 +1,7 @@
 // Duel rules (#122): combinations, turn end, result order, points, standings. Pure: no DOM, no THREE.
 // Spec: docs/superpowers/specs/2026-12-02-issue-122-multiplayer-design.md
 import { nextPair, isDestroyed } from '../ui/random-mode.js';
+import { fits as pairFits } from '../ui/pair-fit.js';
 
 export const MATCH = Object.freeze({
   minPairs: 5, maxPairs: 10, defaultCount: 7,
@@ -12,13 +13,14 @@ export const MATCH = Object.freeze({
 });
 export const SCORINGS = Object.freeze(['shots', 'clock']);
 
-// [targetMode, weaponType]; 'bridges' turns playable once #116's targets exist
+// [targetMode, weaponType]; 'bridges' turns playable once #116's targets exist. #142: every pair fits
+// (test/pair-fit.test.mjs); the pairs that did not were given a fitting tool in the template's theme
 export const TEMPLATES = Object.freeze([
-  { id: 'warmup', pairs: [['barrels', 'basketball'], ['woodbarrels', 'soccerball'], ['cards', 'tennisball'], ['bowling', 'bowlingball'], ['cones', 'football'], ['tyres', 'medball'], ['domino', 'cannonball']] },
-  { id: 'stone', pairs: [['fortress', 'cannonball'], ['colosseum', 'bomb'], ['pyramid', 'wrecking'], ['gate', 'hammer'], ['towergate', 'grenade'], ['castlegate', 'catapult']] },
-  { id: 'demolition', pairs: [['demolition', 'remotecharge'], ['demolitionwide', 'cutcharge'], ['chimney', 'dynamite'], ['bricktower', 'wrecking'], ['brickbox', 'anchor'], ['cylinder', 'timedcharge']] },
-  { id: 'frames', pairs: [['frametower', 'f16'], ['frameblock', 'tire'], ['framehigh', 'laser'], ['framehall', 'disruptor'], ['spiraltower', 'lightning'], ['eiffel', 'slingshot'], ['crosses', 'spear'], ['spiral', 'hurricane']] },
-  { id: 'bridges', pairs: [['towerbridge', 'cannonball'], ['goldengate', 'bomb'], ['towerbridge', 'wrecking'], ['goldengate', 'lightning'], ['towerbridge', 'sniper']] },
+  { id: 'warmup', pairs: [['barrels', 'basketball'], ['woodbarrels', 'medball'], ['cards', 'soccerball'], ['bowling', 'bowlingball'], ['cones', 'football'], ['tyres', 'bomb'], ['domino', 'cannonball']] },
+  { id: 'stone', pairs: [['fortress', 'hurricane'], ['colosseum', 'dynamite'], ['pyramid', 'disruptor'], ['gate', 'wrecking'], ['towergate', 'timedcharge'], ['castlegate', 'bomb']] },
+  { id: 'demolition', pairs: [['demolition', 'disruptor'], ['demolitionwide', 'gravity'], ['chimney', 'dynamite'], ['bricktower', 'wrecking'], ['brickbox', 'anchor'], ['cylinder', 'timedcharge']] },
+  { id: 'frames', pairs: [['frametower', 'f16'], ['frameblock', 'crt'], ['framehigh', 'laser'], ['framehall', 'disruptor'], ['spiraltower', 'lightning'], ['eiffel', 'slingshot'], ['crosses', 'spear'], ['spiral', 'hurricane']] },
+  { id: 'bridges', pairs: [['towerbridge', 'remotecharge'], ['goldengate', 'dynamite'], ['towerbridge', 'gravity'], ['goldengate', 'hurricane'], ['towerbridge', 'sniper']] },
 ]);
 
 export function playableTemplates(targetIds) {
@@ -31,18 +33,19 @@ export function clampCount(n) {
   return Math.min(MATCH.maxPairs, Math.max(MATCH.minPairs, n));
 }
 
-// source: a template id or 'random' (pairs follow #115: no target or weapon twice in a row)
-export function buildRound({ source, count, targets, weapons, rng }) {
-  if (source === 'random') return randomPairs(clampCount(count), targets, weapons, rng);
+// source: a template id or 'random' (pairs follow #115: no target or weapon twice in a row).
+// #142: random pairs only fit (ui/pair-fit.js); templates are checked by test/pair-fit.test.mjs
+export function buildRound({ source, count, targets, weapons, rng, fits = pairFits }) {
+  if (source === 'random') return randomPairs(clampCount(count), targets, weapons, rng, fits);
   const tpl = TEMPLATES.find((x) => x.id === source);
   if (!tpl) throw new Error('duel: unknown combinations ' + source);
   return tpl.pairs.map(([target, weapon]) => ({ target, weapon }));
 }
 
-function randomPairs(count, targets, weapons, rng) {
+function randomPairs(count, targets, weapons, rng, fits) {
   const pairs = [];
   let last;
-  for (let i = 0; i < count; i++) { last = nextPair({ targets, weapons, last, rng }); pairs.push(last); }
+  for (let i = 0; i < count; i++) { last = nextPair({ targets, weapons, last, rng, fits }); pairs.push(last); }
   return pairs;
 }
 

@@ -122,3 +122,17 @@ test('combinationWinner_BothNotDestroyed_HigherShareElseDraw', () => {
   }
   assert.deepEqual(standings(played('clock', [[R(false, 1, 9000, 2, 10), R(false, 9, 1000, 2, 10)]])).points, [0, 0]);
 });
+
+// #142: random rounds only draw pairs that fit; templates are not filtered (test/pair-fit.test.mjs checks them)
+test('buildRound_RandomWithFits_OnlyFittingPairs', () => {
+  const ok = { a: ['x'], b: ['y'], c: ['x', 'y'] };
+  const fits = (t, w) => ok[t].includes(w);
+  const pairs = buildRound({ source: 'random', count: 10, targets: ['a', 'b', 'c'], weapons: ['x', 'y'], rng: seeded(5), fits });
+  for (const p of pairs) assert.ok(fits(p.target, p.weapon), `${p.target}+${p.weapon}`);
+});
+test('buildRound_TemplateWithFits_Unfiltered', () => {
+  assert.deepEqual(buildRound({ source: 'warmup', fits: () => false })[0], { target: 'barrels', weapon: 'basketball' });
+});
+test('rounds_ImportsPairFit', () => {
+  assert.match(readFileSync(new URL('../match/rounds.js', import.meta.url), 'utf8'), /import \{ fits as pairFits \} from '\.\.\/ui\/pair-fit\.js';/);
+});

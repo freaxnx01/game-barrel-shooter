@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pair fit</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  iframe { border: 0; }
+</style>
+</head>
+<body>
+<!-- Pair-fit harness (#142): measures how many tries a tool needs to bring an object to 90 % down,
+     with the real game (index.html?dev=1&fit=1, crashcat, the real tool code) in an iframe.
+     Spec: docs/superpowers/specs/2026-12-03-issue-142-pair-fit-design.md
+     ?object=<id>&tools=<a,b>&runs=<n>&cap=<n>&drive=ff|raf
+     One try (window.__bsFit in index.html): aim at the standing piece nearest to the centre of the
+     standing pieces' box (recomputed every try), mouseNDC on that point (Lightning, Hurricane, Laser,
+     Disruptor, Beamer, Gravity well aim with the mouse ray), throw at full power; remote and cutting
+     charges go off 1 s later (Boom). The try ends when the object is down, or when nothing is busy,
+     no new piece went down for 0.5 s and every standing piece is slower than SETTLE.restSpeed (at
+     least 0.8 s after the throw, the thrown tool has landed: lost 30 % of its launch speed), at the latest 6 s after the throw. A run ends at 90 % down, at the
+     cap, or early (stopEarly in pair-fit-rules.js: < 10 % down after 3 tries, Jenga exempt; stored
+     as -cap). After the cap the run waits 3 s more (pieces still falling count). All times are game
+     time on the virtual clock.
+     drive=ff (default, the measurement): __bsFit.fastForward(), then one advance(1) per game frame in
+     a tight loop, the try rules checked after every frame, a yield to the event loop every 50 ms.
+     drive=raf (reference): the game's own requestAnimationFrame loop, one 1/30 s frame per animation
+     frame; the waits poll the virtual clock.
+     The stage rules (which pairs get more runs) live in pair-fit-run.py. Title PAIR-FIT PASS/FAIL,
+     results in window.__fitResults.
+     Equivalence (pair-fit-run.py --equiv, 2026-12-04, 3 runs per driver, tries per run):
+       barrels+basketball  raf 8 7 9 (mean 8.0, 59 fps)  ff 8 8 9 (mean 8.3, 216 fps)
+       chimney+slingshot   raf -10 -10 -10, all stopped after 3 tries, 0 % down (9.7 fps)  ff the same (10.2 fps)
+       pyramid+cannonball  raf -10 -10 -10, stopped after 3, 6-8 % down (20 fps)  ff the same, 8-9 % (21 fps)
+       Same verdicts, mean tries within 0.3: fast-forward measures what frame-locked measures. ff gains
+       on light objects (frame-locked waits for the 60 Hz display); heavy ones are bound by crashcat.
+     Calibration (--calibrate --workers 3, 2026-12-04): barrels 208 fps, goldengate 128, chimney 10.5
+       game frames per second; 15.5 s per pair with page start -> 1044 pairs 4.5 h on one worker,
+       1.5 h with 3 (under the 2 h limit, so the full run went ahead).
+     Full run (2026-12-04, 3 workers, 2 GB cap each, foreground slices with --max-minutes): 1044
+       pairs, 352 pages, 141 pairs in stage 2, 371 stopped early in stage 1; 170 min wall (7.2 h of
+       page time). The extrapolation was low: the heavy objects (Tyre wall, Chimney, Double gate,
+       Frame hall) run at 3-15 game frames per second once their pieces are awake, the Laser and the
+       Spyglass slow every object down (shattered pieces), and stage 2 on heavy objects took 3-10 min
+       per pair. 526 of 1044 pairs fit. -->
+<pre id="out">running…</pre>
+<iframe id="game" width="1280" height="720"></iframe>
+<script type="module">
+import { SETTLE } from '../../ui/random-mode.js';
+import { isRemoteType } from '../../weapons/charges.js';
+import { stopEarly, runValue } from './pair-fit-rules.js';
+
+const q = new URLSearchParams(location.search);
+const object = q.get('object'), tools = (q.get('tools') || '').split(',').filter(Boolean);
+const runs = Number(q.get('runs') || 1), cap = Number(q.get('cap') || 10), drive = q.get('drive') || 'ff';
+const out = document.getElementById('out'), frame = document.getElementById('game');
+const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
+let fw, fit, lastYield = performance.now();
+const simNow = () => fw.__fitClock.now() / 1000;   // the game's virtual clock = simulated seconds
+
+// one game frame forward
+async function nextFrame() {
+  if (drive === 'ff') {
+    fit.advance(1);
+    if (performance.now() - lastYield > 50) { await realWait(0); lastYield = performance.now(); }
+    return;
+  }
+  const t = simNow();
+  while (simNow() === t) await realWait(4);
+}
+async function simWait(sec, done = () => false) {
+  const t0 = simNow();
+  while (simNow() - t0 < sec - 1e-6 && !done()) await nextFrame();
+}
+async function load() {
+  const ready = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  frame.src = '../../index.html?dev=1&fit=1';
+  await ready;
+  fw = frame.contentWindow;
+  const t0 = performance.now();
+  while (!fw.__bsFit || fw.__fitClock.now() < 10 * 1000 / 30) {   // the game loop has run: init is done
+    if (performance.now() - t0 > 120000) throw new Error('no running game after 120 s');
+    await realWait(100);
+  }
+  fit = fw.__bsFit;
+  fit.render(false);
+  if (drive === 'ff') fit.fastForward();
+}
+async function oneTry(tool) {
+  fit.throwAt();
+  const t0 = simNow();
+  if (isRemoteType(tool)) { await simWait(1); fit.boom(); }
+  let lastDown = fit.state().down, quietSince = simNow();
+  while (simNow() - t0 < 6) {
+    const s = fit.state();
+    if (s.destroyed) return;
+    if (s.down !== lastDown || s.busy || s.toolFlying || s.maxSpeed >= SETTLE.restSpeed) { lastDown = s.down; quietSince = simNow(); }
+    else if (simNow() - t0 >= 0.8 && simNow() - quietSince >= 0.5) return;
+    await nextFrame();
+  }
+}
+async function oneRun(tool) {
+  fit.pick(object, tool);
+  await simWait(1);   // the fresh object settles
+  const t0 = simNow();
+  let tries = 0, stopped = false;
+  while (tries < cap && !fit.state().destroyed) {
+    tries++;
+    await oneTry(tool);
+    const s = fit.state();
+    if (!s.destroyed && stopEarly({ object, tries, share: s.down / s.total })) { stopped = tries < cap; break; }
+  }
+  if (!stopped && !fit.state().destroyed) await simWait(3, () => fit.state().destroyed);   // pieces still falling count
+  const s = fit.state();
+  const run = { tries: runValue({ destroyed: s.destroyed, tries, cap, stopped }), down: s.down, total: s.total,
+    share: +(s.down / s.total).toFixed(3), simS: +(simNow() - t0).toFixed(1) };
+  if (stopped) run.stoppedAfter = tries;
+  return run;
+}
+try {
+  if (!object || !tools.length) throw new Error('usage: ?object=<id>&tools=<a,b>&runs=<n>&cap=<n>&drive=ff|raf');
+  if (!['ff', 'raf'].includes(drive)) throw new Error('drive must be ff or raf');
+  await load();
+  const r0 = performance.now(), s0 = simNow();
+  const results = {};
+  for (const tool of tools) {
+    results[tool] = [];
+    for (let i = 0; i < runs; i++) results[tool].push(await oneRun(tool));
+    out.textContent = JSON.stringify(results, null, 1);
+  }
+  const fps = +(((simNow() - s0) * 30) / ((performance.now() - r0) / 1000)).toFixed(1);
+  window.__fitResults = { object, drive, fps, runs, cap, results };
+  out.textContent = JSON.stringify(window.__fitResults, null, 1);
+  document.title = 'PAIR-FIT PASS';
+} catch (e) {
+  out.textContent = 'ERROR ' + (e?.stack || e);
+  document.title = 'PAIR-FIT FAIL';
+}
+</script>
+</body>
+</html>

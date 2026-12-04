@@ -35,7 +35,7 @@ The issue suggested a strength per tool and a hardness per object (levels 1–3,
   wrong and hide that it did.
 - The matrix keeps the evidence: each pair stores its runs, so changing the threshold later
   recomputes fit without measuring again.
-- Size is small: 36 objects × 27 tools ≈ 970 pairs, one short array each (≈ 15 KB of JS).
+- Size is small: 36 objects × 29 tools = 1044 pairs, one short array each (≈ 15 KB of JS).
 
 ### Format
 
@@ -64,8 +64,11 @@ share down, simulated seconds; plus the calibration and the rule used).
   measurement fits** at runtime (a new object is never locked out of random mode; the coverage test
   makes sure it gets measured before merge).
 - `fittingTools(object, tools, data)`, `fittingObjects(tool, objects, data)`: filters in pool order.
-- Excluded tools (`RANDOM.excludedWeapons`: paintball, magneto, harpoon, net) are not measured and
-  not in the data; they never reach the random pool anyway (`weaponPool`).
+- Excluded tools (`RANDOM.excludedWeapons`: paintball, magneto, harpoon, net, tractor) are not
+  measured and not in the data; they never reach the random pool anyway (`weaponPool`).
+- **Tool coverage (2026-12-04):** every tool in the random pool on `main` is measured, including the
+  Beamer (`beamer`, #143) and the Gravity well (`gravity`, #145): 29 tools. The Wave (#152) is not
+  built yet; once its `data-type` exists, the coverage test fails until it is measured.
 
 ## Drawing pairs
 
@@ -104,29 +107,47 @@ The harness drives the real game in `index.html?dev=1&fit=1` through a dev-only 
   throw, like Auto-Play does before its next throw.
 - `state()`: `{ shots, down, total, destroyed, maxSpeed, busy }`; `destroyed` is the game's own
   `isDestroyed` (Jenga: tower fell), `maxSpeed` is `piecesMaxSpeed()`, `busy` is true while a
-  hurricane lives or a firecracker / timed charge has not gone off.
+  hurricane, a gravity well or a beamer transit lives or a firecracker / timed charge has not gone off.
 
 A try ends when the object is down, or when nothing is busy and the standing pieces are slower than
-`SETTLE.restSpeed` with no new piece down for 0.5 s (at least 0.8 s after the throw), at the latest
+`SETTLE.restSpeed` with no new piece down for 0.5 s (at least 0.8 s after the throw, and the thrown
+tool has landed, i.e. lost 30 % of its launch speed once: `state().toolFlying`, so a slow lob is not
+cut off before it lands), at the latest
 6 s after the throw. After the last allowed try the harness waits 3 s more (pieces still falling
 count, like `MATCH.settleMs`).
 
-### Clock and speed
+### Clock and fast-forward (user decision 2026-12-04)
 
 Headless Chromium with swiftshader draws 1–8 frames per second; the game caps a frame at 1/30 s and
 culls projectiles after 12 s of `performance.now()`. The old trick `performance.now = o()/8` is a
-fixed slowdown: too slow when frames are fast, too fast below 3.75 fps. The fit mode replaces it:
+fixed slowdown: too slow when frames are fast, too fast below 3.75 fps. The fit mode replaces it
+with a **virtual clock** and runs the game **fast-forward**, not one frame per animation frame:
 
 - **Virtual clock:** with `?dev=1&fit=1` a classic script at the top of `<head>` makes
-  `performance.now()` return a virtual time that advances by exactly 1000/30 ms per animation frame.
-  Every frame is one 1/30 s physics frame (8 internal 1/240 s steps, as in the game at ≤ 30 fps), and
-  every timer of the game (cull, fuses, hurricane, settle) runs in simulated time at any frame rate.
+  `performance.now()` and `Date.now()` return virtual time, and replaces the page's `setTimeout` /
+  `setInterval` (and their `clear…`) with virtual timers that fire when the virtual clock passes
+  them. Every timer of the game (projectile cull, fuses, hurricane / gravity-well / beamer
+  lifetimes, the deferred body removals, settle) runs in simulated time.
+- **Fast-forward (the measurement):** `__bsFit.fastForward()` stops the game's own
+  `requestAnimationFrame` loop; from then on `__bsFit.advance(n)` runs `n` game frames
+  synchronously: per frame the clock advances exactly 1000/30 ms, due virtual timers run, then one
+  `animate()` body (one 1/30 s physics frame = 8 internal 1/240 s steps, as in the game at ≤ 30 fps).
+  The harness drives it in a tight loop, one frame at a time, checks its try rules after every
+  frame, and yields to the event loop every ~50 ms of real time (so Playwright and the page stay
+  responsive). Many game frames run per loop slice; nothing waits for the display.
+- **Frame-locked (the reference):** with `&drive=raf` on the harness page the game keeps its
+  `requestAnimationFrame` loop and every animation frame advances the virtual clock by 1/30 s (the
+  callbacks of one frame share its timestamp, so the clock advances once per frame). This is the
+  original design, kept only to check fast-forward against it.
+- **Equivalence check:** `pair-fit-run.py --equiv` measures 3 pairs (a clear fit, a clear miss, a
+  borderline one) 3 times with each driver. Fast-forward is accepted when every pair gets the same
+  verdict and the mean tries differ by at most 2 (the physics has random parts: hurricane wander,
+  lightning, beamer landing, so runs are not identical even with one driver). The numbers go into
+  the header of `test/harness/pair-fit.html`.
 - **No drawing:** `__bsFit.render(false)` skips `renderer.render` and calls
-  `scene.updateMatrixWorld()` instead (raycasts need the matrices). Swiftshader drawing is most of a
-  headless frame; physics alone runs much faster.
-- **Workers:** one browser, `--workers` pages (default 2) on different objects.
+  `scene.updateMatrixWorld()` instead (raycasts need the matrices).
 
-### Screening in two stages
+### Screening in two stages, with an early stop
 
 Measuring every pair several times would take days. The runner screens:
 
@@ -137,30 +158,42 @@ Measuring every pair several times would take days. The runner screens:
 2. **Stage 2 (borderline only):** two more runs, at most **15 tries** each (the contest's
    `MATCH.shotLimit`). The mean of the three runs decides.
 
+**Early stop (both stages):** a run stops as soon as it can no longer plausibly reach 90 % down:
+after **3 tries with less than 10 %** of the pieces down. The rule is a pure function,
+`stopEarly({ object, tries, share })` in `test/harness/pair-fit-rules.js` (`EARLY_STOP =
+{ afterTries: 3, belowShare: 0.1 }`), tested in `test/pair-fit.test.mjs`. A stopped run is stored
+like a run that used up its cap (`-10` in stage 1, `-15` in stage 2, so it counts 11 / 16 tries
+and never fits); the raw results keep `stoppedAfter: 3`. **Jenga is exempt:** its pieces down are
+pulled blocks, and the tower falls at once, so the share says nothing about progress. The two known
+bad pairs (Chimney + Slingshot, Gate + Soccerball) stay the sanity check: they must come out as
+"does not fit".
+
 A physics pre-estimate (tool mass × speed against the piece mass) was considered and rejected: it
 says nothing for blasts, beams and the hurricane, which are a third of the tools.
 
 ### Time estimate
 
-972 pairs (36 objects × 27 tools). Expected tries per pair ≈ 10 (fits stop early, misses run to 10,
-≈ 15 % borderline add two runs). A try is ≈ 2.5–3 simulated seconds. Without drawing, light objects
-should run at 20–60 frames per second and the heavy ones (Golden Gate, Demolition Block, Tower
-Bridge) at 5–15. At an average of 15 frames: 2 real seconds per simulated second → ≈ 55 s per pair →
-≈ 15 h on one page, **≈ 7–8 h with 2 workers**. Task 5 calibrates on three objects first and
-prints the extrapolation; the run is resumable, so it can span several nights.
+1044 pairs (36 objects × 29 tools). Fast-forward runs as fast as the CPU steps the physics; the
+early stop cuts most misses to 3 tries. Target: **the whole measurement in < 1 h** with 3 workers.
+The runner calibrates on 3 objects first (`--calibrate`: a light, a heavy and the heaviest bridge
+× 3 tools), prints seconds per pair and the extrapolation; if it says more than 2 h, the run is not
+started (report instead). The actual numbers are recorded in the harness header and the PR.
 
 ### Where it runs
 
-Not in the pipeline (30-minute wall clock). A local session on agent-dev under a memory cap:
+Not in the pipeline (30-minute wall clock). A local session on agent-dev, in the foreground. The
+runner starts one static server and up to `--workers 3` worker processes, **each under its own
+memory cap**:
 
 ```bash
-systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 \
-  python3 test/harness/pair-fit-run.py --workers 2
+python3 test/harness/pair-fit-run.py --workers 3
+# each worker: XDG_RUNTIME_DIR=/run/user/1000 systemd-run --user --scope -q \
+#   -p MemoryMax=2G -p MemorySwapMax=0 python3 test/harness/pair-fit-run.py --page …
 ```
 
-If `systemd-run` fails with no user bus, run it directly with `--workers 1`. Exit 137 = the cap was
-hit: lower `--workers`, do not raise the cap. One page load measures one object × up to 4 tools;
-the results file is written after every page, so a stopped run resumes where it was.
+A worker is one headless Chromium with one page measuring one object × a chunk of tools; it prints
+its results as JSON and exits. Exit 137 = the cap was hit: lower `--workers`, do not raise the cap.
+The results file is written after every page, so a stopped run resumes where it was.
 
 ## Contest templates
 

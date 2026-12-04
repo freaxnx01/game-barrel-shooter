@@ -330,3 +330,45 @@ test('settleStep_AllDownStillRolling_DoneAfterTheQuietWindow', () => {
 test('indexHtml_PiecesMaxSpeed_UsesStandingMaxSpeed', () => {
   assert.match(fnBody('piecesMaxSpeed'), /return standingMaxSpeed\(barrels\.map\(/);
 });
+
+// #142: fixture fit, a: x y, b: z, c: nothing
+const FITS = { a: ['x', 'y'], b: ['z'], c: [] };
+const fitsFx = (t, w) => FITS[t].includes(w);
+const ABC = ['a', 'b', 'c'], XYZ = ['x', 'y', 'z'];
+
+test('nextPair_FitsBoth_500Rounds_OnlyFittingPairsNoRepeats', () => {
+  const rng = seeded(11);
+  let last = nextPair({ targets: ABC, weapons: XYZ, last: undefined, rng, fits: fitsFx });
+  for (let i = 0; i < 500; i++) {
+    const next = nextPair({ targets: ABC, weapons: XYZ, last, rng, fits: fitsFx });
+    assert.ok(fitsFx(next.target, next.weapon), `round ${i}: ${next.target}+${next.weapon}`);
+    assert.notEqual(next.target, last.target, `round ${i}`);
+    assert.notEqual(next.weapon, last.weapon, `round ${i}`);
+    last = next;
+  }
+});
+test('nextPair_FitsTool_OnlyToolsThatFitTheObject', () => {
+  for (const v of [0, 0.5, 0.999]) {
+    assert.equal(nextPair({ targets: ABC, weapons: XYZ, last: { target: 'a', weapon: 'x' }, rng: fixed(v), vary: 'tool', fits: fitsFx }).weapon, 'y');
+  }
+});
+test('nextPair_FitsToolOnlyOneFits_RepeatsTheFittingTool', () => {
+  assert.deepEqual(nextPair({ targets: ABC, weapons: XYZ, last: { target: 'b', weapon: 'z' }, rng: fixed(0), vary: 'tool', fits: fitsFx }), { target: 'b', weapon: 'z' });
+});
+test('nextPair_FitsToolNothingFits_WholePool', () => {
+  assert.equal(nextPair({ targets: ABC, weapons: XYZ, last: { target: 'c', weapon: 'x' }, rng: fixed(0), vary: 'tool', fits: fitsFx }).weapon, 'y');
+});
+test('nextPair_FitsObject_OnlyObjectsTheToolFits', () => {
+  assert.deepEqual(nextPair({ targets: ABC, weapons: XYZ, last: { target: 'b', weapon: 'x' }, rng: fixed(0.999), vary: 'object', fits: fitsFx }), { target: 'a', weapon: 'x' });
+});
+test('nextPair_FitsBothNoObjectFits_WholePool', () => {
+  const none = () => false;
+  const pair = nextPair({ targets: ABC, weapons: XYZ, last: { target: 'a', weapon: 'x' }, rng: fixed(0), fits: none });
+  assert.deepEqual(pair, { target: 'b', weapon: 'y' });
+});
+test('nextPair_NoFits_SameAsBefore', () => {
+  const a = nextPair({ targets: ABC, weapons: XYZ, last: { target: 'a', weapon: 'x' }, rng: sequence(0.4, 0.7) });
+  const b = nextPair({ targets: ABC, weapons: XYZ, last: { target: 'a', weapon: 'x' }, rng: sequence(0.4, 0.7), fits: () => true });
+  assert.deepEqual(a, { target: 'b', weapon: 'z' });
+  assert.deepEqual(b, a);
+});
