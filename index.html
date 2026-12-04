@@ -583,7 +583,7 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
       <div id="duel-net-roles" class="duel-actions"><button id="duel-net-host" type="button" class="duel-primary" data-i18n="net.host">Create a contest</button><button id="duel-net-join" type="button" data-i18n="net.join">Join a contest</button></div>
       <div id="duel-net-roombox" class="duel-net-box" hidden>
         <div id="duel-net-roomlabel" class="duel-net-label"></div>
-        <div class="duel-net-roomrow"><output id="duel-net-roomcode" class="duel-net-room" hidden></output><button id="duel-net-roomcopy" type="button" data-i18n="net.copy" hidden>Copy</button>
+        <div class="duel-net-roomrow"><output id="duel-net-roomcode" class="duel-net-room" hidden></output><button id="duel-net-roomcopy" type="button" data-i18n="net.copyLink" hidden>Copy invite link</button>
         <input id="duel-net-roomfield" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="BBL-0000" aria-label="Room code" data-i18n-aria="net.roomField" hidden><button id="duel-net-roomjoin" type="button" class="duel-primary" data-i18n="net.roomJoin" hidden>Join</button></div>
       </div>
       <button id="duel-net-manual" type="button" data-i18n="net.manual" hidden>Connect without server</button>
@@ -5602,6 +5602,7 @@ function netShowRoomCode(code) {
   ONLINE.room = code;
   byId('duel-net-roomlabel').textContent = tr('net.roomLabel');
   byId('duel-net-roomcode').textContent = code;
+  byId('duel-net-roomcopy').textContent = tr('net.copyLink');
   netShow(['duel-net-roomcode', 'duel-net-roomcopy', 'duel-net-roombox'], true);
   netShow(['duel-net-roomfield', 'duel-net-roomjoin'], false);
 }
@@ -5689,7 +5690,18 @@ function netGuestManual() {
   netShow(['duel-net-roombox', 'duel-net-manual'], false);
   byId('duel-net-inbox').hidden = false;
 }
+// #153: an invite link with a room code: Join with the room filled in; the name stays editable until the tap
+function netGuestLinked(room) {
+  ONLINE.role = 'G';
+  byId('duel-net-roles').hidden = true;
+  netShowRoomField();
+  byId('duel-net-roomfield').value = room;
+  byId('duel-net-manual').hidden = false;
+  netSay('');
+  byId('duel-net-roomjoin').focus();
+}
 function netGuestJoin() {
+  if (!byId('duel-net-name').disabled) netTakeName();
   const room = normalizeRoom(byId('duel-net-roomfield').value, RELAY_PREFIX);
   if (!room) { netWarn('net.err.format'); return; }
   netRelayOpen(netGuestRelay).join(room);
@@ -6278,9 +6290,9 @@ byId('duel-net-make').addEventListener('click', netGuestAnswer);
 byId('duel-net-accept').addEventListener('click', netHostAccept);
 function netCopy(text, btn) {
   if (!navigator.clipboard) return;
-  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✔ ' + tr('net.copy'); }, () => {});
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✔ ' + tr(btn.dataset.i18n); }, () => {});
 }
-byId('duel-net-roomcopy').addEventListener('click', (e) => netCopy(ONLINE.room || '', e.currentTarget));
+byId('duel-net-roomcopy').addEventListener('click', (e) => netCopy(joinLinkFor(location.origin, location.pathname, ONLINE.room || ''), e.currentTarget));
 byId('duel-net-copy').addEventListener('click', (e) => netCopy(byId('duel-net-code').value, e.currentTarget));
 byId('duel-net-copylink').addEventListener('click', (e) => netCopy(joinLinkFor(location.origin, location.pathname, byId('duel-net-code').value), e.currentTarget));
 byId('duel-net-back').addEventListener('click', () => { netLeave(); duelEl.hidden = true; });
@@ -6304,14 +6316,19 @@ function relabelNet() {
   renderLobby();
 }
 addEventListener('gg-langchange', relabelNet);
-// a `#join=<code>` link opens Online → the guest's manual code, filled in; nothing connects before the click
-{
+// a `#join=` link: a room code (#153) opens Online → Join with the room filled in, any other text the guest's
+// manual code; nothing connects before the click. Also for a link pasted into the open game (hashchange).
+function openJoinLink() {
   const linked = readJoinHash(location.hash);
-  if (linked) {
-    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* harmless */ }
-    openDuelDialog(); showDuelTab(true); netGuestManual(); byId('duel-net-in').value = linked;
-  }
+  if (!linked) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* harmless */ }
+  if (inDuel() || JG.active || ONLINE.role) return;
+  openDuelDialog(); showDuelTab(true);
+  const room = normalizeRoom(linked, RELAY_PREFIX);
+  if (room) netGuestLinked(room); else { netGuestManual(); byId('duel-net-in').value = linked; }
 }
+openJoinLink();
+addEventListener('hashchange', openJoinLink);
 if (devAudio) window.__bsDuel.forceOverdue = () => { DUEL.goAt = -1e9; };   // ?dev=1: the host's watchdog fires now
 if (devAudio) window.__bsNet = { link: () => ONLINE.link, state: () => ({ role: ONLINE.role, lobby: ONLINE.lobby, you: ONLINE.you, room: ONLINE.room, bad: ONLINE.bad, peers: ONLINE.link ? ONLINE.link.peerIds() : [] }) };
 

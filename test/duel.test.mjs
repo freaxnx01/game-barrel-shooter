@@ -312,3 +312,25 @@ test('indexHtml_PaintFinal_LeftBeforeAnyPair_NoteIsTheTitle', () => {
   assert.match(body, /DUEL\.note && none \? DUEL\.note : st\.winner === null \? tr\('duel\.draw'\)/);
   assert.match(body, /byId\('duel-final-note'\)\.hidden = !DUEL\.note \|\| none;/);
 });
+
+// #153: the room code's Copy copies an invite link; the link opens Online → Join with the room filled in
+test('indexHtml_RoomCopy_CopiesTheInviteLink', () => {
+  assert.match(html, /<button id="duel-net-roomcopy" type="button" data-i18n="net\.copyLink" hidden>/);
+  assert.match(html, /byId\('duel-net-roomcopy'\)\.addEventListener\('click', \(e\) => netCopy\(joinLinkFor\(location\.origin, location\.pathname, ONLINE\.room \|\| ''\), e\.currentTarget\)\);/);
+  assert.match(fnBody('netCopy'), /tr\(btn\.dataset\.i18n\)/);
+});
+test('indexHtml_JoinLink_RoomFirstThenManualNoAutoConnect', () => {
+  const body = fnBody('openJoinLink');
+  assert.match(body, /const linked = readJoinHash\(location\.hash\);/);
+  assert.match(body, /if \(inDuel\(\) \|\| JG\.active \|\| ONLINE\.role\) return;/);
+  assert.ok(body.indexOf('normalizeRoom(linked, RELAY_PREFIX)') < body.indexOf('netGuestManual()'));
+  assert.ok(!/netRelayOpen|netGuestJoin/.test(body + fnBody('netGuestLinked')), 'the link alone never connects');
+  assert.match(html, /addEventListener\('hashchange', openJoinLink\);/);
+  assert.ok(!/location\.(href|search)[^;]*joinLinkFor|joinLinkFor\([^)]*location\.(href|search)/.test(html));
+});
+test('indexHtml_NetGuestJoin_TakesTheNameIfStillEditable', () => {
+  assert.match(fnBody('netGuestJoin'), /if \(!byId\('duel-net-name'\)\.disabled\) netTakeName\(\);/);
+  const linked = fnBody('netGuestLinked');
+  assert.match(linked, /ONLINE\.role = 'G';/);
+  assert.match(linked, /byId\('duel-net-roomfield'\)\.value = room;/);
+});

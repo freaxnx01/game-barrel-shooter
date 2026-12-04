@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeCode, decodeCode, parseMessage, isJpegFrame, readJoinHash, joinLinkFor, CODE_TTL, MSG_MAX, FRAME_MAX } from '../net/netcodec.js';
+import { normalizeRoom } from '../net/relayclient.js';
 
 const ctx = { targets: new Set(['barrels', 'cards']), weapons: new Set(['bomb']), sources: new Set(['warmup', 'random']) };
 const P = (o) => parseMessage(JSON.stringify(o), ctx);
@@ -50,6 +51,13 @@ test('isJpegFrame_MagicAndSize', () => {
   assert.equal(isJpegFrame(new Uint8Array([0x89, 0x50, 0x4e, 0x47]).buffer), false);
 });
 test('joinLink_RoundTrip', () => assert.equal(readJoinHash(new URL(joinLinkFor('https://x.y', '/', 'B1H.a b')).hash), 'B1H.a b'));
+test('joinLink_RoomCode_RoundTripAndNormalizes', () => {
+  const back = readJoinHash(new URL(joinLinkFor('https://barrel-shooter.freax.games', '/', 'BBL-1234')).hash);
+  assert.equal(back, 'BBL-1234');
+  assert.equal(normalizeRoom(back, 'BBL'), 'BBL-1234');
+  assert.equal(normalizeRoom('B1H.abcDEF_12-x', 'BBL'), null);   // a code by hand never reads as a room
+  assert.equal(new URL(joinLinkFor('https://x.y', '/', 'BBL-1234')).search, '');
+});
 test('parseMessage_Lobby_GameOptionalDefaultsToContest', () => {
   assert.equal(P(lobby).game, 'contest');
   assert.equal(P({ ...lobby, game: 'jenga' }).game, 'jenga');

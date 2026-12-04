@@ -503,7 +503,7 @@ The plan's tasks add these keys; the task that adds a key is the one that first 
 | `net.dice` | Roll a random name | Zufälligen Namen würfeln |
 | `net.host` | Create a contest | Wettkampf erstellen |
 | `net.join` | Join a contest | Wettkampf beitreten |
-| `net.roomLabel` | Room code, tell it to the other player | Raumcode, sag ihn Deinem Mitspieler |
+| `net.roomLabel` | Room code: tell it to the other player or send the link | Raumcode: sag ihn Deinem Mitspieler oder schick den Link |
 | `net.roomField` | Room code | Raumcode |
 | `net.roomJoin` | Join | Beitreten |
 | `net.copy` | Copy | Kopieren |
