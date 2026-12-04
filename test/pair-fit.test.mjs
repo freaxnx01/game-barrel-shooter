@@ -137,8 +137,8 @@ const types = [...html.matchAll(/<button data-type="([a-z0-9]+)"/g)].map((m) => 
 const measuredTools = types.filter((t) => !RANDOM.excludedWeapons.includes(t));
 const objs = PAIR_FIT_DATA.objects;
 // objects or tools the measurement left thin, each with its follow-up issue (keep empty if none)
-const THIN_OBJECTS = { fortress: '#162', pyramid: '#163' };
-const UNFIT_TOOLS = { catapult: '#164' };   // lobs far behind every object at full power
+const THIN_OBJECTS = {};
+const UNFIT_TOOLS = {};
 
 test('data_EveryObjectAndToolMeasured_RunPairFitRunForNewIds', () => {
   for (const o of modes) {
