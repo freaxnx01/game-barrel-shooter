@@ -2,6 +2,7 @@
 // Spec: docs/superpowers/specs/2026-12-04-issue-162-fortress-looser-design.md
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { FORTRESS, fortressLayout } from '../targets/stone-layouts.js';
 import { overlappingPairs } from './layout-geometry.mjs';
 
@@ -36,4 +37,14 @@ test('fortressLayout_New_SmallerSlimTowers', () => {
 test('fortressLayout_NoOverlaps', () => {
   assert.deepEqual(overlappingPairs(fortressLayout()), []);
   assert.deepEqual(overlappingPairs(fortressLayout(TODAY)), []);
+});
+
+// ---- wiring in index.html (text checks) ----
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+test('index_AddBlock_MaterialDefaultsToMasonry', () => {
+  assert.match(html, /function addBlock\(hx, hy, hz, matl3, mass, x, y, z, ry, rz, geo = unitBoxGeo, material = 'masonry'\)/);
+});
+test('index_SetupFortress_BuildsTheLayoutInDrystone', () => {
+  assert.match(html, /for \(const b of fortressLayout\(\)\) addBlock\(b\.hx, b\.hy, b\.hz, m\(\), b\.mass, b\.x, b\.y, b\.z, b\.ry, 0, unitBoxGeo, 'drystone'\);/);
+  assert.match(html, /fortress: +\{ r: 28, +ty: 4, /);
 });

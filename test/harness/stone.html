@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stone</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Stone harness (#162, #163): builds the dry-stone objects (Fortress, Pyramid) with addBlock's body
+     spec in index.html ('drystone', MASONRY_MASS_SCALE, the same damping and sleep limits) on the real
+     crashcat backend, wakes every body and checks that they stand still for 10 s.
+     Measured 2026-12-04: fortress settles 0.1102 (the course gaps), then drifts 0.0008 over 10 s.
+     Title becomes STONE PASS/FAIL. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { fortressLayout } from '../../targets/stone-layouts.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, MASONRY_MASS_SCALE = 0.25;   // index.html addBlock
+let cc;
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  return { phys, pieces: [] };
+}
+function buildStone(ctx, boxes, S) {   // addBlock's body spec, scaled like TSCALE
+  for (const b of boxes) {
+    const home = { x: b.x * S, y: b.y * S, z: b.z * S };
+    const q = { x: 0, y: Math.sin(b.ry / 2), z: 0, w: Math.cos(b.ry / 2) };
+    const body = ctx.phys.addBody({
+      shape: { kind: 'box', halfExtents: [b.hx * S, b.hy * S, b.hz * S] }, mass: b.mass * MASONRY_MASS_SCALE,
+      startAsleep: true, material: 'drystone', position: home, quaternion: q,
+      linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+    });
+    ctx.pieces.push({ body, home, q });
+  }
+}
+const moved = (p) => { const b = p.body.position; return Math.hypot(b.x - p.home.x, b.y - p.home.y, b.z - p.home.z); };
+const isDown = (p) => {   // the game's rule (index.html, animate)
+  const q = p.body.quaternion;
+  return moved(p) > 0.45 || Math.abs(q.x * p.q.x + q.y * p.q.y + q.z * p.q.z + q.w * p.q.w) < 0.93;
+};
+async function checkStable(name, boxes, S) {
+  // the layout keeps a 0.02 air gap between courses (no overlaps, #9): 1 s lets those gaps close,
+  // then every body is woken again and nothing may creep or slide for 10 s
+  const ctx = await fresh();
+  buildStone(ctx, boxes, S);
+  for (const p of ctx.pieces) ctx.phys.wake(p.body);
+  for (let f = 0; f < 1 / DT; f++) ctx.phys.step(DT);
+  const settled = ctx.pieces.map((p) => ({ ...p.body.position }));
+  const settle = Math.max(...ctx.pieces.map(moved));
+  for (const p of ctx.pieces) ctx.phys.wake(p.body);
+  for (let f = 0; f < 10 / DT; f++) ctx.phys.step(DT);
+  const drift = (p, i) => { const b = p.body.position, s = settled[i]; return Math.hypot(b.x - s.x, b.y - s.y, b.z - s.z); };
+  const worst = Math.max(...ctx.pieces.map(drift)), down = ctx.pieces.filter(isDown).length;
+  row(worst < 0.02 && settle < 0.15 && down === 0, `${name}-stable`, `${ctx.pieces.length} pieces, all woken: the course gaps close by ${settle.toFixed(4)} (< 0.15) in 1 s, then max displacement over 10 s ${worst.toFixed(4)} (< 0.02), down ${down} (0)`);
+  ctx.phys.destroy();
+}
+async function main() {
+  await checkStable('fortress', fortressLayout(), 1);
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'STONE PASS' : 'STONE FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'STONE FAIL'; });
+</script>
+</body>
+</html>

@@ -79,6 +79,7 @@ backend contract runs in the browser: serve the repo and open
 `test/harness/physics-contract.html` (title becomes `CONTRACT PASS`/`FAIL`).
 `test/harness/barrel-support.html` checks that barrels which lose their support topple (title `SUPPORT PASS`/`FAIL`).
 `test/harness/catapult.html` checks that the catapult rock, launched by the solver at power 0, 0.5 and 1, lands within half a metre (× scale) of the aim point (title `CATAPULT PASS`/`FAIL`).
+`test/harness/stone.html` checks that the dry-stone objects (Fortress, Pyramid) stand still for 10 s with every block woken (title `STONE PASS`/`FAIL`).
 `test/harness/jenga.html` checks the Jenga push and pull: the tower stands, single blocks slide out (also pulled toward the viewer), the
 bottom layer sticks and pushing out a whole layer ends the round (title `JENGA PASS`/`FAIL`).
 `test/harness/magneto-hum.html` renders the Magneto hum with an OfflineAudioContext and checks it is

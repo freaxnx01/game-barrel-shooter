@@ -808,6 +808,7 @@ import { createCrashcatBackend } from './physics/backend-crashcat.js';
 import { nudgeOrbit, heldNudge, fitOrbitRadius, canvasNeedsResize, wheelZoomDelta } from './camera/orbit.js';
 import { touchPair, pairNudge } from './camera/gestures.js';
 import { LAYOUTS, massFor } from './targets/apk-layouts.js';
+import { fortressLayout } from './targets/stone-layouts.js';
 import { CHIMNEY, chimneyLayout, isSoot, brickFaceRects, wedgeProfile, wedgeFaces } from './targets/chimney.js';
 import { DEMO, DEMO_GRIDS, isDemolitionMode, demolitionLayout, slabLanded, debrisChunks, stepChunk, chunkScale, dustPuff, columnsToCrush } from './targets/demolition.js';
 import { TIRE, tireLaunch, rollingStep, axleTilt, shouldTip, tipSpin, leanStep, restHeight } from './weapons/tire.js';
@@ -1193,7 +1194,7 @@ const stoneMatls = ['#a39a88', '#968d7c', '#ada393'].map(c =>
 // could break a stone building; lighter blocks keep them destructible (#22)
 const MASONRY_MASS_SCALE = 0.25;
 
-function addBlock(hx, hy, hz, matl3, mass, x, y, z, ry, rz, geo = unitBoxGeo) {
+function addBlock(hx, hy, hz, matl3, mass, x, y, z, ry, rz, geo = unitBoxGeo, material = 'masonry') {
   const S = TSCALE;
   hx *= S; hy *= S; hz *= S; x *= S; y *= S; z *= S;
   mass *= MASONRY_MASS_SCALE;
@@ -1201,7 +1202,7 @@ function addBlock(hx, hy, hz, matl3, mass, x, y, z, ry, rz, geo = unitBoxGeo) {
     shape: { kind: 'box', halfExtents: [hx, hy, hz] },
     mass,
     startAsleep: true,
-    material: 'masonry',
+    material,
     position: { x, y, z },
     quaternion: fromEulerXYZ(0, ry, rz),
     linearDamping: 0.15, angularDamping: 0.3,
@@ -1229,52 +1230,10 @@ function fromEulerXYZ(x, y, z) {
   };
 }
 
-function setupFortress() {
-  const F = 3, zC = -8, S = 2.2 * F;
-  const BL = 1.1 * F, BH = 0.5 * F, BD = 0.42 * F;
-  const courses = 4;
+function setupFortress() {   // layout in targets/stone-layouts.js; dry-stone so the walls do not hold each other in (#162)
   let mi = 0;
   const m = () => stoneMatls[mi++ % stoneMatls.length];
-  const xs = [-1.65 * F, -0.55 * F, 0.55 * F, 1.65 * F];
-  // nothing may overlap (#9) — the gate lintel spans the whole course instead of
-  // cutting into its end bricks, side-wall bricks fit between the front and back walls,
-  // and the corner towers stand clear of the wall ends
-  const sideBL = (2 * S - BD - 0.004) / 4;
-  const lintelHalf = 2 * BL;
-  for (let c = 0; c < courses; c++) {
-    const y = BH / 2 + c * (BH + 0.02);
-    // front wall (+z) with gate opening + lintel
-    for (let j = 0; j < 4; j++) {
-      const mid = j === 1 || j === 2;
-      if (mid && c < 3) continue; // gate opening
-      if (c === 2) continue;      // the lintel replaces course 2
-      addBlock(BL / 2, BH / 2, BD / 2, m(), 60, xs[j], y, zC + S, 0, 0);
-    }
-    if (c === 2) addBlock(lintelHalf, BH / 2, BD / 2, m(), 90, 0, y, zC + S, 0, 0);
-    // back, left, right walls
-    for (let j = 0; j < 4; j++) {
-      const sideZ = (j - 1.5) * sideBL;
-      addBlock(BL / 2, BH / 2, BD / 2, m(), 60, xs[j], y, zC - S, 0, 0);
-      addBlock(sideBL / 2, BH / 2, BD / 2, m(), 60, -S, y, zC + sideZ, Math.PI / 2, 0);
-      addBlock(sideBL / 2, BH / 2, BD / 2, m(), 60, S, y, zC + sideZ, Math.PI / 2, 0);
-    }
-  }
-  // battlements: cubes on wall tops, every other brick
-  const topY = courses * (BH + 0.02) + 0.45 + 0.02;
-  for (const p of [-1.65 * F, 0.55 * F]) {
-    addBlock(0.45, 0.45, 0.45, m(), 12, p, topY, zC + S, 0, 0);
-    addBlock(0.45, 0.45, 0.45, m(), 12, p, topY, zC - S, 0, 0);
-    addBlock(0.45, 0.45, 0.45, m(), 12, -S, topY, zC + p, 0, 0);
-    addBlock(0.45, 0.45, 0.45, m(), 12, S, topY, zC + p, 0, 0);
-  }
-  // corner towers
-  const T = S + BD / 2 + 1.5 + 0.002;
-  for (const [tx, tz] of [[-T, -T], [T, -T], [-T, T], [T, T]]) {
-    for (let k = 0; k < 4; k++) {
-      addBlock(1.5, 1.08, 1.5, m(), 100, tx, 1.08 + k * (2.16 + 0.02), zC + tz, 0, 0);
-    }
-    addBlock(0.78, 0.78, 0.78, m(), 30, tx, 4 * (2.16 + 0.02) + 0.78 + 0.03, zC + tz, Math.PI / 4, 0);
-  }
+  for (const b of fortressLayout()) addBlock(b.hx, b.hy, b.hz, m(), b.mass, b.x, b.y, b.z, b.ry, 0, unitBoxGeo, 'drystone');
 }
 
 function setupColosseum() {
@@ -2201,7 +2160,7 @@ const camCfg = {
   barrels:   { r: 15.5, ty: 2.8, tz: -6, plat: true,  build: setupBarrels, support: true },
   woodbarrels: { r: 15.5, ty: 2.8, tz: -6, plat: true, build: setupWoodBarrels, support: true },
   cards:     { r: 15.5, ty: 2.8, tz: -6, plat: true,  build: setupCards },
-  fortress:  { r: 34,   ty: 5,   tz: -8, plat: false, build: setupFortress },
+  fortress:  { r: 28,   ty: 4,   tz: -8, plat: false, build: setupFortress },
   colosseum: { r: 34,   ty: 5,   tz: -8, plat: false, build: setupColosseum },
   pyramid:   { r: 22,   ty: 4,   tz: -6, plat: false, build: setupPyramid },
   towergate: { r: 18,   ty: 3,   tz: -6, plat: false, build: setupTowerGate },
