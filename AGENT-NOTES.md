@@ -9,6 +9,24 @@ the words in [`docs/glossary.md`](docs/glossary.md). **No martial words**: a pla
 at an *object* (not "shoots a weapon"); the counter counts *tries*. The only exception is the ⚙
 settings panel ("hide weapons"). Code identifiers (`weapon.<id>`, `ammoType`, `shots`) stay.
 
+## New objects and tools: measure the pair fit (#142)
+
+Random mode and the contest's random rounds only draw pairs from `ui/pair-fit-data.js`, which
+`test/harness/pair-fit-run.py` generates from a headless measurement (never edit it by hand). A new
+`data-mode` or a new `data-type` that is not in `RANDOM.excludedWeapons` fails `test/pair-fit.test.mjs`
+until it is measured:
+
+```bash
+python3 test/harness/pair-fit-run.py --objects <id> --write-module   # or --tools <id>
+```
+
+Every worker runs under its own `systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0` cap
+(the runner sets `XDG_RUNTIME_DIR`); `--max-minutes 4` lets it run in foreground slices that resume.
+A light object takes a few minutes, a heavy one (Tyre Wall, Chimney, Double Gate) 20-30 min with 3
+workers; a new tool about 20 min for all 36 objects. Commit `test/harness/pair-fit-results.json` and
+`ui/pair-fit-data.js`. Thin objects and unfit tools get a follow-up issue in `THIN_OBJECTS` /
+`UNFIT_TOOLS` of the test, never a lowered rule.
+
 ## Contest relay (ADR 0001)
 
 The online contest (#122) gets its room codes (`BBL-4827`) through the shared signaling relay

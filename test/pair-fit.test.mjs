@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { FIT, runTries, meanTries, isMeasured, fits, fittingTools, fittingObjects } from '../ui/pair-fit.js';
 import { PAIR_FIT_DATA } from '../ui/pair-fit-data.js';
 import { EARLY_STOP, stopEarly, runValue } from './harness/pair-fit-rules.js';
+import { RANDOM } from '../ui/random-mode.js';
+import { TEMPLATES } from '../match/rounds.js';
 
 // fixture: o1+t1 easy, o1+t2 never down in 10, o1+t3 borderline that misses, o2+t1 exactly 10
 const DATA = { measured: '2026-12-04', objects: { o1: { t1: [3], t2: [-10], t3: [8, 12, -15] }, o2: { t1: [10, 10, 10], t2: [5] } } };
@@ -117,4 +119,53 @@ test('runValue_StoppedEarly_CountsLikeTheWholeCap_NeverFits', () => {
   assert.equal(runValue({ destroyed: false, tries: 3, cap: 10, stopped: true }), -10);
   assert.equal(runValue({ destroyed: false, tries: 3, cap: 15, stopped: true }), -15);
   assert.equal(fits('o', 't', { objects: { o: { t: [runValue({ destroyed: false, tries: 3, cap: 10, stopped: true })] } } }), false);
+});
+
+// ---- the measured data (#142): index.html is the source of truth for which ids exist ----
+const modes = [...html.matchAll(/<button data-mode="([a-z]+)"/g)].map((m) => m[1]);
+const types = [...html.matchAll(/<button data-type="([a-z0-9]+)"/g)].map((m) => m[1]);
+const measuredTools = types.filter((t) => !RANDOM.excludedWeapons.includes(t));
+const objs = PAIR_FIT_DATA.objects;
+// objects or tools the measurement left thin, each with its follow-up issue (keep empty if none)
+const THIN_OBJECTS = { fortress: '#162', pyramid: '#163' };
+const UNFIT_TOOLS = { catapult: '#164' };   // lobs far behind every object at full power
+
+test('data_EveryObjectAndToolMeasured_RunPairFitRunForNewIds', () => {
+  for (const o of modes) {
+    for (const t of measuredTools) {
+      assert.ok(isMeasured(o, t), `${o} + ${t} has no measurement: python3 test/harness/pair-fit-run.py --objects ${o} --tools ${t} --write-module`);
+    }
+  }
+});
+test('data_PoolToolsAsOfDecember_AllMeasured', () => {   // user decision 2026-12-04: Beamer and Gravity well in, Tractor out
+  assert.ok(measuredTools.includes('beamer') && measuredTools.includes('gravity'));
+  assert.ok(!measuredTools.includes('tractor'));
+  assert.equal(measuredTools.length, 29);
+});
+test('data_NoStaleIds', () => {
+  for (const o of Object.keys(objs)) {
+    assert.ok(modes.includes(o), `${o} is no data-mode`);
+    for (const t of Object.keys(objs[o])) assert.ok(measuredTools.includes(t), `${o}: ${t} is no measured data-type`);
+  }
+});
+test('data_EveryObject_AtLeastThreeFittingTools', () => {
+  for (const o of modes) {
+    const n = fittingTools(o, measuredTools).length;
+    if (THIN_OBJECTS[o]) assert.ok(n >= 1, `${o} (${THIN_OBJECTS[o]}): ${n}`);
+    else assert.ok(n >= FIT.minToolsPerObject, `${o}: only ${n} fitting tools`);
+  }
+});
+test('data_EveryTool_FitsAtLeastOneObject', () => {
+  for (const t of measuredTools) {
+    if (!UNFIT_TOOLS[t]) assert.ok(fittingObjects(t, modes).length >= 1, `${t} fits no object`);
+  }
+});
+test('data_KnownBadPairs_DoNotFit', () => {
+  assert.equal(fits('chimney', 'slingshot'), false);   // Kamin + Steinschleuder (issue #142)
+  assert.equal(fits('gate', 'soccerball'), false);     // Tor + Fussball (issue #142 comment)
+});
+test('TEMPLATES_EveryPairFits', () => {
+  for (const tpl of TEMPLATES) {
+    for (const [o, t] of tpl.pairs) assert.ok(fits(o, t), `template ${tpl.id}: ${o} + ${t} does not fit (mean ${objs[o]?.[t] ? meanTries(objs[o][t]).toFixed(1) : '?'})`);
+  }
 });

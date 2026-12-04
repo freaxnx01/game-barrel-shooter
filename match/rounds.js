@@ -13,13 +13,14 @@ export const MATCH = Object.freeze({
 });
 export const SCORINGS = Object.freeze(['shots', 'clock']);
 
-// [targetMode, weaponType]; 'bridges' turns playable once #116's targets exist
+// [targetMode, weaponType]; 'bridges' turns playable once #116's targets exist. #142: every pair fits
+// (test/pair-fit.test.mjs); the pairs that did not were given a fitting tool in the template's theme
 export const TEMPLATES = Object.freeze([
-  { id: 'warmup', pairs: [['barrels', 'basketball'], ['woodbarrels', 'soccerball'], ['cards', 'tennisball'], ['bowling', 'bowlingball'], ['cones', 'football'], ['tyres', 'medball'], ['domino', 'cannonball']] },
-  { id: 'stone', pairs: [['fortress', 'cannonball'], ['colosseum', 'bomb'], ['pyramid', 'wrecking'], ['gate', 'hammer'], ['towergate', 'grenade'], ['castlegate', 'catapult']] },
-  { id: 'demolition', pairs: [['demolition', 'remotecharge'], ['demolitionwide', 'cutcharge'], ['chimney', 'dynamite'], ['bricktower', 'wrecking'], ['brickbox', 'anchor'], ['cylinder', 'timedcharge']] },
-  { id: 'frames', pairs: [['frametower', 'f16'], ['frameblock', 'tire'], ['framehigh', 'laser'], ['framehall', 'disruptor'], ['spiraltower', 'lightning'], ['eiffel', 'slingshot'], ['crosses', 'spear'], ['spiral', 'hurricane']] },
-  { id: 'bridges', pairs: [['towerbridge', 'cannonball'], ['goldengate', 'bomb'], ['towerbridge', 'wrecking'], ['goldengate', 'lightning'], ['towerbridge', 'sniper']] },
+  { id: 'warmup', pairs: [['barrels', 'basketball'], ['woodbarrels', 'medball'], ['cards', 'soccerball'], ['bowling', 'bowlingball'], ['cones', 'football'], ['tyres', 'bomb'], ['domino', 'cannonball']] },
+  { id: 'stone', pairs: [['fortress', 'hurricane'], ['colosseum', 'dynamite'], ['pyramid', 'disruptor'], ['gate', 'wrecking'], ['towergate', 'timedcharge'], ['castlegate', 'bomb']] },
+  { id: 'demolition', pairs: [['demolition', 'disruptor'], ['demolitionwide', 'gravity'], ['chimney', 'dynamite'], ['bricktower', 'wrecking'], ['brickbox', 'anchor'], ['cylinder', 'timedcharge']] },
+  { id: 'frames', pairs: [['frametower', 'f16'], ['frameblock', 'crt'], ['framehigh', 'laser'], ['framehall', 'disruptor'], ['spiraltower', 'lightning'], ['eiffel', 'slingshot'], ['crosses', 'spear'], ['spiral', 'hurricane']] },
+  { id: 'bridges', pairs: [['towerbridge', 'remotecharge'], ['goldengate', 'dynamite'], ['towerbridge', 'gravity'], ['goldengate', 'hurricane'], ['towerbridge', 'sniper']] },
 ]);
 
 export function playableTemplates(targetIds) {
