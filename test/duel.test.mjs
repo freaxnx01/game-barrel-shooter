@@ -276,13 +276,20 @@ test('indexHtml_OnlineTab_ReleasedNoDevGate', () => {
 });
 test('indexHtml_Frames_SentWhileIPlayAndShortlyAfter', () => {
   const online = fnBody('updateOnline');
-  assert.match(online, /if \(\(duelPlaying\(\) \|\| now < DUEL\.framesUntil\) && frameDue\(now, DUEL\.frameAt, FRAME_MS\) && !DUEL\.frameBusy\) sendFrame\(now\);/);
-  assert.match(fnBody('sendFrame'), /captureCanvas\(FRAME_W, /);
-  assert.match(fnBody('sendFrame'), /toDataURL\('image\/jpeg', 0\.6\)/);   // toBlob waits for idle time: ~1.2 s per frame in the live check
-  assert.match(fnBody('onlineTurnDone'), /DUEL\.framesUntil = performance\.now\(\) \+ FRAME_TAIL_MS;/);
-  const send = fnBody('sendJpeg');
-  assert.match(send, /buf\.byteLength > FRAME_MAX/);
-  assert.match(send, /sendPose\(oppPeer\(\), buf\)/);
+  assert.match(online, /if \(\(duelPlaying\(\) \|\| now < DUEL\.framesUntil\) && frameDue\(now, DUEL\.frameAt, FRAME\.ms\) && !DUEL\.frameBusy\) sendFrame\(now\);/);
+  const send = fnBody('sendFrame');
+  assert.match(send, /captureCanvas\(FRAME\.w, /);
+  assert.match(send, /toDataURL\('image\/jpeg', DUEL\.frameQ\)/);   // toBlob waits for idle time: ~1.2 s per frame in the #122 live check
+  assert.match(send, /DUEL\.frameQ = nextFrameQuality\(DUEL\.frameQ, buf\.byteLength\);/);
+  assert.match(fnBody('onlineTurnDone'), /DUEL\.framesUntil = performance\.now\(\) \+ FRAME\.tailMs;/);
+  const jpeg = fnBody('sendJpeg');
+  assert.match(jpeg, /buf\.byteLength > FRAME_MAX/);
+  assert.match(jpeg, /sendPose\(oppPeer\(\), buf\)/);
+  assert.ok(!/FRAME_MS|FRAME_W\b|FRAME_TAIL_MS/.test(html), 'the old constants are gone');
+});
+test('indexHtml_FrameStats_CountedPerContest', () => {
+  assert.match(fnBody('startOnlineDuel'), /frameQ: FRAME\.q, frameStats: \{ tx: 0, txBytes: 0, encMs: 0, rx: 0, rxBytes: 0 \}/);
+  assert.match(fnBody('onFrame'), /DUEL\.frameStats\.rx\+\+; DUEL\.frameStats\.rxBytes \+= buf\.byteLength;/);
 });
 test('indexHtml_OnFrame_OnlyJpegFromTheOtherPlayerOldUrlRevoked', () => {
   const body = fnBody('onFrame');

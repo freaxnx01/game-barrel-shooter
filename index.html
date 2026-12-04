@@ -845,7 +845,7 @@ import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
 import { MATCH, playableTemplates, buildRound, playEnd, settledDestroyed, combinationWinner, createDuel, recordResult, nextStep, boardStep, standings, starterOf, formatSeconds } from './match/rounds.js';
 // online contest (#122 phase 3): relay, WebRTC link, names (verbatim Rhyflitzer copies), our codec and lobby rules
 import { TEMPLATES, bothDone, overdue, fallbackResult, wireResult } from './match/rounds.js';
-import { frameDue } from './ui/split-layout.js';
+import { frameDue, FRAME, nextFrameQuality } from './ui/split-layout.js';
 import { downNeeded } from './ui/random-mode.js';
 import { openRelay, normalizeRoom } from './net/relayclient.js';
 import { createLink, HOST_ID, STUN } from './net/netlink.js';
@@ -5903,9 +5903,9 @@ function netSettingsChanged() {
 // The host draws the pairs and sends `go {k}`; each device times its own turn and sends `prog` while it plays and
 // `done` once. Both record the same wire results, so both boards agree. Player 0 is the host, 1 the guest.
 const PROG_MS = 250;   // `prog` four times a second while a turn runs
-// the other player's screen: a JPEG of my canvas every FRAME_MS, at most FRAME_W wide, on netlink's unreliable
-// pose channel; a lost frame is just skipped. FRAME_TAIL_MS: frames go on that long after my turn ended
-const FRAME_MS = 500, FRAME_W = 320, FRAME_TAIL_MS = 2000;
+// the other player's screen: a JPEG of my canvas every FRAME.ms, at most FRAME.w wide, quality adapted per frame
+// (ui/split-layout.js, #155), on netlink's unreliable pose channel; a lost frame is just skipped.
+// Frames go on FRAME.tailMs after my turn ended.
 function oppPeer() { return ONLINE.role === 'H' ? GUEST : HOST_ID; }
 function netSend(msg) { ONLINE.link?.send(oppPeer(), msg); }
 function rawType(raw) {
@@ -5926,7 +5926,8 @@ function startOnlineDuel(pairs, scoring) {
   const { players } = lobbyView();
   const names = [HOST, GUEST].map((id) => players.find((p) => p.id === id)?.name || '');
   DUEL = { ...DUEL, active: true, online: true, phase: 'ready', settle: null, names, scoring, duel: createDuel({ scoring, pairs }), k: 0, player: me, me,
-    pictures: pairs.map(() => [null, null]), timers: [], note: '', oppProg: null, progAt: 0, goAt: 0, frameAt: 0, frameBusy: false, frameUrl: null, framesUntil: 0, nextMarks: [false, false] };
+    pictures: pairs.map(() => [null, null]), timers: [], note: '', oppProg: null, progAt: 0, goAt: 0, frameAt: 0, frameBusy: false, frameUrl: null, framesUntil: 0,
+    frameQ: FRAME.q, frameStats: { tx: 0, txBytes: 0, encMs: 0, rx: 0, rxBytes: 0 }, nextMarks: [false, false] };
   document.body.classList.add('duel');
   applySheet('close');
   for (const el of [duelEl, duelLobbyEl, duelFinalEl, duelBoardEl, duelConfirmEl, duelOtherImg]) el.hidden = true;
@@ -5956,7 +5957,7 @@ function onGo(k) {
 function updateOnline(now) {
   if (!DUEL.active || DUEL.phase === 'final' || !ONLINE.role) return;
   if (duelPlaying() && frameDue(now, DUEL.progAt, PROG_MS)) sendProgress(now);
-  if ((duelPlaying() || now < DUEL.framesUntil) && frameDue(now, DUEL.frameAt, FRAME_MS) && !DUEL.frameBusy) sendFrame(now);
+  if ((duelPlaying() || now < DUEL.framesUntil) && frameDue(now, DUEL.frameAt, FRAME.ms) && !DUEL.frameBusy) sendFrame(now);
   if (ONLINE.role === 'H') watchGuest(now);
 }
 // the WebGL canvas is readable only right after the render: captureCanvas asks runCapture() for it. toDataURL
@@ -5964,7 +5965,14 @@ function updateOnline(now) {
 function sendFrame(now) {
   DUEL.frameAt = now;
   DUEL.frameBusy = true;   // until the next render has captured it
-  captureCanvas(FRAME_W, (c) => { DUEL.frameBusy = false; sendJpeg(jpegBuffer(c.toDataURL('image/jpeg', 0.6))); });
+  captureCanvas(FRAME.w, (c) => {
+    DUEL.frameBusy = false;
+    const t0 = performance.now();
+    const buf = jpegBuffer(c.toDataURL('image/jpeg', DUEL.frameQ));
+    DUEL.frameStats.encMs += performance.now() - t0;
+    DUEL.frameQ = nextFrameQuality(DUEL.frameQ, buf.byteLength);   // an oversize frame is dropped below, the next one is smaller
+    sendJpeg(buf);
+  });
 }
 function jpegBuffer(dataUrl) {
   const bin = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
@@ -5974,11 +5982,13 @@ function jpegBuffer(dataUrl) {
 }
 function sendJpeg(buf) {
   if (buf.byteLength > FRAME_MAX || !DUEL.online) return;
+  DUEL.frameStats.tx++; DUEL.frameStats.txBytes += buf.byteLength;
   ONLINE.link?.sendPose(oppPeer(), buf);
 }
 // a frame from the other player: magic- and size-checked, shown as a blob: URL, the previous one revoked
 function onFrame(peerId, buf) {
   if (!DUEL.online || !DUEL.active || peerId !== oppPeer() || !isJpegFrame(buf)) return;
+  DUEL.frameStats.rx++; DUEL.frameStats.rxBytes += buf.byteLength;
   if (DUEL.frameUrl) URL.revokeObjectURL(DUEL.frameUrl);
   DUEL.frameUrl = URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
   duelOtherImg.src = DUEL.frameUrl;
@@ -6002,7 +6012,7 @@ function watchGuest(now) {
 // my turn ended (endTurn, after the collapse settled): the settled result goes to the other player
 function onlineTurnDone(k) {
   DUEL.phase = 'wait';
-  DUEL.framesUntil = performance.now() + FRAME_TAIL_MS;   // the collapse's last moments still reach the other player
+  DUEL.framesUntil = performance.now() + FRAME.tailMs;   // the collapse's last moments still reach the other player
   netSend({ type: 'done', k, ...DUEL.duel.results[k][DUEL.me] });
   paintDuel();
   checkStep();
