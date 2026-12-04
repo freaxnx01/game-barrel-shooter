@@ -78,6 +78,7 @@ All notable changes to this project are documented here, following
 - Brighter scene on every device: stronger sky and sun light, a lighter sky, fog and ground; shadows and barrel colours stay as they were (#40)
 
 ### Fixed
+- Online contest: the "You are done" notice no longer sits half behind the board; it hides while the board is open, which shows the same result (#166)
 - Powers tools show their own small icon in the 💥 list and the ⚙ panel instead of a ball-like dot: a bolt for Lightning, a spiral for Hurricane, a horseshoe for Magneto, a beam with a dot for Laser, a beam with pulse rings for Disruptor, a lens with crosshair for Spyglass, a sparkle column for Beamer and a cone with a box for Tractor beam; Balls and the other groups keep their dots. A future gravity well (#145) needs its own icon too, e.g. a vortex or ring (#157)
 - The harpoon now holds where it strikes a barrel instead of sinking to the barrel's centre (#78)
 - Zoom (camera pad + / −, mouse wheel) works again on Windows with display scaling (125 %, 150 %); the camera was re-fitted every frame and the zoom undone (#76)

@@ -136,3 +136,12 @@ export const starterOf = (k) => k % 2;   // local mode: who plays combination k 
 export function formatSeconds(ms, locale) {
   return new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000);
 }
+
+// #166: the overlay over the play area. Local: "your turn" with Go; online: "You are done" while the
+// other player still plays; a countdown in both. Nothing of it while the board is open: the board
+// shows the same result and would cover the notice half.
+export function turnOverlay({ online, phase, count }) {
+  const waiting = phase === 'turn' && !online;   // online, `go` starts the countdown: no Go button
+  const done = online && phase === 'wait';
+  return { shown: waiting || done || Boolean(count), text: waiting ? 'turn' : done ? 'done' : null, go: waiting, count: Boolean(count) };
+}

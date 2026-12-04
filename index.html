@@ -848,7 +848,7 @@ import { t as tr, applyI18n, counterKey, paintKey } from './ui/strings.js';
 import { fullRect, halfRect, toNdc, frameSize } from './ui/split-layout.js';
 import { MATCH, playableTemplates, buildRound, playEnd, settledDestroyed, combinationWinner, createDuel, recordResult, nextStep, boardStep, standings, starterOf, formatSeconds } from './match/rounds.js';
 // online contest (#122 phase 3): relay, WebRTC link, names (verbatim Rhyflitzer copies), our codec and lobby rules
-import { TEMPLATES, bothDone, overdue, fallbackResult, wireResult } from './match/rounds.js';
+import { TEMPLATES, bothDone, overdue, fallbackResult, wireResult, turnOverlay } from './match/rounds.js';
 import { frameDue, FRAME, nextFrameQuality } from './ui/split-layout.js';
 import { downNeeded } from './ui/random-mode.js';
 import { openRelay, normalizeRoom } from './net/relayclient.js';
@@ -5451,13 +5451,12 @@ function paintOtherHalf() {
   duelOtherResult.textContent = r ? `${playerName(other)}\n${resultLine(r)}` : '';
 }
 function paintTurnOverlay() {
-  const waiting = DUEL.phase === 'turn' && !DUEL.online;   // online, `go` starts the countdown: no Go button
-  const done = DUEL.online && DUEL.phase === 'wait';
-  duelTurnEl.hidden = !waiting && !done && !duelCount;
-  duelTurnText.hidden = !waiting && !done;
-  duelTurnText.textContent = done ? tr('net.youDone', { result: resultLine(DUEL.duel.results[DUEL.k][DUEL.me]) }) : tr('duel.yourTurn', { name: playerName(DUEL.player) });
-  duelGoBtn.hidden = !waiting;
-  duelCountDown.hidden = !duelCount;
+  const view = turnOverlay({ online: DUEL.online, phase: DUEL.phase, count: duelCount });   // nothing while the board is open (#166)
+  duelTurnEl.hidden = !view.shown;
+  duelTurnText.hidden = !view.text;
+  duelTurnText.textContent = view.text === 'done' ? tr('net.youDone', { result: resultLine(DUEL.duel.results[DUEL.k][DUEL.me]) }) : tr('duel.yourTurn', { name: playerName(DUEL.player) });
+  duelGoBtn.hidden = !view.go;
+  duelCountDown.hidden = !view.count;
   duelCountDown.textContent = duelCount;
 }
 function paintDuelHud(down, now, force) {
@@ -5532,6 +5531,7 @@ function afterTurn() {
 // the combination board: both results, 🏆 for the better one, the points so far; Next goes on
 function showBoard() {
   DUEL.phase = 'board';
+  paintTurnOverlay();   // the done notice would sit half behind the board (#166)
   if (DUEL.online) paintOpponent(); else paintOtherHalf();
   paintBoard();
   duelBoardEl.hidden = false;
