@@ -27,3 +27,15 @@ export function frameSize(width, height, maxWidth) {
 export function frameDue(now, lastAt, intervalMs) {
   return now - lastAt >= intervalMs;
 }
+
+// #155: the other player's frames: up to 640 px wide, every 300 ms (≈ 3.3 a second), and a JPEG quality that
+// follows the size of the last frame so a frame stays near `budget` bytes (FRAME_MAX in net/netcodec.js is 48 000)
+export const FRAME = Object.freeze({ w: 640, ms: 300, tailMs: 2000, q: 0.6, qMin: 0.4, qMax: 0.75, qStep: 0.05, budget: 18000 });
+
+const q2 = (q) => Math.round(q * 100) / 100;
+// the quality for the next frame after one of `bytes`: a step down above the budget, a step up below 60 % of it
+export function nextFrameQuality(q, bytes) {
+  if (bytes > FRAME.budget) return Math.max(FRAME.qMin, q2(q - FRAME.qStep));
+  if (bytes < FRAME.budget * 0.6) return Math.min(FRAME.qMax, q2(q + FRAME.qStep));
+  return q;
+}
