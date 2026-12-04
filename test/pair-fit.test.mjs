@@ -1,0 +1,42 @@
+// Pair fit (#142): the rules with fixture data, then the wiring and the measured data.
+// Spec: docs/superpowers/specs/2026-12-03-issue-142-pair-fit-design.md
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FIT, runTries, meanTries, isMeasured, fits, fittingTools, fittingObjects } from '../ui/pair-fit.js';
+import { PAIR_FIT_DATA } from '../ui/pair-fit-data.js';
+
+// fixture: o1+t1 easy, o1+t2 never down in 10, o1+t3 borderline that misses, o2+t1 exactly 10
+const DATA = { measured: '2026-12-04', objects: { o1: { t1: [3], t2: [-10], t3: [8, 12, -15] }, o2: { t1: [10, 10, 10], t2: [5] } } };
+
+test('FIT_Spec_TenTriesThreeTools', () => { assert.deepEqual({ ...FIT }, { maxMeanTries: 10, minToolsPerObject: 3 }); });
+test('runTries_DownAfterN_N', () => { assert.equal(runTries(4), 4); });
+test('runTries_NotDownAfterN_CountsNPlusOne', () => { assert.equal(runTries(-10), 11); assert.equal(runTries(-15), 16); });
+test('meanTries_MixedRuns_Average', () => { assert.equal(meanTries([8, 12, -15]), 12); assert.equal(meanTries([3]), 3); });
+test('fits_MeanAtMostTen_True', () => {
+  assert.equal(fits('o1', 't1', DATA), true);
+  assert.equal(fits('o2', 't1', DATA), true);   // exactly 10 on average still fits
+});
+test('fits_MeanAboveTen_False', () => {
+  assert.equal(fits('o1', 't2', DATA), false);
+  assert.equal(fits('o1', 't3', DATA), false);
+});
+test('fits_Unmeasured_True', () => {
+  assert.equal(fits('o1', 't9', DATA), true);
+  assert.equal(fits('o9', 't1', DATA), true);
+  assert.equal(isMeasured('o1', 't9', DATA), false);
+  assert.equal(isMeasured('o1', 't1', DATA), true);
+});
+test('fittingTools_KeepsPoolOrder_DropsMisses', () => {
+  assert.deepEqual(fittingTools('o1', ['t3', 't9', 't2', 't1'], DATA), ['t9', 't1']);
+});
+test('fittingObjects_KeepsPoolOrder_DropsMisses', () => {
+  assert.deepEqual(fittingObjects('t2', ['o1', 'o2', 'o9'], DATA), ['o2', 'o9']);
+});
+test('PAIR_FIT_DATA_Shape_EveryRunANonZeroInteger', () => {
+  for (const [o, tools] of Object.entries(PAIR_FIT_DATA.objects)) {
+    for (const [t, runs] of Object.entries(tools)) {
+      assert.ok(Array.isArray(runs) && runs.length >= 1, `${o}+${t}`);
+      for (const r of runs) assert.ok(Number.isInteger(r) && r !== 0, `${o}+${t}: ${r}`);
+    }
+  }
+});

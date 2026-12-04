@@ -33,11 +33,22 @@ export function weaponPool(weapons, visible = weapons) {
 // which side is random: both, only the tool (the object stays), only the object (the tool stays)
 export const VARIES = Object.freeze(['both', 'tool', 'object']);
 
-// the fixed side is last's (the current selection); the random side uses rng, target before weapon
-export function nextPair({ targets, weapons, last, rng, vary = 'both' }) {
+// the fixed side is last's (the current selection); the random side uses rng, target before weapon.
+// #142: fits(target, weapon) keeps only pairs that fit; it wins over "no repeat" (one fitting tool
+// may come again), and the whole pool is used only when nothing fits
+const ALL_FIT = () => true;
+const orAll = (some, all) => (some.length ? some : all);
+export function nextPair({ targets, weapons, last, rng, vary = 'both', fits = ALL_FIT }) {
   if (!VARIES.includes(vary)) throw new Error('random mode: unknown vary ' + vary);
-  const target = vary === 'tool' ? last.target : pickOther(targets, last?.target, rng);
-  const weapon = vary === 'object' ? last.weapon : pickOther(weapons, last?.weapon, rng);
+  let target = last?.target;
+  if (vary === 'object') {
+    target = pickOther(orAll(targets.filter((t) => fits(t, last.weapon)), targets), last.target, rng);
+  } else if (vary === 'both') {
+    const fitting = targets.filter((t) => weapons.some((w) => fits(t, w)));
+    const fresh = fitting.filter((t) => weapons.some((w) => w !== last?.weapon && fits(t, w)));
+    target = pickOther(orAll(fresh, orAll(fitting, targets)), last?.target, rng);
+  }
+  const weapon = vary === 'object' ? last.weapon : pickOther(orAll(weapons.filter((w) => fits(target, w)), weapons), last?.weapon, rng);
   return { target, weapon };
 }
 
