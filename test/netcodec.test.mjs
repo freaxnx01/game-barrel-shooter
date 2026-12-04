@@ -44,6 +44,11 @@ test('parseMessage_SmallAndGarbage', () => {
     [{ type: 'go', k: 3 }, { type: 'deny', reason: 'full' }, { type: 'back' }, { type: 'bye' }]);
   for (const raw of [null, '', '[]', '{', 'x'.repeat(MSG_MAX + 1), '{"type":"__proto__"}', '{"type":"eval"}']) assert.equal(parseMessage(raw, ctx), null);
 });
+test('parseMessage_Next_RunningPairIndexOnly', () => {
+  assert.deepEqual(P({ type: 'next', k: 0 }), { type: 'next', k: 0 });
+  assert.deepEqual(P({ type: 'next', k: 9, extra: 1 }), { type: 'next', k: 9 });
+  for (const k of [-1, 10, 1.5, '2', undefined]) assert.equal(P({ type: 'next', k }), null, String(k));
+});
 test('isJpegFrame_MagicAndSize', () => {
   const jpeg = (n) => { const b = new Uint8Array(n); b.set([0xff, 0xd8, 0xff]); return b.buffer; };
   assert.equal(isJpegFrame(jpeg(100)), true);

@@ -97,6 +97,10 @@ export function nextStep(duel, k) {
   if (!bothDone(duel, k)) return null;
   return k + 1 < duel.pairs.length ? { go: k + 1 } : { final: true };
 }
+// online (#154): the board of pair k waits for both players; marks[p] = player p pressed Next there
+export function boardStep(duel, k, marks) {
+  return marks[0] && marks[1] ? nextStep(duel, k) : null;
+}
 
 // online: the host gives up waiting for a result this long after `go`
 export function overdue(startedAt, now) { return now - startedAt > MATCH.timeLimitMs + MATCH.settleMs + MATCH.graceMs; }

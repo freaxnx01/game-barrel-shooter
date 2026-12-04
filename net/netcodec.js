@@ -159,6 +159,7 @@ const VALIDATORS = {
   ready: (m) => (bool(m.on) ? { type: 'ready', on: m.on } : null),
   start: parseStart,
   go: (m) => (int(m.k, 0, K_MAX) ? { type: 'go', k: m.k } : null),
+  next: (m) => (int(m.k, 0, K_MAX) ? { type: 'next', k: m.k } : null),   // #154: "I pressed Next on board k"
   prog: (m) => { const p = parseProgress(m); return p ? { type: 'prog', ...p } : null; },
   done: parseDone,
   back: () => ({ type: 'back' }),
