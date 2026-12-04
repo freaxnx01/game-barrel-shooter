@@ -5155,6 +5155,366 @@
    "tools": [
     "catapult"
    ]
+  },
+  {
+   "cap": 10,
+   "fps": 145.6,
+   "object": "woodbarrels",
+   "realS": 18.7,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 122.2,
+   "object": "cards",
+   "realS": 19.2,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 123.2,
+   "object": "barrels",
+   "realS": 19.4,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 436,
+   "object": "cones",
+   "realS": 15.6,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 425.2,
+   "object": "bowling",
+   "realS": 16.8,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 30.4,
+   "object": "tyres",
+   "realS": 20.1,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 234.7,
+   "object": "domino",
+   "realS": 16.5,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 289.1,
+   "object": "vases",
+   "realS": 16.9,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 73.2,
+   "object": "fortress",
+   "realS": 16.6,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 60,
+   "object": "colosseum",
+   "realS": 17.5,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 55.6,
+   "object": "pyramid",
+   "realS": 16.6,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 289.4,
+   "object": "gate",
+   "realS": 13.8,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 48.3,
+   "object": "towergate",
+   "realS": 19.2,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 38.3,
+   "object": "archgate",
+   "realS": 19.9,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 28.4,
+   "object": "doublegate",
+   "realS": 19.8,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 43.5,
+   "object": "castlegatesmall",
+   "realS": 18.5,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 41.5,
+   "object": "cylinder",
+   "realS": 18.0,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 33.4,
+   "object": "castlegate",
+   "realS": 19.9,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 77.8,
+   "object": "octagon",
+   "realS": 17.1,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 224.6,
+   "object": "poletower",
+   "realS": 17.1,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 31.4,
+   "object": "brickbox",
+   "realS": 19.8,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 64.5,
+   "object": "bricktower",
+   "realS": 18.7,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 71.9,
+   "object": "jenga",
+   "realS": 18.9,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 16.2,
+   "object": "chimney",
+   "realS": 23.5,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 262.3,
+   "object": "demolition",
+   "realS": 15.8,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 97.1,
+   "object": "demolitionwide",
+   "realS": 16.6,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 125.4,
+   "object": "spiral",
+   "realS": 14.6,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 117.9,
+   "object": "spiraltower",
+   "realS": 16.2,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 68.8,
+   "object": "frametower",
+   "realS": 17.3,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 83.9,
+   "object": "frameblock",
+   "realS": 15.2,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 47.2,
+   "object": "framehigh",
+   "realS": 18.5,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 175.7,
+   "object": "crosses",
+   "realS": 14.2,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 25.9,
+   "object": "framehall",
+   "realS": 20.0,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 69.8,
+   "object": "eiffel",
+   "realS": 16.5,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 203.8,
+   "object": "towerbridge",
+   "realS": 16.6,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 120.7,
+   "object": "goldengate",
+   "realS": 15.0,
+   "runs": 1,
+   "tools": [
+    "wave"
+   ]
   }
  ],
  "pairs": {
@@ -5510,6 +5870,17 @@
       "stoppedAfter": 3,
       "total": 296,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 275,
+      "share": 0.929,
+      "simS": 2.6,
+      "total": 296,
+      "tries": 1
      }
     ]
    },
@@ -5964,6 +6335,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 19,
+      "share": 0.905,
+      "simS": 2.9,
+      "total": 21,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -6311,6 +6693,17 @@
       "simS": 4.9,
       "total": 10,
       "tries": 3
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 9,
+      "share": 0.9,
+      "simS": 2.5,
+      "total": 10,
+      "tries": 1
      }
     ]
    },
@@ -6672,6 +7065,17 @@
       "stoppedAfter": 3,
       "total": 288,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 267,
+      "share": 0.927,
+      "simS": 2.7,
+      "total": 288,
+      "tries": 1
      }
     ]
    },
@@ -7062,6 +7466,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 181,
+      "share": 0.923,
+      "simS": 2.7,
+      "total": 196,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -7400,6 +7815,17 @@
       "simS": 3,
       "total": 57,
       "tries": 2
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 55,
+      "share": 0.965,
+      "simS": 2.9,
+      "total": 57,
+      "tries": 1
      }
     ]
    },
@@ -7769,6 +8195,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 336,
+      "share": 0.966,
+      "simS": 2.6,
+      "total": 348,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -8132,6 +8569,17 @@
       "stoppedAfter": 3,
       "total": 248,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 230,
+      "share": 0.927,
+      "simS": 2.6,
+      "total": 248,
+      "tries": 1
      }
     ]
    },
@@ -8500,6 +8948,17 @@
       "stoppedAfter": 3,
       "total": 516,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 469,
+      "share": 0.909,
+      "simS": 3.4,
+      "total": 516,
+      "tries": 1
      }
     ]
    },
@@ -9015,6 +9474,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 56,
+      "share": 0.903,
+      "simS": 3.6,
+      "total": 62,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -9435,6 +9905,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 13,
+      "share": 0.929,
+      "simS": 2.5,
+      "total": 14,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -9830,6 +10311,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 27,
+      "share": 0.964,
+      "simS": 2.7,
+      "total": 28,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -10193,6 +10685,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 157,
+      "share": 0.908,
+      "simS": 2.6,
+      "total": 173,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -10534,6 +11037,17 @@
       "stoppedAfter": 3,
       "total": 30,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 29,
+      "share": 0.967,
+      "simS": 3.1,
+      "total": 30,
+      "tries": 1
      }
     ]
    },
@@ -10880,6 +11394,17 @@
       "stoppedAfter": 3,
       "total": 78,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 78,
+      "share": 1,
+      "simS": 3.1,
+      "total": 78,
+      "tries": 1
      }
     ]
    },
@@ -11324,6 +11849,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 53,
+      "share": 0.914,
+      "simS": 2.7,
+      "total": 58,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -11739,6 +12275,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 418,
+      "share": 0.909,
+      "simS": 2.6,
+      "total": 460,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -12055,6 +12602,17 @@
       "down": 64,
       "share": 0.914,
       "simS": 2.6,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 2.7,
       "total": 70,
       "tries": 1
      }
@@ -12505,6 +13063,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 77,
+      "share": 0.906,
+      "simS": 3.9,
+      "total": 85,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -12874,6 +13443,17 @@
       "stoppedAfter": 3,
       "total": 120,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 108,
+      "share": 0.9,
+      "simS": 2.7,
+      "total": 120,
+      "tries": 1
      }
     ]
    },
@@ -13326,6 +13906,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 234,
+      "share": 0.9,
+      "simS": 2.9,
+      "total": 260,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -13697,6 +14288,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 229,
+      "share": 0.954,
+      "simS": 3,
+      "total": 240,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -14039,6 +14641,17 @@
       "stoppedAfter": 3,
       "total": 126,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 122,
+      "share": 0.968,
+      "simS": 3,
+      "total": 126,
+      "tries": 1
      }
     ]
    },
@@ -14457,6 +15070,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 37,
+      "share": 1,
+      "simS": 2.8,
+      "total": 37,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -14828,6 +15452,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 41,
+      "share": 0.911,
+      "simS": 3,
+      "total": 45,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -15145,6 +15780,17 @@
       "down": 2,
       "share": 0.037,
       "simS": 1.7,
+      "total": 54,
+      "tries": 1
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 9,
+      "share": 0.167,
+      "simS": 3.2,
       "total": 54,
       "tries": 1
      }
@@ -15577,6 +16223,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 72,
+      "share": 0.9,
+      "simS": 2.9,
+      "total": 80,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -15995,6 +16652,17 @@
       "simS": 6.5,
       "total": 15,
       "tries": 3
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 14,
+      "share": 0.933,
+      "simS": 2.6,
+      "total": 15,
+      "tries": 1
      }
     ]
    },
@@ -16524,6 +17192,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 81,
+      "share": 0.942,
+      "simS": 2.7,
+      "total": 86,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -16926,6 +17605,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 65,
+      "share": 0.915,
+      "simS": 3,
+      "total": 71,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -17300,6 +17990,17 @@
       "simS": 12.5,
       "total": 95,
       "tries": 4
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 86,
+      "share": 0.905,
+      "simS": 3.1,
+      "total": 95,
+      "tries": 1
      }
     ]
    },
@@ -17682,6 +18383,17 @@
       "stoppedAfter": 3,
       "total": 50,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 46,
+      "share": 0.92,
+      "simS": 3,
+      "total": 50,
+      "tries": 1
      }
     ]
    },
@@ -18084,6 +18796,17 @@
       "stoppedAfter": 3,
       "total": 160,
       "tries": -10
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 145,
+      "share": 0.906,
+      "simS": 2.9,
+      "total": 160,
+      "tries": 1
      }
     ]
    },
@@ -18528,6 +19251,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 72,
+      "share": 1,
+      "simS": 2.5,
+      "total": 72,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -18872,6 +19606,17 @@
       "down": 9,
       "share": 0.9,
       "simS": 0.5,
+      "total": 10,
+      "tries": 1
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 9,
+      "share": 0.9,
+      "simS": 2.5,
       "total": 10,
       "tries": 1
      }
@@ -19355,6 +20100,17 @@
      }
     ]
    },
+   "wave": {
+    "runs": [
+     {
+      "down": 19,
+      "share": 0.905,
+      "simS": 2.9,
+      "total": 21,
+      "tries": 1
+     }
+    ]
+   },
    "wrecking": {
     "runs": [
      {
@@ -19630,6 +20386,14 @@
    "objects": 36,
    "tools": 1,
    "wallMin": 0.3,
+   "workers": 3
+  },
+  {
+   "calibrate": false,
+   "date": "2026-12-04",
+   "objects": 36,
+   "tools": 1,
+   "wallMin": 3.6,
    "workers": 3
   }
  ],
