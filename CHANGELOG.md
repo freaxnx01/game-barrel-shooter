@@ -6,6 +6,9 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Removed
+- ⚙ settings: the caption "Weapons shown in the 💥 list" over the tool groups; it could not be clicked and the group checkboxes explain themselves
+
 ## [0.3.0] - 2026-12-05
 
 ### Added

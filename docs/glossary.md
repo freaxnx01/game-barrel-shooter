@@ -77,7 +77,7 @@ demolishing buildings is the game's theme.
 | Online Jenga (#141) | — | 🧱 Jenga, Your turn / Du bist dran, Blocks out / Klötze draussen, {name} wins / {name} gewinnt | ✅ |
 | App description (manifest) | 3D physics shooting game | 3D physics game: throw things to knock down … | ✅ |
 | Detonate charges | Detonate / zünden (Boom) | — (demolition) | ✅ |
-| ⚙ settings | Weapons shown in the 💥 list / Angezeigte Waffen in der 💥-Liste | — (allowed exception) | ✅ |
+| ⚙ settings | Weapons shown in the 💥 list / Angezeigte Waffen in der 💥-Liste | — (caption removed; "Waffen" stays allowed in ⚙) | ✅ |
 
 ## Code
 

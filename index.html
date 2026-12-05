@@ -196,9 +196,8 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
   .ammo.open .paint-colors .swatch { width: 28px; height: 28px; }
   .target.open { display: flex; }
   .settings.open { display: block; }
-  .settings-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; margin-bottom: 4px; }
+  .settings-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; margin-bottom: 10px; }
   .settings-head button { font: inherit; font-size: 18px; line-height: 1; color: #f5efe4; background: none; border: 0; cursor: pointer; min-width: 44px; min-height: 44px; touch-action: manipulation; }
-  .settings-sub { font-size: 12px; opacity: 0.6; margin-bottom: 10px; }
   .settings-foot { margin-top: 12px; padding-top: 6px; border-top: 1px solid rgba(245,239,228,0.15); }
   .link-btn { font: inherit; font-size: 12px; color: #f5efe4; opacity: 0.75; text-decoration: underline; background: none; border: 0; cursor: pointer; min-height: 38px; padding: 0 4px; touch-action: manipulation; }
   .link-btn:hover { opacity: 1; }
@@ -698,7 +697,6 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
 <div id="sheet-backdrop"></div>
 <div class="settings" id="settings" role="dialog" aria-label="Settings" data-i18n-aria="settings.aria">
   <div class="settings-head"><span>⚙ <span data-i18n="settings.title">Settings</span></span><button type="button" id="settings-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
-  <div class="settings-sub" data-i18n="settings.weapons">Weapons shown in the 💥 list</div>
   <div class="settings-groups" id="settings-groups"></div>
   <div class="settings-foot"><button type="button" id="privacy-open" class="link-btn" data-i18n="privacy.link">Privacy</button></div>
 </div>
