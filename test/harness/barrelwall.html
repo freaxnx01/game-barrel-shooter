@@ -17,6 +17,9 @@
      cylinders, each turned by its golden-angle yaw) and checks that the wall rests when every drum
      is woken, that a basketball into the middle knocks drums off, and that an iron ball high on an
      end column topples that column. It records the physics step cost of the collapse (INFO).
+     Measured 2026-12-05 (headless Chromium, SwiftShader, agent-jobs): stable 0.0256, no-creep 0.0000,
+     hit-middle 5 drums off, topple 9 of 10, step cost mean 4.66 ms / max 14.50 ms; the same iron ball
+     on the tyre wall costs mean 63.41 ms / max 521.10 ms per step. No tuning was needed.
      Title becomes BARRELWALL PASS/FAIL. -->
 <pre id="out">running…</pre>
 <script type="module">
