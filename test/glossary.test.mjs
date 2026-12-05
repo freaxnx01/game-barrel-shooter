@@ -55,9 +55,11 @@ test('STRINGS_PlayerText_NoMartialWords', () => {
   assert.deepEqual(hits, []);
 });
 
-test('STRINGS_SettingsPanel_KeepsWeapons', () => {
-  assert.match(STRINGS.en['settings.weapons'], /Weapons/);
-  assert.match(STRINGS.de['settings.weapons'], /Waffen/);
+// The caption over the groups had no function once "All weapons" was gone (#156): the groups explain themselves.
+test('STRINGS_SettingsPanel_NoCaptionOverTheGroups', () => {
+  assert.equal(STRINGS.en['settings.weapons'], undefined);
+  assert.equal(STRINGS.de['settings.weapons'], undefined);
+  assert.doesNotMatch(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /settings-sub|data-i18n="settings\.weapons"/);
 });
 
 // the markup without scripts, styles and comments: text nodes and the visible attributes per tag
