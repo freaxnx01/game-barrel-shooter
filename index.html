@@ -742,6 +742,7 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
       <button data-mode="bowling" data-i18n="target.bowling">Bowling</button>
       <button data-mode="cones" data-i18n="target.cones">Cones</button>
       <button data-mode="tyres" data-i18n="target.tyres">Tyre Wall</button>
+      <button data-mode="cratewall" data-i18n="target.cratewall">Crate Wall</button>
       <button data-mode="domino" data-i18n="target.domino">Domino</button>
       <button data-mode="vases" data-i18n="target.vases">Vases</button>
     </div>
@@ -825,6 +826,7 @@ import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorne
 import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
+import { CRATE, crateWallLayout } from './targets/crates.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
 import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, SHARD, shouldShatter, vaseShards, shardOpacity, shardsToRetire } from './targets/vases.js';
 import { isBridgeMode, towerBridgeLayout, GOLDEN_GATE, goldenGateLayout, goldenGateAnchors, hangerSpecs, spanEnds, cablePoint, cableYAt, hangerSnaps, cableSnapped } from './targets/bridges.js';
@@ -1756,6 +1758,59 @@ function setupTyres() {
   }
 }
 
+// Crate wall (#169): six columns of six wooden crates, one box body per crate; a canvas texture
+// per tint and brace direction (planks, a frame of battens, one diagonal brace, nail heads), the
+// same on every face. The crates use the existing hollow 'wood' knock.
+const CRATE_TINTS = {
+  pine: { plank: '#d8b07a', frame: '#b98a4e', seam: '#6b4a26' },
+  honey: { plank: '#c48a45', frame: '#9c6a30', seam: '#55361a' },
+  weathered: { plank: '#9a7a58', frame: '#7a5c3e', seam: '#3f2d1c' },
+};
+function makeCrateTexture(tint, brace) {
+  const W = 128, F = 14, c = document.createElement('canvas');
+  c.width = W; c.height = W;
+  const g = c.getContext('2d');
+  g.fillStyle = tint.plank; g.fillRect(0, 0, W, W);
+  g.fillStyle = tint.seam;   // five planks
+  for (let i = 1; i < 5; i++) g.fillRect(0, (i * W) / 5 - 1, W, 2);
+  g.strokeStyle = tint.seam; g.globalAlpha = 0.25; g.lineWidth = 1;   // faint grain
+  for (let k = 0; k < 16; k++) {
+    const y = ((k * 37) % W) + 0.5;
+    g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(W / 3, y - 2, (2 * W) / 3, y + 2, W, y); g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = tint.frame;   // frame battens
+  g.fillRect(0, 0, W, F); g.fillRect(0, W - F, W, F); g.fillRect(0, 0, F, W); g.fillRect(W - F, 0, F, W);
+  g.save();   // one diagonal brace inside the frame
+  g.beginPath(); g.rect(F, F, W - 2 * F, W - 2 * F); g.clip();
+  g.translate(W / 2, W / 2); g.rotate(brace ? Math.PI / 4 : -Math.PI / 4);
+  g.fillRect(-W * 0.75, -F / 2, W * 1.5, F);
+  g.strokeStyle = tint.seam; g.lineWidth = 1.5; g.strokeRect(-W * 0.75, -F / 2, W * 1.5, F);
+  g.restore();
+  g.strokeStyle = tint.seam; g.lineWidth = 2;   // edges of the frame
+  g.strokeRect(1, 1, W - 2, W - 2); g.strokeRect(F, F, W - 2 * F, W - 2 * F);
+  g.fillStyle = '#2b2118';   // nail heads
+  for (const x of [F / 2, W - F / 2]) for (const y of [F / 2, W - F / 2]) { g.beginPath(); g.arc(x, y, 2, 0, Math.PI * 2); g.fill(); }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const crateGeo = new THREE.BoxGeometry(CRATE.edge, CRATE.edge, CRATE.edge);
+const crateMatls = new Map();
+function crateMatl(look, brace) {
+  const key = look + brace;
+  if (!crateMatls.has(key)) crateMatls.set(key, new THREE.MeshStandardMaterial({ map: makeCrateTexture(CRATE_TINTS[look], brace), roughness: 0.85, metalness: 0 }));
+  return crateMatls.get(key);
+}
+function setupCrateWall() {
+  const S = TSCALE;
+  for (const c of crateWallLayout()) {
+    const mesh = new THREE.Mesh(crateGeo, crateMatl(c.look, c.brace));
+    mesh.scale.setScalar(S);
+    addTargetBody({ kind: 'box', halfExtents: [c.hx * S, c.hy * S, c.hz * S] }, mesh, CRATE.mass, [c.x * S, c.y * S, c.z * S], null, 'wood', 'crate');
+  }
+}
+
 // giant dominoes in a rainbow snake (#111): one box per tile, standing across the path so it
 // falls onto the next; one material per colour, created once
 const dominoGeo = new THREE.BoxGeometry(DOMINO.width, DOMINO.height, DOMINO.depth);
@@ -2161,6 +2216,7 @@ const camCfg = {
   bowling:   { r: 13,   ty: 1.5, tz: -6, plat: false, build: setupBowling },
   cones:     { r: 7.5,  ty: 1.0, tz: -6.3, plat: false, build: setupCones },
   tyres:     { r: 9,    ty: 0.8, tz: -5.7, plat: false, build: setupTyres },
+  cratewall: { r: 9,    ty: 1.2, tz: -6, plat: false, build: setupCrateWall },
   domino:    { r: 12,   ty: 0.6, tz: -5.9, plat: false, build: setupDomino },
   vases:     { r: 6,    ty: 1.0, tz: -6, plat: false, build: setupVases },
   cylinder:  { r: 22,   ty: 3.5, tz: -6, plat: false, build: setupCylinder },

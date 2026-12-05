@@ -12,6 +12,7 @@ const PAIRS = {
   'hud.pinsDown': ['Pins down', 'Kegel umgefallen'],
   'hud.conesDown': ['Cones down', 'Pylonen umgefallen'],
   'hud.tyresDown': ['Tyres down', 'Reifen umgefallen'],
+  'hud.cratesDown': ['Crates down', 'Kisten umgefallen'],   // crate wall (#169)
   'hud.dominoesDown': ['Dominoes down', 'Dominosteine umgefallen'],
   'hud.vasesDown': ['Vases down', 'Vasen umgefallen'],   // vases (#127)
   'hud.blocksDown': ['Blocks down', 'Blöcke umgefallen'],
@@ -75,6 +76,7 @@ const PAIRS = {
   'target.bowling': ['Bowling', 'Kegeln'],
   'target.cones': ['Cones', 'Pylonen'],
   'target.tyres': ['Tyre Wall', 'Reifenmauer'],
+  'target.cratewall': ['Crate Wall', 'Kistenwand'],   // crate wall (#169)
   'target.domino': ['Domino', 'Domino'],
   'target.vases': ['Vases', 'Vasen'],   // vases (#127)
   'target.towerbridge': ['Tower Bridge', 'Tower Bridge'],
@@ -389,7 +391,7 @@ export function applyI18n(root, lang) {
 // the HUD counter label per target mode; modes not listed count "Blocks down"
 const COUNTER_KEYS = {
   barrels: 'hud.barrelsDown', woodbarrels: 'hud.barrelsDown', cards: 'hud.cardsDown', bowling: 'hud.pinsDown',
-  cones: 'hud.conesDown', tyres: 'hud.tyresDown', domino: 'hud.dominoesDown', vases: 'hud.vasesDown', jenga: 'hud.blocksPulled',
+  cones: 'hud.conesDown', tyres: 'hud.tyresDown', cratewall: 'hud.cratesDown', domino: 'hud.dominoesDown', vases: 'hud.vasesDown', jenga: 'hud.blocksPulled',
   towerbridge: 'hud.piecesDown', goldengate: 'hud.piecesDown',
 };
 export function counterKey(mode) {
