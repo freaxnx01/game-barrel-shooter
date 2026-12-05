@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Barrel Wall</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Barrel wall harness (#170): builds barrelWallLayout() on the real crashcat backend with the
+     same body spec as addTargetBody/setupBarrelWall in index.html (TSCALE 2, 'barrel', upright
+     cylinders, each turned by its golden-angle yaw) and checks that the wall rests when every drum
+     is woken, that a basketball into the middle knocks drums off, and that an iron ball high on an
+     end column topples that column. It records the physics step cost of the collapse (INFO).
+     Title becomes BARRELWALL PASS/FAIL. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { DRUM, WALL, barrelWallLayout } from '../../targets/barrel-wall.js';
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2;
+let cc;
+async function fresh() {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const shape = { kind: 'cylinder', radiusTop: DRUM.radius * S, radiusBottom: DRUM.radius * S, height: DRUM.height * S, segments: 12 };
+  const drums = barrelWallLayout().map(d => {
+    const home = { x: d.x * S, y: d.y * S, z: d.z * S };
+    const homeQ = { x: 0, y: Math.sin(d.yaw / 2), z: 0, w: Math.cos(d.yaw / 2) };
+    return { ...d, home, homeQ, body: phys.addBody({
+      shape, mass: DRUM.mass, material: 'barrel', startAsleep: true, position: home, quaternion: homeQ,
+      linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5,
+    }) };
+  });
+  return { phys, drums };
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); }
+const moved = (d) => { const p = d.body.position; return Math.hypot(p.x - d.home.x, p.y - d.home.y, p.z - d.home.z); };
+// the game's down rule (index.html animate): tilted from home or moved more than 0.45
+const down = (d) => {
+  const q = d.body.quaternion, h = d.homeQ;
+  return Math.abs(q.x * h.x + q.y * h.y + q.z * h.z + q.w * h.w) < 0.93 || moved(d) > 0.45;
+};
+const drumAt = (ctx, column, level) => ctx.drums.find(d => d.column === column && d.level === level);
+function throwBall(ctx, at, r, mass, speed, material) {
+  const b = ctx.phys.addBody({ shape: { kind: 'sphere', radius: r }, mass, material, position: { x: at.home.x, y: at.home.y, z: at.home.z + 2 } });
+  ctx.phys.setVelocity(b, 0, 0, -speed);
+}
+
+// ten drums per column sink a few millimetres into each other when woken (contact penetration),
+// then the wall must rest: the second 10 s may add almost nothing
+async function checkStable() {
+  const ctx = await fresh();
+  for (const d of ctx.drums) ctx.phys.wake(d.body);
+  step(ctx, 10);
+  const at10 = ctx.drums.map(moved);
+  step(ctx, 10);
+  const worst = Math.max(...ctx.drums.map(moved));
+  const creep = Math.max(...ctx.drums.map((d, i) => moved(d) - at10[i]));
+  row(worst < 0.03, 'stable', `max displacement after 20 s (all 70 woken): ${worst.toFixed(4)} (< 0.03), down ${ctx.drums.filter(down).length} (0)`);
+  row(creep < 0.002, 'no-creep', `largest change between 10 s and 20 s: ${creep.toFixed(4)} (< 0.002)`);
+  ctx.phys.destroy();
+}
+
+async function checkHitMiddle() {
+  const ctx = await fresh();
+  throwBall(ctx, drumAt(ctx, 3, 5), 0.32, 2.4, 25, 'ball');
+  step(ctx, 5);
+  const off = ctx.drums.filter(d => moved(d) > 0.45).length;
+  row(off >= 3, 'hit-middle', `2.4 kg basketball at 25 m/s into column 3, level 5: ${off} drums moved > 0.45 (>= 3)`);
+  const far = ctx.drums.filter(d => d.column >= 5 && moved(d) > 0.05).length;
+  row(false, 'neighbours', `drums of columns 5 and 6 moved > 0.05 after that hit: ${far} (recorded)`, false);
+  ctx.phys.destroy();
+}
+
+async function checkTopple() {
+  const ctx = await fresh();
+  throwBall(ctx, drumAt(ctx, 0, 7), 0.288, 9, 30, 'heavy');
+  const t0 = performance.now();
+  let worstMs = 0;
+  for (let f = 0; f < 3 / DT; f++) {
+    const s = performance.now();
+    ctx.phys.step(DT);
+    worstMs = Math.max(worstMs, performance.now() - s);
+  }
+  const meanMs = (performance.now() - t0) / (3 / DT);
+  step(ctx, 3);
+  const col0 = ctx.drums.filter(d => d.column === 0 && down(d)).length;
+  row(col0 >= 5, 'topple', `9 kg iron ball at 30 m/s into column 0, level 7: ${col0} of its ${WALL.levels} drums down (>= 5)`);
+  row(false, 'step-cost', `first 3 s after the hit: mean ${meanMs.toFixed(2)} ms, max ${worstMs.toFixed(2)} ms per step, ${ctx.phys.bodyCount()} bodies, ${ctx.drums.filter(down).length} drums down (recorded)`, false);
+  ctx.phys.destroy();
+}
+
+async function main() {
+  await checkStable();
+  await checkHitMiddle();
+  await checkTopple();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'BARRELWALL PASS' : 'BARRELWALL FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'BARRELWALL FAIL'; });
+</script>
+</body>
+</html>
