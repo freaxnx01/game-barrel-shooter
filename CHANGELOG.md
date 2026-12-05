@@ -6,6 +6,8 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
 ### Added
 - Barrel Wall object (Stacks group): seven tall columns of ten short steel drums side by side, every other level with a yellow-and-black hazard band; it stands still until hit and then wobbles over column by column, the drums clanking like the oil drums (#170)
 - Crate Wall object (Stacks group): six columns of six wooden crates with planks and a diagonal brace in three wood tints; a hit pushes a crate out and the column above tumbles with a hollow knock; random mode and the contest draw it with the 26 tools that bring it down in at most 10 tries (#169)

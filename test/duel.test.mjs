@@ -183,8 +183,7 @@ test('docs_Phase2_ReadmeRowsAndChangelogFromSpec', () => {
   assert.equal(texts.length, 3);
   assert.ok(readme.includes(texts[0].slice(0, -2)), 'README desktop row');   // phase 4 appends the Online text before the closing |
   assert.ok(readme.includes(texts[1]), 'README phone row');
-  const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
-  assert.ok(unreleased.includes('- ' + texts[2]), 'CHANGELOG Unreleased');
+  assert.ok(changelog.includes('- ' + texts[2]), 'CHANGELOG entry');   // Unreleased, or a release section once it is cut
 });
 
 // Phase 4, Task 7: the online contest itself (host-authoritative, my half left, the other player's progress right)
@@ -310,8 +309,7 @@ test('docs_Phase4_ReadmeRowSectionAndChangelogFromSpec', () => {
   const section = readme.slice(readme.indexOf('## Contest online: how it connects'));
   assert.ok(readme.includes('## Contest online: how it connects'), 'README section');
   for (const word of ['relay.freaxnx01.ch', 'WebRTC', 'STUN', 'docs/adr/0001-signaling-relay.md']) assert.ok(section.slice(0, section.indexOf('\n## ', 5)).includes(word), word);
-  const unreleased = changelog.slice(changelog.indexOf('## [Unreleased]'), changelog.indexOf('\n## [', changelog.indexOf('## [Unreleased]') + 5));
-  assert.ok(unreleased.includes(log), 'CHANGELOG Unreleased');
+  assert.ok(changelog.includes(log), 'CHANGELOG entry');   // Unreleased, or a release section once it is cut
 });
 test('indexHtml_PaintFinal_LeftBeforeAnyPair_NoteIsTheTitle', () => {
   const body = fnBody('paintFinal');
