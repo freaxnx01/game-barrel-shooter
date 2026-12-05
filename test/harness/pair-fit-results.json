@@ -5611,6 +5611,94 @@
     "sniper",
     "beamer"
    ]
+  },
+  {
+   "cap": 10,
+   "fps": 20.9,
+   "object": "barrelwall",
+   "realS": 222.7,
+   "runs": 1,
+   "tools": [
+    "basketball",
+    "soccerball",
+    "tennisball",
+    "bowlingball",
+    "cannonball",
+    "medball",
+    "football",
+    "bomb",
+    "grenade",
+    "dynamite"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 23.9,
+   "object": "barrelwall",
+   "realS": 225.5,
+   "runs": 1,
+   "tools": [
+    "remotecharge",
+    "cutcharge",
+    "timedcharge",
+    "wrecking",
+    "hammer",
+    "spear",
+    "tire",
+    "anchor",
+    "crt",
+    "catapult"
+   ]
+  },
+  {
+   "cap": 10,
+   "fps": 15.8,
+   "object": "barrelwall",
+   "realS": 141.4,
+   "runs": 1,
+   "tools": [
+    "slingshot",
+    "f16",
+    "lightning",
+    "hurricane",
+    "laser",
+    "disruptor",
+    "sniper",
+    "beamer",
+    "gravity",
+    "wave"
+   ]
+  },
+  {
+   "cap": 15,
+   "fps": 37.1,
+   "object": "barrelwall",
+   "realS": 311.4,
+   "runs": 2,
+   "tools": [
+    "basketball",
+    "soccerball",
+    "bowlingball",
+    "cannonball",
+    "medball",
+    "cutcharge",
+    "hammer",
+    "spear",
+    "tire",
+    "crt"
+   ]
+  },
+  {
+   "cap": 15,
+   "fps": 19.8,
+   "object": "barrelwall",
+   "realS": 354.7,
+   "runs": 2,
+   "tools": [
+    "catapult",
+    "f16",
+    "sniper"
+   ]
   }
  ],
  "pairs": {
@@ -6450,6 +6538,522 @@
       "simS": 5.5,
       "total": 21,
       "tries": 3
+     }
+    ]
+   }
+  },
+  "barrelwall": {
+   "anchor": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 8.8,
+      "total": 70,
+      "tries": 5
+     }
+    ]
+   },
+   "basketball": {
+    "runs": [
+     {
+      "down": 45,
+      "share": 0.643,
+      "simS": 20.4,
+      "total": 70,
+      "tries": -10
+     },
+     {
+      "down": 64,
+      "share": 0.914,
+      "simS": 19.4,
+      "total": 70,
+      "tries": 12
+     },
+     {
+      "down": 45,
+      "share": 0.643,
+      "simS": 23.2,
+      "total": 70,
+      "tries": -15
+     }
+    ]
+   },
+   "beamer": {
+    "runs": [
+     {
+      "down": 23,
+      "share": 0.329,
+      "simS": 15.4,
+      "total": 70,
+      "tries": -10
+     }
+    ]
+   },
+   "bomb": {
+    "runs": [
+     {
+      "down": 64,
+      "share": 0.914,
+      "simS": 0.5,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "bowlingball": {
+    "runs": [
+     {
+      "down": 64,
+      "share": 0.914,
+      "simS": 13.8,
+      "total": 70,
+      "tries": 8
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 15.5,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14.5,
+      "total": 70,
+      "tries": 9
+     }
+    ]
+   },
+   "cannonball": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14.5,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 13.3,
+      "total": 70,
+      "tries": 8
+     }
+    ]
+   },
+   "catapult": {
+    "runs": [
+     {
+      "down": 41,
+      "share": 0.586,
+      "simS": 54.5,
+      "total": 70,
+      "tries": -10
+     },
+     {
+      "down": 43,
+      "share": 0.614,
+      "simS": 77.3,
+      "total": 70,
+      "tries": -15
+     },
+     {
+      "down": 43,
+      "share": 0.614,
+      "simS": 78.4,
+      "total": 70,
+      "tries": -15
+     }
+    ]
+   },
+   "crt": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 13.9,
+      "total": 70,
+      "tries": 8
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14.4,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14.1,
+      "total": 70,
+      "tries": 9
+     }
+    ]
+   },
+   "cutcharge": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 17.7,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 18.7,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 15.4,
+      "total": 70,
+      "tries": 6
+     }
+    ]
+   },
+   "disruptor": {
+    "runs": [
+     {
+      "down": 66,
+      "share": 0.943,
+      "simS": 0.1,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "dynamite": {
+    "runs": [
+     {
+      "down": 65,
+      "share": 0.929,
+      "simS": 0.5,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "f16": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 15.3,
+      "total": 70,
+      "tries": 10
+     },
+     {
+      "down": 65,
+      "share": 0.929,
+      "simS": 14.3,
+      "total": 70,
+      "tries": 10
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14.9,
+      "total": 70,
+      "tries": 11
+     }
+    ]
+   },
+   "football": {
+    "runs": [
+     {
+      "down": 25,
+      "share": 0.357,
+      "simS": 19.7,
+      "total": 70,
+      "tries": -10
+     }
+    ]
+   },
+   "gravity": {
+    "runs": [
+     {
+      "down": 64,
+      "share": 0.914,
+      "simS": 1.1,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "grenade": {
+    "runs": [
+     {
+      "down": 0,
+      "share": 0,
+      "simS": 5.9,
+      "stoppedAfter": 3,
+      "total": 70,
+      "tries": -10
+     }
+    ]
+   },
+   "hammer": {
+    "runs": [
+     {
+      "down": 66,
+      "share": 0.943,
+      "simS": 14.9,
+      "total": 70,
+      "tries": 10
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 16.4,
+      "total": 70,
+      "tries": 11
+     },
+     {
+      "down": 66,
+      "share": 0.943,
+      "simS": 15.7,
+      "total": 70,
+      "tries": 11
+     }
+    ]
+   },
+   "hurricane": {
+    "runs": [
+     {
+      "down": 69,
+      "share": 0.986,
+      "simS": 0.4,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "laser": {
+    "runs": [
+     {
+      "down": 67,
+      "share": 0.957,
+      "simS": 2.8,
+      "total": 70,
+      "tries": 3
+     }
+    ]
+   },
+   "lightning": {
+    "runs": [
+     {
+      "down": 69,
+      "share": 0.986,
+      "simS": 0.1,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "medball": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14.3,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 14.5,
+      "total": 70,
+      "tries": 9
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 15.7,
+      "total": 70,
+      "tries": 10
+     }
+    ]
+   },
+   "remotecharge": {
+    "runs": [
+     {
+      "down": 67,
+      "share": 0.957,
+      "simS": 1.1,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "slingshot": {
+    "runs": [
+     {
+      "down": 1,
+      "share": 0.014,
+      "simS": 4.3,
+      "stoppedAfter": 3,
+      "total": 70,
+      "tries": -10
+     }
+    ]
+   },
+   "sniper": {
+    "runs": [
+     {
+      "down": 59,
+      "share": 0.843,
+      "simS": 15,
+      "total": 70,
+      "tries": -10
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 16.6,
+      "total": 70,
+      "tries": 15
+     },
+     {
+      "down": 67,
+      "share": 0.957,
+      "simS": 13,
+      "total": 70,
+      "tries": 11
+     }
+    ]
+   },
+   "soccerball": {
+    "runs": [
+     {
+      "down": 46,
+      "share": 0.657,
+      "simS": 20.3,
+      "total": 70,
+      "tries": -10
+     },
+     {
+      "down": 45,
+      "share": 0.643,
+      "simS": 25.4,
+      "total": 70,
+      "tries": -15
+     },
+     {
+      "down": 47,
+      "share": 0.671,
+      "simS": 27.9,
+      "total": 70,
+      "tries": -15
+     }
+    ]
+   },
+   "spear": {
+    "runs": [
+     {
+      "down": 48,
+      "share": 0.686,
+      "simS": 18.2,
+      "total": 70,
+      "tries": -10
+     },
+     {
+      "down": 58,
+      "share": 0.829,
+      "simS": 24.1,
+      "total": 70,
+      "tries": -15
+     },
+     {
+      "down": 65,
+      "share": 0.929,
+      "simS": 17.2,
+      "total": 70,
+      "tries": 11
+     }
+    ]
+   },
+   "tennisball": {
+    "runs": [
+     {
+      "down": 33,
+      "share": 0.471,
+      "simS": 21.9,
+      "total": 70,
+      "tries": -10
+     }
+    ]
+   },
+   "timedcharge": {
+    "runs": [
+     {
+      "down": 66,
+      "share": 0.943,
+      "simS": 4.1,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "tire": {
+    "runs": [
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 13,
+      "total": 70,
+      "tries": 7
+     },
+     {
+      "down": 64,
+      "share": 0.914,
+      "simS": 11.3,
+      "total": 70,
+      "tries": 6
+     },
+     {
+      "down": 63,
+      "share": 0.9,
+      "simS": 9.8,
+      "total": 70,
+      "tries": 5
+     }
+    ]
+   },
+   "wave": {
+    "runs": [
+     {
+      "down": 70,
+      "share": 1,
+      "simS": 2.6,
+      "total": 70,
+      "tries": 1
+     }
+    ]
+   },
+   "wrecking": {
+    "runs": [
+     {
+      "down": 64,
+      "share": 0.914,
+      "simS": 6.1,
+      "total": 70,
+      "tries": 4
      }
     ]
    }
@@ -21007,6 +21611,14 @@
    "objects": 1,
    "tools": 30,
    "wallMin": 6.0,
+   "workers": 2
+  },
+  {
+   "calibrate": false,
+   "date": "2026-12-05",
+   "objects": 1,
+   "tools": 30,
+   "wallMin": 5.9,
    "workers": 2
   }
  ],

@@ -738,6 +738,7 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
     <div class="btns">
       <button data-mode="barrels" class="sel" data-i18n="target.barrels">Barrels</button>
       <button data-mode="woodbarrels" data-i18n="target.woodbarrels">Wooden Barrels</button>
+      <button data-mode="barrelwall" data-i18n="target.barrelwall">Barrel Wall</button>
       <button data-mode="cards" data-i18n="target.cards">Cards</button>
       <button data-mode="bowling" data-i18n="target.bowling">Bowling</button>
       <button data-mode="cones" data-i18n="target.cones">Cones</button>
@@ -826,6 +827,7 @@ import { createCloth, resetCloth, stepCloth, proxyFor, cornerNodes, nearestCorne
 import { createBarrelSupport } from './targets/barrel-support.js';
 import { CONE, coneLayout, coneHeight, coneRadiusAt, coneHullPoints, coneHalfExtents } from './targets/cones.js';
 import { TYRE, tyreWallLayout, treadLugs } from './targets/tyres.js';
+import { DRUM, HAZARD, barrelWallLayout, drumProfile, sideV, hazardBandV } from './targets/barrel-wall.js';
 import { CRATE, crateWallLayout } from './targets/crates.js';
 import { DOMINO, dominoLayout } from './targets/domino.js';
 import { VASE, BOARD, vaseLayout, boardLayout, vaseHullPoints, vaseHalfExtents, SHARD, shouldShatter, vaseShards, shardOpacity, shardsToRetire } from './targets/vases.js';
@@ -1758,6 +1760,62 @@ function setupTyres() {
   }
 }
 
+// Barrel wall (#170): 7 columns of short steel drums, every other level with a hazard band. One
+// lathe and two shared materials for all 70 drums, so each drum is one mesh (an oil drum of Barrels
+// is seven). The yaw (golden angle × index) sits in the body quaternion, so grime and stripes
+// differ from drum to drum and the frame loop's body→mesh copy keeps it.
+const barrelWallGeo = new THREE.LatheGeometry(drumProfile().map(([r, y]) => new THREE.Vector2(r, y)), 24);
+function makeBarrelWallTexture(look) {
+  const W = HAZARD.texWidth, H = 256;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const yOf = (v) => (1 - v) * H;   // CanvasTexture flips Y: v 0 is the canvas bottom
+  // galvanised steel: a soft sheen around the drum, grime streaks like the oil drums
+  const sheen = g.createLinearGradient(0, 0, W, 0);
+  for (const [s, col] of [[0, '#8f9aa6'], [0.25, '#d3d9df'], [0.5, '#9aa5b0'], [0.75, '#dbe0e5'], [1, '#8f9aa6']]) sheen.addColorStop(s, col);
+  g.fillStyle = sheen; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 50; i++) {
+    g.fillStyle = `rgba(40,45,50,${Math.random() * 0.12})`;
+    g.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 3, 30 + Math.random() * 120);
+  }
+  // rims and lids a shade darker than the side wall
+  const [s0, s1] = sideV();
+  g.fillStyle = 'rgba(30,34,40,0.45)';
+  g.fillRect(0, 0, W, yOf(s1));
+  g.fillRect(0, yOf(s0), W, H - yOf(s0));
+  if (look === 'hazard') {
+    const [v0, v1] = hazardBandV(), top = yOf(v1), band = yOf(v0) - top, w = W / HAZARD.stripes;
+    g.fillStyle = '#f5c518'; g.fillRect(0, top, W, band);
+    g.save(); g.beginPath(); g.rect(0, top, W, band); g.clip();
+    g.fillStyle = '#1c1c1c';
+    for (let x = -band - w; x < W + w; x += w) {   // the period divides W, so the band wraps without a seam
+      g.beginPath();
+      g.moveTo(x, top + band); g.lineTo(x + w / 2, top + band); g.lineTo(x + w / 2 + band, top); g.lineTo(x + band, top);
+      g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const barrelWallMatls = {
+  hazard: new THREE.MeshStandardMaterial({ map: makeBarrelWallTexture('hazard'), roughness: 0.4, metalness: 0.6 }),
+  plain: new THREE.MeshStandardMaterial({ map: makeBarrelWallTexture('plain'), roughness: 0.4, metalness: 0.6 }),
+};
+
+function setupBarrelWall() {
+  const S = TSCALE;
+  const shape = { kind: 'cylinder', radiusTop: DRUM.radius * S, radiusBottom: DRUM.radius * S, height: DRUM.height * S, segments: 12 };
+  for (const d of barrelWallLayout()) {
+    const mesh = new THREE.Mesh(barrelWallGeo, barrelWallMatls[d.look]);
+    mesh.scale.setScalar(S);
+    const quat = { x: 0, y: Math.sin(d.yaw / 2), z: 0, w: Math.cos(d.yaw / 2) };
+    addTargetBody(shape, mesh, DRUM.mass, [d.x * S, d.y * S, d.z * S], quat, 'metal', 'barrel');
+  }
+}
+
 // Crate wall (#169): six columns of six wooden crates, one box body per crate; a canvas texture
 // per tint and brace direction (planks, a frame of battens, one diagonal brace, nail heads), the
 // same on every face. The crates use the existing hollow 'wood' knock.
@@ -2202,6 +2260,7 @@ function clearTargets() {
 const camCfg = {
   barrels:   { r: 15.5, ty: 2.8, tz: -6, plat: true,  build: setupBarrels, support: true },
   woodbarrels: { r: 15.5, ty: 2.8, tz: -6, plat: true, build: setupWoodBarrels, support: true },
+  barrelwall: { r: 13,  ty: 1.4, tz: -6, plat: false, build: setupBarrelWall },   // #170, no support helper: columns stand squarely
   cards:     { r: 15.5, ty: 2.8, tz: -6, plat: true,  build: setupCards },
   fortress:  { r: 28,   ty: 4,   tz: -8, plat: false, build: setupFortress },
   colosseum: { r: 34,   ty: 5,   tz: -8, plat: false, build: setupColosseum },

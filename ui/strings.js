@@ -72,6 +72,7 @@ const PAIRS = {
   // targets: target.<data-mode>
   'target.barrels': ['Barrels', 'Fässer'],
   'target.woodbarrels': ['Wooden Barrels', 'Holzfässer'],
+  'target.barrelwall': ['Barrel Wall', 'Fässerwand'],   // barrel wall (#170)
   'target.cards': ['Cards', 'Kartenhaus'],
   'target.bowling': ['Bowling', 'Kegeln'],
   'target.cones': ['Cones', 'Pylonen'],
@@ -390,7 +391,7 @@ export function applyI18n(root, lang) {
 
 // the HUD counter label per target mode; modes not listed count "Blocks down"
 const COUNTER_KEYS = {
-  barrels: 'hud.barrelsDown', woodbarrels: 'hud.barrelsDown', cards: 'hud.cardsDown', bowling: 'hud.pinsDown',
+  barrels: 'hud.barrelsDown', woodbarrels: 'hud.barrelsDown', barrelwall: 'hud.barrelsDown', cards: 'hud.cardsDown', bowling: 'hud.pinsDown',
   cones: 'hud.conesDown', tyres: 'hud.tyresDown', cratewall: 'hud.cratesDown', domino: 'hud.dominoesDown', vases: 'hud.vasesDown', jenga: 'hud.blocksPulled',
   towerbridge: 'hud.piecesDown', goldengate: 'hud.piecesDown',
 };
