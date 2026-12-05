@@ -21,6 +21,7 @@ export const TARGETS_ADDED = Object.freeze({
   towerbridge: '2026-12-02',
   goldengate: '2026-12-02',
   vases: '2026-12-03',
+  cratewall: '2026-12-05',
 });
 
 // weapon type -> day added

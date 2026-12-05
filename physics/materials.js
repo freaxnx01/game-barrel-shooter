@@ -4,7 +4,7 @@
 
 export const DEFAULT_CONTACT = { friction: 0.3, restitution: 0 };
 
-export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga', 'rubber', 'domino', 'porcelain', 'drystone'];
+export const MATERIALS = ['ground', 'barrel', 'ball', 'heavy', 'card', 'stone', 'masonry', 'jenga', 'rubber', 'domino', 'porcelain', 'drystone', 'crate'];
 
 export const CONTACT_PAIRS = [
   ['heavy', 'ground', { friction: 0.6, restitution: 0.15 }],
@@ -57,6 +57,12 @@ export const CONTACT_PAIRS = [
   ['porcelain', 'stone', { friction: 0.5, restitution: 0.1 }],
   ['porcelain', 'ball', { friction: 0.4, restitution: 0.3 }],
   ['porcelain', 'heavy', { friction: 0.4, restitution: 0.1 }],
+  // wooden crates (#169): dry planed wood, so a hit crate slides out of its column and a ground-row
+  // crate can be pushed off its spot (the wall must not be "too stable", #162/#163)
+  ['crate', 'crate', { friction: 0.4, restitution: 0.0 }],
+  ['crate', 'ground', { friction: 0.4, restitution: 0.0 }],
+  ['crate', 'ball', { friction: 0.4, restitution: 0.2 }],
+  ['crate', 'heavy', { friction: 0.5, restitution: 0.05 }],
 ];
 
 const lookup = new Map();

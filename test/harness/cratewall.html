@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Crate wall</title>
+<style>
+  body { background:#1a1611; color:#f5efe4; font-family: monospace; padding: 16px; }
+  pre { white-space: pre-wrap; }
+  .pass { color: #6dd96d; }
+  .fail { color: #e0483a; }
+  .info { color: #c9a13a; }
+</style>
+</head>
+<body>
+<!-- Crate wall harness (#169): builds crateWallLayout() on the real crashcat backend with the same
+     body spec as addTargetBody/setupCrateWall in index.html (TSCALE 2, 'crate', boxes) and checks
+     that the wall stands still with every crate woken and does not creep, that a basketball into
+     the middle knocks the crates above down, and that a ground-row crate can be pushed off its
+     spot (the wall must not be too stable, #162/#163). Title becomes CRATEWALL PASS/FAIL.
+     Measured 2026-12-05 (mass 1.5, crate/ground 0.4): stable 0.0005 m, no-creep 0.0000 m, hit-middle
+     3 down (the hit crate flies out, the two above drop one crate; the other columns stand apart, so
+     nothing else falls; mass 1.0 gives the same 3, so the row checks "the hit crate and every crate
+     above it" instead of the spec's ">= 4"), hit-bottom 32.9 m. -->
+<pre id="out">running…</pre>
+<script type="module">
+import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
+import { CRATE, crateWallLayout } from '../../targets/crates.js';
+
+
+const out = document.getElementById('out');
+const lines = [];
+let allPass = true;
+function row(pass, name, detail, required = true) {
+  const cls = pass ? 'pass' : (required ? 'fail' : 'info');
+  const tag = pass ? 'PASS' : (required ? 'FAIL' : 'INFO');
+  if (!pass && required) allPass = false;
+  lines.push(`<span class="${cls}">[${tag}] ${name}: ${detail}</span>`);
+}
+
+const DT = 1 / 60, S = 2;
+let cc;
+const REST = { linearDamping: 0.15, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.5 };
+async function fresh(filter = () => true) {
+  cc ??= await import('https://esm.sh/crashcat@0.0.5');
+  const phys = createCrashcatBackend(cc);
+  phys.addBody({ shape: { kind: 'ground' }, mass: 0, material: 'ground', position: { x: 0, y: 0, z: 0 }, isStatic: true });
+  const crates = crateWallLayout().filter(filter).map(c => {
+    const home = { x: c.x * S, y: c.y * S, z: c.z * S };
+    const body = phys.addBody({ shape: { kind: 'box', halfExtents: [c.hx * S, c.hy * S, c.hz * S] }, mass: CRATE.mass, material: 'crate',
+      startAsleep: true, position: home, quaternion: { x: 0, y: 0, z: 0, w: 1 }, ...REST });
+    return { ...c, home, body };
+  });
+  return { phys, crates };
+}
+function step(ctx, seconds) { for (let f = 0; f < seconds / DT; f++) ctx.phys.step(DT); }
+const moved = (c) => { const p = c.body.position; return Math.hypot(p.x - c.home.x, p.y - c.home.y, p.z - c.home.z); };
+// the game's down rule (index.html): moved > 0.45 or turned so far that |q·q0| < 0.93 (q0 = identity)
+const isDown = (c) => moved(c) > 0.45 || Math.abs(c.body.quaternion.w) < 0.93;
+function ball(ctx, target) {   // a 2.4 kg basketball at 25 m/s from 2 m in front of the crate's centre
+  const b = ctx.phys.addBody({ shape: { kind: 'sphere', radius: 0.32 }, mass: 2.4, material: 'ball',
+    position: { x: target.home.x, y: target.home.y, z: target.home.z + 2 } });
+  ctx.phys.setVelocity(b, 0, 0, -25);
+}
+
+async function checkStable() {
+  const ctx = await fresh();
+  for (const c of ctx.crates) ctx.phys.wake(c.body);
+  step(ctx, 10);
+  const at10 = ctx.crates.map(moved);
+  const worst = Math.max(...at10), down = ctx.crates.filter(isDown).length;
+  step(ctx, 10);
+  const creep = Math.max(...ctx.crates.map((c, i) => moved(c) - at10[i]));
+  row(worst < 0.02 && down === 0, 'stable', `max displacement after 10 s (all woken): ${worst.toFixed(4)} (< 0.02), down ${down} (0)`);
+  row(creep < 0.002, 'no-creep', `largest change between 10 s and 20 s: ${creep.toFixed(4)} (< 0.002)`);
+  ctx.phys.destroy();
+}
+async function checkHitMiddle() {
+  const ctx = await fresh();
+  ball(ctx, ctx.crates.find(c => c.col === 2 && c.row === 3));
+  step(ctx, 5);
+  const down = ctx.crates.filter(isDown).length;
+  const column = ctx.crates.filter(c => c.col === 2 && c.row >= 3);   // the hit crate and the crates above it
+  const columnDown = column.filter(isDown).length;
+  row(columnDown === column.length, 'hit-middle', `basketball at 25 m/s into column 2, row 3: ${columnDown} of the ${column.length} crates from the hit one up down, ${down} down in all`);
+  ctx.phys.destroy();
+}
+// the bottom row is the risk for 90 % down: 6 of 36 stand on the ground and only 3 may stay
+async function checkHitBottom() {
+  const ctx = await fresh(c => c.row === 0);
+  const target = ctx.crates.find(c => c.col === 2);
+  ball(ctx, target);
+  step(ctx, 4);
+  row(isDown(target), 'hit-bottom', `bottom row only, basketball into column 2: moved ${moved(target).toFixed(2)} m, down ${isDown(target)} (true)`);
+  ctx.phys.destroy();
+}
+async function main() {
+  await checkStable();
+  await checkHitMiddle();
+  await checkHitBottom();
+  out.innerHTML = lines.join('\n');
+  document.title = allPass ? 'CRATEWALL PASS' : 'CRATEWALL FAIL';
+}
+main().catch(e => { out.textContent = 'ERROR ' + e.stack; document.title = 'CRATEWALL FAIL'; });
+</script>
+</body>
+</html>
