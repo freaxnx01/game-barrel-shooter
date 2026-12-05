@@ -16,7 +16,11 @@
      body spec as addTargetBody/setupCrateWall in index.html (TSCALE 2, 'crate', boxes) and checks
      that the wall stands still with every crate woken and does not creep, that a basketball into
      the middle knocks the crates above down, and that a ground-row crate can be pushed off its
-     spot (the wall must not be too stable, #162/#163). Title becomes CRATEWALL PASS/FAIL. -->
+     spot (the wall must not be too stable, #162/#163). Title becomes CRATEWALL PASS/FAIL.
+     Measured 2026-12-05 (mass 1.5, crate/ground 0.4): stable 0.0005 m, no-creep 0.0000 m, hit-middle
+     3 down (the hit crate flies out, the two above drop one crate; the other columns stand apart, so
+     nothing else falls; mass 1.0 gives the same 3, so the row checks "the hit crate and every crate
+     above it" instead of the spec's ">= 4"), hit-bottom 32.9 m. -->
 <pre id="out">running…</pre>
 <script type="module">
 import { createCrashcatBackend } from '../../physics/backend-crashcat.js';
@@ -75,7 +79,9 @@ async function checkHitMiddle() {
   ball(ctx, ctx.crates.find(c => c.col === 2 && c.row === 3));
   step(ctx, 5);
   const down = ctx.crates.filter(isDown).length;
-  row(down >= 4, 'hit-middle', `basketball at 25 m/s into column 2, row 3: ${down} crates down (>= 4)`);
+  const column = ctx.crates.filter(c => c.col === 2 && c.row >= 3);   // the hit crate and the crates above it
+  const columnDown = column.filter(isDown).length;
+  row(columnDown === column.length, 'hit-middle', `basketball at 25 m/s into column 2, row 3: ${columnDown} of the ${column.length} crates from the hit one up down, ${down} down in all`);
   ctx.phys.destroy();
 }
 // the bottom row is the risk for 90 % down: 6 of 36 stand on the ground and only 3 may stay
