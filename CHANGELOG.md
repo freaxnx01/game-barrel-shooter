@@ -6,6 +6,9 @@ All notable changes to this project are documented here, following
 
 ## [Unreleased]
 
+### Added
+- `2026-12-16 21:01` **Title music**: a playful tune made with Suno plays from your first click and loops; the ⚙ settings have a **Music** on/off switch and a **Volume** slider (both remembered), it gets quieter once you start throwing, and the sound effects are not affected (#174)
+
 ### Removed
 - ⚙ settings: the caption "Weapons shown in the 💥 list" over the tool groups; it could not be clicked and the group checkboxes explain themselves
 

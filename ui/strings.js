@@ -228,6 +228,8 @@ const PAIRS = {
   'settings.aria': ['Settings', 'Einstellungen'],
   'settings.title': ['Settings', 'Einstellungen'],
   'settings.close': ['Close', 'Schliessen'],
+  'music.on': ['Music', 'Musik'],   // title music (#174)
+  'music.volume': ['Volume', 'Lautstärke'],
   'settings.lastOne': ['At least one weapon must stay shown', 'Mindestens eine Waffe muss angezeigt bleiben'],
   // privacy notice (#123)
   'privacy.link': ['Privacy', 'Datenschutz'],
