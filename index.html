@@ -198,6 +198,12 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
   .settings.open { display: block; }
   .settings-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; margin-bottom: 10px; }
   .settings-head button { font: inherit; font-size: 18px; line-height: 1; color: #f5efe4; background: none; border: 0; cursor: pointer; min-width: 44px; min-height: 44px; touch-action: manipulation; }
+  .settings-music { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(245,239,228,0.15); }
+  .settings-music .settings-row { flex: none; }
+  .music-volume { display: flex; align-items: center; gap: 8px; flex: 1 1 200px; min-height: 38px; font-size: 13px; }
+  .music-volume input { flex: 1; min-width: 100px; accent-color: #f5efe4; }
+  .music-volume:has(input:disabled) { opacity: 0.55; }
+  @media (pointer: coarse) { .music-volume { min-height: 44px; } }
   .settings-foot { margin-top: 12px; padding-top: 6px; border-top: 1px solid rgba(245,239,228,0.15); }
   .link-btn { font: inherit; font-size: 12px; color: #f5efe4; opacity: 0.75; text-decoration: underline; background: none; border: 0; cursor: pointer; min-height: 38px; padding: 0 4px; touch-action: manipulation; }
   .link-btn:hover { opacity: 1; }
@@ -697,6 +703,10 @@ if (/[?&]fit=1\b/.test(location.search) && /[?&]dev=1\b/.test(location.search)) 
 <div id="sheet-backdrop"></div>
 <div class="settings" id="settings" role="dialog" aria-label="Settings" data-i18n-aria="settings.aria">
   <div class="settings-head"><span>⚙ <span data-i18n="settings.title">Settings</span></span><button type="button" id="settings-close" data-i18n-aria="settings.close" aria-label="Close">✕</button></div>
+  <div class="settings-music">
+    <label class="settings-row"><input type="checkbox" id="music-on"><span data-i18n="music.on">Music</span></label>
+    <label class="music-volume"><span data-i18n="music.volume">Volume</span><input type="range" id="music-volume" min="0" max="100" step="1" data-i18n-aria="music.volume" aria-label="Music volume"><output id="music-volume-out"></output></label>
+  </div>
   <div class="settings-groups" id="settings-groups"></div>
   <div class="settings-foot"><button type="button" id="privacy-open" class="link-btn" data-i18n="privacy.link">Privacy</button></div>
 </div>
@@ -836,6 +846,7 @@ import { catapultTarget, catapultLaunch } from './weapons/catapult.js';
 import { SCOPE, scopeRect, aimToScreen, scopeFov, scopeTextureSize, scopeNdcTransform } from './weapons/scope.js';
 import { IMPACT, createImpactThrottle } from './audio/impact-throttle.js';
 import { createMagnetoHum } from './audio/magneto-hum.js';
+import { MUSIC, musicGain, loadMusic, saveMusic, clampVolume } from './audio/music.js';
 import { FOOTBALL, footballSpeed, footballLaunch, longAxis, flightAngularVelocity } from './weapons/football.js';
 import { sheetAfter } from './ui/sheet.js';
 import { helpRows, isHelpKey, HINT_FADE_MS } from './ui/help.js';
@@ -4155,6 +4166,10 @@ function ctx() {
     audioCtx.sfxOut = audioCtx.createGain();
     audioCtx.sfxOut.gain.value = 1;
     audioCtx.sfxOut.connect(audioCtx.destination);
+    // #174: the music has its own gain (slider, on/off); it joins sfxOut after that, so the video recording hears it and the effects are never scaled by it
+    audioCtx.musicOut = audioCtx.createGain();
+    audioCtx.musicOut.gain.value = 0;
+    audioCtx.musicOut.connect(audioCtx.sfxOut);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
@@ -4165,6 +4180,41 @@ function recordTap() {
   if (!ac.recDest) { ac.recDest = ac.createMediaStreamDestination(); ac.sfxOut.connect(ac.recDest); }
   return ac.recDest.stream;
 }
+// ---------- Title music (#174): one Suno song, started by the first interaction, looped ----------
+const music = { ...loadMusic(safeStorage()), ducked: false, el: null, started: false };
+function musicApply() {
+  if (!audioCtx || !audioCtx.musicOut) return;
+  const g = audioCtx.musicOut.gain, t = audioCtx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(musicGain(music), t + MUSIC.rampSeconds);
+  window.__musicGain = musicGain(music);   // read by the browser check
+}
+function musicPlay() {
+  if (!music.on || !music.el) return;
+  const p = music.el.play();
+  if (p && p.catch) p.catch((e) => console.warn('Music failed to start:', e));
+}
+function musicStart() {   // first user gesture: build the element once, route it through the music bus
+  if (music.started) return;
+  music.started = true;
+  const ac = ctx();
+  const el = new Audio();
+  el.preload = 'none'; el.loop = true; el.crossOrigin = 'anonymous';
+  el.addEventListener('error', () => console.warn('Music failed to load:', MUSIC.src));
+  el.src = MUSIC.src;
+  ac.createMediaElementSource(el).connect(ac.musicOut);
+  music.el = el;
+  window.__music = el;
+  musicApply();
+  musicPlay();
+}
+function musicSet(patch) {
+  Object.assign(music, patch);
+  saveMusic(safeStorage(), music);
+  if (music.started) { musicApply(); if (music.on) musicPlay(); else music.el.pause(); }
+}
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (music.on) musicStart(); }, { capture: true });
 function playShoot(power) {
   const ac = ctx(), t = ac.currentTime;
   // whoosh: filtered noise sweep
@@ -4833,6 +4883,7 @@ const scoreEl = document.getElementById('score');
 const ballsEl = document.getElementById('balls');
 
 function updateHud() {
+  if (music.ducked !== shots > 0) { music.ducked = shots > 0; musicApply(); }   // quieter once a round is being played (#174)
   if (targetMode === 'jenga') { updateJengaHud(); return; }
   const down = barrels.filter(b => b.down).length;
   scoreEl.innerHTML = down + '<span style="opacity:0.4">/' + barrels.length + '</span>';
@@ -5072,6 +5123,17 @@ settingsGroupsEl.addEventListener('change', (e) => {
   if (t.dataset.weapon) commitHidden(toggleWeapon(hiddenWeapons, t.dataset.weapon));
   else if (t.dataset.group) commitHidden(t.checked ? showGroup(hiddenWeapons, t.dataset.group) : hideGroup(hiddenWeapons, t.dataset.group));
 });
+const musicOnEl = document.getElementById('music-on');
+const musicVolumeEl = document.getElementById('music-volume');
+function syncMusicControls() {
+  musicOnEl.checked = music.on;
+  musicVolumeEl.value = Math.round(music.volume * 100);
+  musicVolumeEl.disabled = !music.on;
+  document.getElementById('music-volume-out').textContent = Math.round(music.volume * 100) + ' %';
+}
+musicOnEl.addEventListener('change', () => { musicSet({ on: musicOnEl.checked }); if (music.on) musicStart(); syncMusicControls(); });
+musicVolumeEl.addEventListener('input', () => { musicSet({ volume: clampVolume(musicVolumeEl.value / 100) }); syncMusicControls(); });
+syncMusicControls();
 document.getElementById('mob-settings').addEventListener('click', () => { buildSettings(); applySheet('open-settings'); });
 document.getElementById('settings-close').addEventListener('click', () => applySheet('close'));
 document.getElementById('privacy-open').addEventListener('click', () => {

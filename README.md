@@ -134,14 +134,15 @@ hangs on them, hit the side of the deck and a segment tears loose and falls, top
 cable spans snap and drop their hangers.
 
 **Feedback:** score HUD (pieces knocked down / total), tries counter, and synthesized
-Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thunder, wind).
+Web Audio sounds (launch whoosh, metal clank, bounce thud, explosion boom, thunder, wind), plus title music
+(⚙ settings: Music on/off and Volume).
 
 ## Tech Stack
 
 - Single self-contained `index.html` — no build step, no server-side code. Pure static HTML + ES modules.
 - [`three@0.160.0`](https://threejs.org/) for 3D rendering (jsDelivr, via an import map) and [`crashcat@0.0.5`](https://github.com/isaac-mason/crashcat) for physics (esm.sh) — internet connection required at runtime.
 - All textures (oil-drum paint, basketball seams) are generated at runtime on a canvas — no image assets.
-- All sounds are synthesized with the Web Audio API — no audio assets.
+- All sound effects are synthesized with the Web Audio API. The only audio asset is the title music, `music/barrel-blast-titel.mp3`.
 
 ## Technical Notes
 
@@ -192,3 +193,5 @@ Built by [Claude](https://claude.com/claude-code). Published as-is from the desi
 
 Building designs for the frame buildings, brick towers, gates and spirals are adapted from the
 Android game *Physics Simulation Building Destruction* (#24); the layouts are rebuilt from scratch.
+
+Music: "Barrel Blast", made with Suno (freaxnx01).
